@@ -168,3 +168,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+cropping data.py
+frontend/public/README.md
+frontend/public/GB-2024-01-daily.csv
+frontend/public/GB-2024-02-daily.csv
+frontend/public/GB-2024-03-daily.csv
+frontend/public/GB-2024-04-daily.csv
+frontend/public/GB-2024-05-daily.csv
+frontend/public/GB-2024-06-daily.csv
+frontend/public/GB-2024-07-daily.csv
+frontend/public/GB-2024-08-daily.csv
+frontend/public/GB-2024-09-daily.csv
+frontend/public/GB-2024-10-daily.csv
+frontend/public/GB-2024-11-daily.csv
+frontend/public/GB-2024-12-daily.csv
