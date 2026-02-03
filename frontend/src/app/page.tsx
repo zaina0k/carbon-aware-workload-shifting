@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AreaChart } from '@/components/AreaChart';
+import { LineChart } from '@/components/LineChart';
 import { parseDailyCSV } from '@/lib/csvParser';
 
 interface ChartDataPoint {
@@ -52,7 +52,7 @@ export default function Home() {
                 <p className="text-gray-500">Loading data...</p>
               </div>
             ) : (
-              <AreaChart
+              <LineChart
                 data={data}
                 index="date"
                 categories={['Carbon Intensity', 'Carbon-Free Energy']}
@@ -62,6 +62,7 @@ export default function Home() {
                 showYAxis={true}
                 showGridLines={true}
                 startEndOnly={false}
+                curveType="monotone"
               />
             )}
           </div>
