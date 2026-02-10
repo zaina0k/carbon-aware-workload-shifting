@@ -1,0 +1,17 @@
+[project]
+name = "carbon-aware-scheduler"
+version = "0.1.0"
+description = "Discrete-event simulation for carbon-aware workload scheduling"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.24,<2.0",
+    "pandas>=2.0,<3.0",
+    "matplotlib>=3.7,<4.0",
+    "pyyaml>=6.0,<7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0,<9.0",
+    "mypy>=1.0,<2.0",
+]
