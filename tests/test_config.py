@@ -1,0 +1,251 @@
+"""Tests for src/config.py — parse_config() argument parsing and validation."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from src.config import _parse_waiting_times, parse_config
+from src.models import TICKS_PER_HOUR, SimulationConfig
+
+
+# ---------------------------------------------------------------------------
+# Fixtures: real paths on disk for required file arguments
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def carbon_file(tmp_path: Path) -> Path:
+    """A temporary file standing in for a carbon trace CSV."""
+    f = tmp_path / "carbon.csv"
+    f.write_text("carbon_intensity_avg\n100\n200\n")
+    return f
+
+
+@pytest.fixture()
+def task_file(tmp_path: Path) -> Path:
+    """A temporary file standing in for a task trace CSV."""
+    f = tmp_path / "tasks.csv"
+    f.write_text("task_id,arrival_time,length,cpus\n1,0,3600,4\n")
+    return f
+
+
+def _args(carbon_file: Path, task_file: Path, *extra: str) -> list[str]:
+    """Build a minimal valid argv list."""
+    return [
+        "--carbon-trace", str(carbon_file),
+        "--task-trace", str(task_file),
+        *extra,
+    ]
+
+
+# ---------------------------------------------------------------------------
+# _parse_waiting_times unit tests
+# ---------------------------------------------------------------------------
+
+
+def test_parse_waiting_times_uniform():
+    result = _parse_waiting_times("24")
+    assert result == (24 * TICKS_PER_HOUR,)
+
+
+def test_parse_waiting_times_dual():
+    result = _parse_waiting_times("6x24")
+    assert result == (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
+
+
+def test_parse_waiting_times_dual_values():
+    result = _parse_waiting_times("6x24")
+    assert result[0] == 4320
+    assert result[1] == 17280
+
+
+def test_parse_waiting_times_rejects_zero():
+    import argparse
+    with pytest.raises(argparse.ArgumentTypeError, match="positive"):
+        _parse_waiting_times("0x24")
+
+
+def test_parse_waiting_times_rejects_negative():
+    import argparse
+    with pytest.raises(argparse.ArgumentTypeError):
+        _parse_waiting_times("-6x24")
+
+
+def test_parse_waiting_times_rejects_non_integer():
+    import argparse
+    with pytest.raises(argparse.ArgumentTypeError):
+        _parse_waiting_times("6.5x24")
+
+
+def test_parse_waiting_times_rejects_three_parts():
+    import argparse
+    with pytest.raises(argparse.ArgumentTypeError):
+        _parse_waiting_times("6x12x24")
+
+
+# ---------------------------------------------------------------------------
+# Valid argument combinations
+# ---------------------------------------------------------------------------
+
+
+def test_parse_config_returns_simulation_config(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file))
+    assert isinstance(cfg, SimulationConfig)
+
+
+def test_parse_config_paths_resolved(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file))
+    assert cfg.carbon_trace_path == carbon_file
+    assert cfg.task_trace_path == task_file
+
+
+def test_parse_config_defaults(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file))
+    assert cfg.carbon_start_index == 0
+    assert cfg.carbon_window_hours == 720
+    assert cfg.waiting_times == (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
+    assert cfg.policy_name == "baseline"
+    assert cfg.reserved_instances == 0
+    assert cfg.allow_spot is False
+    assert cfg.output_dir == Path(".")
+    assert cfg.verbose is False
+    assert cfg.random_seed == 42
+    assert cfg.tick_seconds == 5
+
+
+def test_parse_config_policy_name(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--policy", "lowest"))
+    assert cfg.policy_name == "lowest"
+
+
+def test_parse_config_carbon_window(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "360"))
+    assert cfg.carbon_window_hours == 360
+
+
+def test_parse_config_carbon_start_index(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--carbon-start-index", "100"))
+    assert cfg.carbon_start_index == 100
+
+
+def test_parse_config_waiting_times_uniform(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--waiting-times", "24"))
+    assert cfg.waiting_times == (24 * TICKS_PER_HOUR,)
+
+
+def test_parse_config_waiting_times_dual(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--waiting-times", "12x48"))
+    assert cfg.waiting_times == (12 * TICKS_PER_HOUR, 48 * TICKS_PER_HOUR)
+
+
+def test_parse_config_reserved_instances(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--reserved-instances", "4"))
+    assert cfg.reserved_instances == 4
+
+
+def test_parse_config_allow_spot(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--allow-spot"))
+    assert cfg.allow_spot is True
+
+
+def test_parse_config_verbose(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--verbose"))
+    assert cfg.verbose is True
+
+
+def test_parse_config_seed(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--seed", "123"))
+    assert cfg.random_seed == 123
+
+
+def test_parse_config_tick_seconds(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--tick-seconds", "10"))
+    assert cfg.tick_seconds == 10
+
+
+def test_parse_config_output_dir(carbon_file, task_file, tmp_path):
+    cfg = parse_config(_args(carbon_file, task_file, "--output-dir", str(tmp_path)))
+    assert cfg.output_dir == tmp_path
+
+
+def test_parse_config_result_is_frozen(carbon_file, task_file):
+    import dataclasses
+    cfg = parse_config(_args(carbon_file, task_file))
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        cfg.policy_name = "hacked"  # type: ignore[misc]
+
+
+# ---------------------------------------------------------------------------
+# Missing required arguments
+# ---------------------------------------------------------------------------
+
+
+def test_missing_carbon_trace_exits(task_file):
+    with pytest.raises(SystemExit):
+        parse_config(["--task-trace", str(task_file)])
+
+
+def test_missing_task_trace_exits(carbon_file):
+    with pytest.raises(SystemExit):
+        parse_config(["--carbon-trace", str(carbon_file)])
+
+
+def test_missing_both_required_exits():
+    with pytest.raises(SystemExit):
+        parse_config([])
+
+
+# ---------------------------------------------------------------------------
+# Invalid argument values
+# ---------------------------------------------------------------------------
+
+
+def test_nonexistent_carbon_trace_exits(task_file):
+    with pytest.raises(SystemExit):
+        parse_config(["--carbon-trace", "/no/such/file.csv", "--task-trace", str(task_file)])
+
+
+def test_nonexistent_task_trace_exits(carbon_file):
+    with pytest.raises(SystemExit):
+        parse_config(["--carbon-trace", str(carbon_file), "--task-trace", "/no/such/file.csv"])
+
+
+def test_zero_carbon_window_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "0"))
+
+
+def test_negative_carbon_window_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "-1"))
+
+
+def test_negative_carbon_start_index_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--carbon-start-index", "-1"))
+
+
+def test_negative_reserved_instances_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--reserved-instances", "-1"))
+
+
+def test_negative_seed_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--seed", "-1"))
+
+
+def test_zero_tick_seconds_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--tick-seconds", "0"))
+
+
+def test_invalid_waiting_times_format_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--waiting-times", "abc"))
+
+
+def test_non_integer_carbon_window_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "not_a_number"))

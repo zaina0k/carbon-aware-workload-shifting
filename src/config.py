@@ -1,7 +1,284 @@
 """Configuration parsing and validation.
 
-Parses CLI arguments via argparse, optionally loads YAML experiment
-configuration files, validates all parameters for ranges and mutual
-consistency, and produces a frozen SimulationConfig dataclass consumed
+Parses CLI arguments via argparse, validates all parameters for ranges and
+mutual consistency, and produces a frozen SimulationConfig dataclass consumed
 by all other components.
+
+The --waiting-times argument accepts:
+  - "NxM"  dual-class: short queue = N hours, long queue = M hours
+  - "N"    uniform: all tasks share a single N-hour waiting window
+
+Values are converted from hours to ticks (multiplied by TICKS_PER_HOUR)
+before being stored in SimulationConfig.
 """
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from src.models import TICKS_PER_HOUR, SimulationConfig
+
+
+def _parse_waiting_times(value: str) -> tuple[int, ...]:
+    """Parse a waiting-times string into a tuple of tick counts.
+
+    Args:
+        value: Either "NxM" (dual-class, hours) or "N" (uniform, hours).
+
+    Returns:
+        Tuple of waiting window sizes in ticks.
+
+    Raises:
+        argparse.ArgumentTypeError: If the format is invalid or values are
+            not positive integers.
+    """
+    parts = value.split("x")
+    if len(parts) not in (1, 2):
+        raise argparse.ArgumentTypeError(
+            f"--waiting-times must be 'N' or 'NxM', got: {value!r}"
+        )
+    try:
+        hours = [int(p) for p in parts]
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"--waiting-times values must be integers, got: {value!r}"
+        )
+    for h in hours:
+        if h <= 0:
+            raise argparse.ArgumentTypeError(
+                f"--waiting-times values must be positive, got: {h}"
+            )
+    return tuple(h * TICKS_PER_HOUR for h in hours)
+
+
+def _existing_path(value: str) -> Path:
+    """Argparse type that validates a path exists on disk.
+
+    Args:
+        value: String path from the CLI.
+
+    Returns:
+        A Path object pointing to an existing file.
+
+    Raises:
+        argparse.ArgumentTypeError: If the path does not exist.
+    """
+    p = Path(value)
+    if not p.exists():
+        raise argparse.ArgumentTypeError(f"Path does not exist: {value!r}")
+    return p
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Construct the CLI argument parser.
+
+    Returns:
+        Configured ArgumentParser instance.
+    """
+    parser = argparse.ArgumentParser(
+        prog="simulation",
+        description="Carbon-aware workload scheduling simulation.",
+    )
+
+    # Required inputs
+    parser.add_argument(
+        "--carbon-trace",
+        dest="carbon_trace_path",
+        type=_existing_path,
+        required=True,
+        metavar="PATH",
+        help="Path to the carbon intensity CSV file.",
+    )
+    parser.add_argument(
+        "--task-trace",
+        dest="task_trace_path",
+        type=_existing_path,
+        required=True,
+        metavar="PATH",
+        help="Path to the task trace CSV file.",
+    )
+
+    # Carbon window
+    parser.add_argument(
+        "--carbon-start-index",
+        dest="carbon_start_index",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Hour index in the carbon CSV at which the simulation window starts (default: 0).",
+    )
+    parser.add_argument(
+        "--carbon-window-hours",
+        dest="carbon_window_hours",
+        type=int,
+        default=720,
+        metavar="N",
+        help="Length of the carbon trace window in hours (default: 720).",
+    )
+
+    # Waiting times
+    parser.add_argument(
+        "--waiting-times",
+        dest="waiting_times",
+        type=_parse_waiting_times,
+        default="6x24",
+        metavar="NxM|N",
+        help=(
+            "Deferral windows in hours. 'NxM' = short-queue N hours, long-queue M hours. "
+            "'N' = uniform queue N hours. Stored internally in ticks. (default: 6x24)"
+        ),
+    )
+
+    # Policy
+    parser.add_argument(
+        "--policy",
+        dest="policy_name",
+        type=str,
+        default="baseline",
+        metavar="NAME",
+        help="Scheduling policy name (default: baseline).",
+    )
+
+    # Instance configuration
+    parser.add_argument(
+        "--reserved-instances",
+        dest="reserved_instances",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Number of reserved compute instances (default: 0).",
+    )
+    parser.add_argument(
+        "--allow-spot",
+        dest="allow_spot",
+        action="store_true",
+        default=False,
+        help="Allow spot instances for overflow (default: False).",
+    )
+
+    # Output
+    parser.add_argument(
+        "--output-dir",
+        dest="output_dir",
+        type=Path,
+        default=Path("."),
+        metavar="PATH",
+        help="Directory for result CSV output (default: current directory).",
+    )
+
+    # Runtime options
+    parser.add_argument(
+        "--verbose",
+        dest="verbose",
+        action="store_true",
+        default=False,
+        help="Emit per-tick progress output (default: False).",
+    )
+    parser.add_argument(
+        "--seed",
+        dest="random_seed",
+        type=int,
+        default=42,
+        metavar="N",
+        help="Random seed for reproducibility (default: 42).",
+    )
+    parser.add_argument(
+        "--tick-seconds",
+        dest="tick_seconds",
+        type=int,
+        default=5,
+        metavar="N",
+        help="Seconds per simulation tick (default: 5).",
+    )
+
+    return parser
+
+
+def _validate(args: argparse.Namespace) -> None:
+    """Apply cross-field validation rules to parsed arguments.
+
+    Args:
+        args: Parsed namespace from argparse.
+
+    Raises:
+        SystemExit: Via parser.error() if any validation rule is violated.
+    """
+    errors: list[str] = []
+
+    if args.carbon_window_hours <= 0:
+        errors.append("--carbon-window-hours must be positive.")
+
+    if args.carbon_start_index < 0:
+        errors.append("--carbon-start-index must be non-negative.")
+
+    if args.reserved_instances < 0:
+        errors.append("--reserved-instances must be non-negative.")
+
+    if args.random_seed < 0:
+        errors.append("--seed must be non-negative.")
+
+    if args.tick_seconds <= 0:
+        errors.append("--tick-seconds must be positive.")
+
+    if errors:
+        print("error: " + "; ".join(errors), file=sys.stderr)
+        sys.exit(2)
+
+
+def parse_config(argv: list[str] | None = None) -> SimulationConfig:
+    """Parse CLI arguments and return a validated SimulationConfig.
+
+    Args:
+        argv: Argument list to parse. Defaults to sys.argv[1:] when None.
+
+    Returns:
+        A frozen SimulationConfig with all fields validated and time values
+        stored in ticks.
+
+    Raises:
+        SystemExit: If required arguments are missing, values are invalid, or
+            file paths do not exist.
+    """
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    _validate(args)
+
+    # _parse_waiting_times already returns ticks; default string needs parsing
+    # if argparse used the default without calling the type function.
+    waiting_times = args.waiting_times
+    if isinstance(waiting_times, str):
+        waiting_times = _parse_waiting_times(waiting_times)
+
+    return SimulationConfig(
+        carbon_trace_path=args.carbon_trace_path,
+        task_trace_path=args.task_trace_path,
+        carbon_start_index=args.carbon_start_index,
+        carbon_window_hours=args.carbon_window_hours,
+        waiting_times=waiting_times,
+        policy_name=args.policy_name,
+        reserved_instances=args.reserved_instances,
+        allow_spot=args.allow_spot,
+        output_dir=args.output_dir,
+        verbose=args.verbose,
+        random_seed=args.random_seed,
+        tick_seconds=args.tick_seconds,
+    )
+
+
+def load_experiment(path: Path) -> list[SimulationConfig]:
+    """Load a YAML experiment file and return one SimulationConfig per run.
+
+    Not implemented in Checkpoint 1 — placeholder for Checkpoint 2+.
+
+    Args:
+        path: Path to the YAML experiment configuration file.
+
+    Returns:
+        List of SimulationConfig objects, one per experiment run.
+
+    Raises:
+        NotImplementedError: Always, until implemented.
+    """
+    raise NotImplementedError("load_experiment() is not yet implemented.")
