@@ -2,6 +2,291 @@
 
 Defines all shared dataclasses (Task, CarbonTrace, ScheduleDecision,
 SimulationConfig, TaskResult, SimulationSummary), time constants
-(TICK_SECONDS, TICKS_PER_HOUR), and pricing constants used across
-the simulation system.
+(TICK_SECONDS, TICKS_PER_HOUR), queue threshold, and pricing constants
+used across the simulation system.
 """
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+# ---------------------------------------------------------------------------
+# Time constants
+# ---------------------------------------------------------------------------
+
+TICK_SECONDS: int = 5
+"""Number of real seconds per simulation tick."""
+
+TICKS_PER_HOUR: int = 720
+"""Number of ticks in one hour (3600 / TICK_SECONDS)."""
+
+# ---------------------------------------------------------------------------
+# Queue threshold
+# ---------------------------------------------------------------------------
+
+SHORT_QUEUE_THRESHOLD: int = 1440
+"""Task duration threshold in ticks below which a task is classified as short
+queue (strictly less than 1440 ticks = 2 hours).
+
+Known boundary behaviour (preserved from MVP): a task of exactly 2h receives
+duration_class "0-2h" (inclusive) but routes to the long queue here
+(exclusive). Queue assignment uses raw tick comparison, not duration_class.
+"""
+
+# ---------------------------------------------------------------------------
+# Pricing constants
+# ---------------------------------------------------------------------------
+
+RESERVED_PRICE_PER_CPU_HOUR: float = 0.048
+"""Reserved-instance price in £ per CPU-hour."""
+
+ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
+"""On-demand price in £ per CPU-hour (2× reserved)."""
+
+SPOT_DISCOUNT_FACTOR: float = 0.40
+"""Fraction by which on-demand price is reduced for spot instances."""
+
+# ---------------------------------------------------------------------------
+# Dataclasses
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Task:
+    """A single compute task after normalisation and classification.
+
+    All time fields are in ticks. Created by workload.py after loading and
+    normalising a task trace CSV.
+
+    Attributes:
+        task_id: Unique integer identifier.
+        arrival_tick: Tick at which the task arrives and becomes schedulable.
+        duration_ticks: How long the task runs once started.
+        cpus: Number of CPUs the task requires.
+        waiting_window_ticks: Maximum number of ticks the task may be deferred
+            past its arrival tick.
+        queue_class: "short", "long", or "uniform" — determined by duration
+            relative to SHORT_QUEUE_THRESHOLD and the waiting_times config.
+        duration_class: Bucketed duration label: "0-2h", "2-6h", "6-12h",
+            or "12h+". Derived from duration_ticks using inclusive upper
+            boundaries.
+        resource_class: Bucketed CPU label: "small", "medium", or "large".
+    """
+
+    task_id: int
+    arrival_tick: int
+    duration_ticks: int
+    cpus: int
+    waiting_window_ticks: int
+    queue_class: str
+    duration_class: str
+    resource_class: str
+
+
+@dataclass
+class CarbonTrace:
+    """Carbon intensity time-series for a simulation window.
+
+    Not frozen because NumPy arrays are not hashable. Treat as effectively
+    immutable after construction — do not modify fields.
+
+    Attributes:
+        name: Human-readable identifier for the trace (e.g. "GB-hourly-2024").
+        hourly_intensities: Raw hourly gCO2/kWh values as loaded from CSV,
+            after unit conversion to kgCO2/kWh (divided by 1000).
+        tick_intensities: Per-tick intensities expanded from hourly values.
+            Each hourly value is replicated across TICKS_PER_HOUR ticks and
+            divided by TICKS_PER_HOUR to preserve the integrated total.
+        start_index: The hour index within the original CSV where this window
+            begins.
+        ticks_per_hour: Ticks per hour used during expansion (should equal
+            TICKS_PER_HOUR = 720).
+    """
+
+    name: str
+    hourly_intensities: np.ndarray
+    tick_intensities: np.ndarray
+    start_index: int
+    ticks_per_hour: int
+
+    def subtrace(self, start_tick: int, length: int) -> np.ndarray:
+        """Return a slice of tick_intensities for policy evaluation.
+
+        Args:
+            start_tick: First tick of the desired window (absolute index into
+                tick_intensities).
+            length: Number of ticks to return.
+
+        Returns:
+            A NumPy view of tick_intensities[start_tick : start_tick + length].
+        """
+        return self.tick_intensities[start_tick : start_tick + length]
+
+    def intensity_at(self, tick: int) -> float:
+        """Return the carbon intensity at a single tick.
+
+        Args:
+            tick: Absolute tick index.
+
+        Returns:
+            Carbon intensity in kgCO2/kWh at that tick.
+        """
+        return float(self.tick_intensities[tick])
+
+    def total_carbon(self, start_tick: int, duration_ticks: int, cpus: int) -> float:
+        """Compute total carbon cost for a task execution.
+
+        Uses the formula: sum(tick_intensities[start:start+duration]) * cpus.
+
+        Args:
+            start_tick: Absolute tick at which the task starts.
+            duration_ticks: How many ticks the task runs.
+            cpus: Number of CPUs the task uses.
+
+        Returns:
+            Total carbon cost in kgCO2.
+        """
+        window = self.tick_intensities[start_tick : start_tick + duration_ticks]
+        return float(np.sum(window) * cpus)
+
+
+@dataclass(frozen=True)
+class ScheduleDecision:
+    """The output of a scheduling policy for a single task.
+
+    Policies return this object from their schedule() method. It captures
+    both the decision (start_offset) and the context behind it.
+
+    Attributes:
+        start_offset: Ticks to defer from current_tick before starting the
+            task (0 = run immediately).
+        estimated_carbon: Estimated carbon cost at decision time for the
+            chosen schedule, in kgCO2.
+        policy_name: Name of the policy that produced this decision.
+        reason: Human-readable explanation of why this offset was chosen.
+        candidates_evaluated: How many candidate offsets the policy considered.
+        best_alternative_carbon: Carbon cost of the second-best candidate, or
+            None if only one candidate was considered.
+    """
+
+    start_offset: int
+    estimated_carbon: float
+    policy_name: str
+    reason: str
+    candidates_evaluated: int
+    best_alternative_carbon: float | None
+
+
+@dataclass(frozen=True)
+class SimulationConfig:
+    """Validated, immutable configuration for a single simulation run.
+
+    Produced by config.parse_config() and consumed by all other components.
+    All time-based values are stored in ticks (conversion from hours happens
+    in parse_config).
+
+    Attributes:
+        carbon_trace_path: Path to the carbon intensity CSV file.
+        task_trace_path: Path to the task trace CSV file.
+        carbon_start_index: Hour index within the CSV at which the simulation
+            window starts.
+        carbon_window_hours: Length of the carbon trace window in hours
+            (default 720 = 30 days).
+        waiting_times: Deferral window(s) in ticks. One value → uniform queue;
+            two values → (short_queue_ticks, long_queue_ticks). Converted from
+            hours at parse time using TICKS_PER_HOUR.
+        policy_name: Name of the scheduling policy to use.
+        reserved_instances: Number of reserved compute instances available.
+        allow_spot: Whether spot instances may be used for overflow.
+        output_dir: Directory where result CSVs are written.
+        verbose: Whether to emit per-tick progress output.
+        random_seed: Seed for any non-deterministic behaviour.
+        tick_seconds: Seconds per tick (default 5).
+    """
+
+    carbon_trace_path: Path
+    task_trace_path: Path
+    carbon_start_index: int
+    carbon_window_hours: int
+    waiting_times: tuple[int, ...]
+    policy_name: str
+    reserved_instances: int
+    allow_spot: bool
+    output_dir: Path
+    verbose: bool
+    random_seed: int
+    tick_seconds: int
+
+
+@dataclass(frozen=True)
+class TaskResult:
+    """Per-task execution record produced by the accounting engine.
+
+    Stored as a list alongside SimulationSummary; written to details.csv.
+
+    Attributes:
+        task_id: Matches Task.task_id.
+        arrival_tick: Tick at which the task arrived.
+        scheduled_tick: Tick chosen by the policy (arrival_tick + start_offset).
+        actual_start_tick: Tick at which execution actually began (after queue
+            release). Should equal scheduled_tick in current implementation.
+        finish_tick: Tick at which the task completed
+            (actual_start_tick + duration_ticks).
+        duration_ticks: Task runtime in ticks.
+        cpus: CPUs used.
+        carbon_cost: Actual carbon cost in kgCO2.
+        money_cost: Actual monetary cost in £.
+        delay_ticks: actual_start_tick - arrival_tick.
+        policy_name: Name of the policy that scheduled this task.
+        decision_reason: ScheduleDecision.reason for this task.
+        queue_class: Task.queue_class ("short", "long", or "uniform").
+    """
+
+    task_id: int
+    arrival_tick: int
+    scheduled_tick: int
+    actual_start_tick: int
+    finish_tick: int
+    duration_ticks: int
+    cpus: int
+    carbon_cost: float
+    money_cost: float
+    delay_ticks: int
+    policy_name: str
+    decision_reason: str
+    queue_class: str
+
+
+@dataclass(frozen=True)
+class SimulationSummary:
+    """Aggregate statistics for a completed simulation run.
+
+    Produced by AccountingEngine.finalise(); written to summary.csv.
+
+    Attributes:
+        total_carbon: Sum of carbon_cost across all executed tasks (kgCO2).
+        total_cost: Sum of money_cost across all executed tasks (£).
+        tasks_executed: Number of tasks that completed successfully.
+        tasks_filtered: Number of tasks discarded before simulation (e.g.
+            below minimum duration threshold).
+        simulation_start_tick: Arrival tick of the first task.
+        simulation_end_tick: finish_tick of the last task to complete.
+        mean_delay_ticks: Mean of delay_ticks across all executed tasks.
+        max_delay_ticks: Maximum delay_ticks across all executed tasks.
+        policy_name: Name of the scheduling policy used.
+        config: The SimulationConfig that produced this run.
+    """
+
+    total_carbon: float
+    total_cost: float
+    tasks_executed: int
+    tasks_filtered: int
+    simulation_start_tick: int
+    simulation_end_tick: int
+    mean_delay_ticks: float
+    max_delay_ticks: int
+    policy_name: str
+    config: SimulationConfig
