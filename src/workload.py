@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.models import TICK_SECONDS, TICKS_PER_HOUR, Task, SimulationConfig
+from src.models import SHORT_QUEUE_THRESHOLD, TICK_SECONDS, TICKS_PER_HOUR, Task, SimulationConfig
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -154,3 +154,80 @@ def _classify_resource(cpus: int) -> str:
     if cpus <= _RESOURCE_MEDIUM_MAX:
         return "medium"
     return "large"
+
+
+# ---------------------------------------------------------------------------
+# Private helper — queue and waiting window
+# ---------------------------------------------------------------------------
+
+
+def _assign_queue_and_window(
+    duration_ticks: int, config: SimulationConfig
+) -> tuple[str, int]:
+    """Determine queue class and waiting window for a task.
+
+    Uniform mode (one waiting_time): all tasks share one queue and one window.
+    Dual-class mode (two waiting_times): tasks are split by duration relative
+    to SHORT_QUEUE_THRESHOLD using a strict less-than comparison. A task of
+    exactly SHORT_QUEUE_THRESHOLD ticks routes to the long queue, matching
+    the documented MVP boundary asymmetry.
+
+    Args:
+        duration_ticks: Task duration in ticks.
+        config: Simulation configuration providing waiting_times.
+
+    Returns:
+        Tuple of (queue_class, waiting_window_ticks).
+    """
+    if len(config.waiting_times) == 1:
+        return "uniform", config.waiting_times[0]
+    # Dual-class: strict < so exactly SHORT_QUEUE_THRESHOLD → long queue.
+    if duration_ticks < SHORT_QUEUE_THRESHOLD:
+        return "short", config.waiting_times[0]
+    return "long", config.waiting_times[1]
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+
+def load_tasks(config: SimulationConfig) -> list[Task]:
+    """Load, validate, filter, and classify tasks from a task trace CSV.
+
+    Reads the CSV at config.task_trace_path, validates schema, converts
+    times from seconds to ticks, removes tasks shorter than MIN_DURATION_TICKS,
+    and constructs fully classified Task objects.
+
+    Args:
+        config: Simulation configuration supplying the task trace path and
+            waiting_times for queue and window assignment.
+
+    Returns:
+        List of Task objects in CSV row order (after filtering).
+
+    Raises:
+        ValueError: If the CSV cannot be read, required columns are missing,
+            values are non-numeric, or any value is negative.
+    """
+    df = _load_raw_tasks(config.task_trace_path)
+    df = _filter_short_tasks(df)
+
+    tasks: list[Task] = []
+    for row in df.itertuples(index=False):
+        queue_class, waiting_window_ticks = _assign_queue_and_window(
+            row.duration_ticks, config
+        )
+        tasks.append(
+            Task(
+                task_id=int(row.task_id),
+                arrival_tick=int(row.arrival_tick),
+                duration_ticks=int(row.duration_ticks),
+                cpus=int(row.cpus),
+                waiting_window_ticks=waiting_window_ticks,
+                queue_class=queue_class,
+                duration_class=_classify_duration(row.duration_ticks),
+                resource_class=_classify_resource(row.cpus),
+            )
+        )
+    return tasks
