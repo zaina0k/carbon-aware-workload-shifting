@@ -5,3 +5,59 @@ arrivals, scheduling decisions, execution, and completion. Manages
 the simulation clock and handles early termination when all work
 is complete. Returns SimulationSummary and per-task TaskResult records.
 """
+
+from __future__ import annotations
+
+from src.accounting import AccountingEngine
+from src.models import CarbonTrace, SimulationConfig, SimulationSummary, Task, TaskResult
+from src.policy import SchedulingPolicy
+from src.scheduler import Scheduler
+
+
+def run_simulation(
+    config: SimulationConfig,
+    carbon_trace: CarbonTrace,
+    tasks: list[Task],
+    policy: SchedulingPolicy,
+) -> tuple[SimulationSummary, list[TaskResult]]:
+    """Execute a complete simulation run.
+
+    Iterates tick-by-tick over the carbon trace window. On each tick,
+    submits any tasks that have arrived to the scheduler (via the policy),
+    releases tasks that are due to execute, and records their costs.
+    Terminates early once all tasks have been submitted and the queue
+    is empty.
+
+    Args:
+        config: Simulation configuration (pricing, policy name, etc.).
+        carbon_trace: Carbon intensity trace for the simulation window.
+        tasks: Task list sorted by arrival_tick ascending.
+        policy: Scheduling policy to decide when each task starts.
+
+    Returns:
+        Tuple of (SimulationSummary, list[TaskResult]).
+    """
+    scheduler = Scheduler()
+    engine = AccountingEngine(config=config, trace=carbon_trace)
+
+    task_idx = 0
+    n_tasks = len(tasks)
+    n_ticks = len(carbon_trace.tick_intensities)
+
+    for current_tick in range(n_ticks):
+        # Submit all tasks that have arrived at or before this tick.
+        while task_idx < n_tasks and tasks[task_idx].arrival_tick <= current_tick:
+            decision = policy.schedule(tasks[task_idx], current_tick, carbon_trace)
+            scheduler.submit(tasks[task_idx], decision, current_tick)
+            task_idx += 1
+
+        # Release and account for all tasks due this tick.
+        for entry in scheduler.release(current_tick):
+            engine.record(entry, actual_start_tick=current_tick)
+
+        # Early exit once all tasks are submitted and the queue is drained.
+        if task_idx >= n_tasks and scheduler.pending_count() == 0:
+            break
+
+    results, summary = engine.finalise()
+    return summary, results
