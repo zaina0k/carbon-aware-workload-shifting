@@ -1,0 +1,253 @@
+"""Tests for src/output.py — write_summary() and write_details()."""
+
+import csv
+from pathlib import Path
+
+import pytest
+
+from src.models import (
+    TICKS_PER_HOUR,
+    SimulationConfig,
+    SimulationSummary,
+    TaskResult,
+)
+from src.output import write_details, write_summary
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def make_config(output_dir: Path = Path("experiments/out")) -> SimulationConfig:
+    return SimulationConfig(
+        carbon_trace_path=Path("data/GB-hourly-2024.csv"),
+        task_trace_path=Path("data/feed-input.csv"),
+        carbon_start_index=0,
+        carbon_window_hours=720,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        reserved_instances=4,
+        allow_spot=False,
+        output_dir=output_dir,
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+    )
+
+
+def make_summary(config: SimulationConfig | None = None) -> SimulationSummary:
+    if config is None:
+        config = make_config()
+    return SimulationSummary(
+        total_carbon=1.23,
+        total_cost=0.456,
+        tasks_executed=10,
+        tasks_filtered=2,
+        simulation_start_tick=0,
+        simulation_end_tick=5000,
+        mean_delay_ticks=0.0,
+        max_delay_ticks=0,
+        policy_name="baseline",
+        config=config,
+    )
+
+
+def make_result(task_id: int = 1) -> TaskResult:
+    return TaskResult(
+        task_id=task_id,
+        arrival_tick=0,
+        scheduled_tick=0,
+        actual_start_tick=0,
+        finish_tick=720,
+        duration_ticks=720,
+        cpus=1,
+        carbon_cost=0.5,
+        money_cost=0.048,
+        delay_ticks=0,
+        policy_name="baseline",
+        decision_reason="immediate execution — no deferral",
+        queue_class="uniform",
+    )
+
+
+# ---------------------------------------------------------------------------
+# write_summary — file creation
+# ---------------------------------------------------------------------------
+
+
+def test_write_summary_creates_file(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    assert path.exists()
+
+
+def test_write_summary_returns_path_to_summary_csv(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    assert path.name == "summary.csv"
+
+
+def test_write_summary_creates_output_dir_if_missing(tmp_path):
+    nested = tmp_path / "a" / "b" / "c"
+    summary = make_summary(make_config(nested))
+    write_summary(summary, nested)
+    assert nested.exists()
+
+
+# ---------------------------------------------------------------------------
+# write_summary — CSV content
+# ---------------------------------------------------------------------------
+
+
+def test_write_summary_has_header_row(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+    assert reader.fieldnames is not None
+    assert len(reader.fieldnames) > 0
+
+
+def test_write_summary_has_one_data_row(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+    assert len(rows) == 1
+
+
+def test_write_summary_total_carbon_value(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert float(row["total_carbon"]) == pytest.approx(1.23)
+
+
+def test_write_summary_total_cost_value(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert float(row["total_cost"]) == pytest.approx(0.456)
+
+
+def test_write_summary_tasks_executed_value(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["tasks_executed"]) == 10
+
+
+def test_write_summary_tasks_filtered_value(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["tasks_filtered"]) == 2
+
+
+def test_write_summary_policy_name_value(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["policy_name"] == "baseline"
+
+
+def test_write_summary_contains_delay_stats(tmp_path):
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or []
+    assert "mean_delay_ticks" in fieldnames
+    assert "max_delay_ticks" in fieldnames
+
+
+# ---------------------------------------------------------------------------
+# write_details — file creation
+# ---------------------------------------------------------------------------
+
+
+def test_write_details_creates_file(tmp_path):
+    path = write_details([make_result()], tmp_path)
+    assert path.exists()
+
+
+def test_write_details_returns_path_to_details_csv(tmp_path):
+    path = write_details([make_result()], tmp_path)
+    assert path.name == "details.csv"
+
+
+def test_write_details_creates_output_dir_if_missing(tmp_path):
+    nested = tmp_path / "x" / "y"
+    write_details([make_result()], nested)
+    assert nested.exists()
+
+
+# ---------------------------------------------------------------------------
+# write_details — CSV content
+# ---------------------------------------------------------------------------
+
+
+def test_write_details_has_one_row_per_task(tmp_path):
+    results = [make_result(i) for i in range(5)]
+    path = write_details(results, tmp_path)
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 5
+
+
+def test_write_details_task_id_column(tmp_path):
+    path = write_details([make_result(task_id=42)], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["task_id"]) == 42
+
+
+def test_write_details_carbon_cost_column(tmp_path):
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert float(row["carbon_cost"]) == pytest.approx(0.5)
+
+
+def test_write_details_money_cost_column(tmp_path):
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert float(row["money_cost"]) == pytest.approx(0.048)
+
+
+def test_write_details_delay_ticks_column(tmp_path):
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["delay_ticks"]) == 0
+
+
+def test_write_details_schema_has_required_columns(tmp_path):
+    required = {
+        "task_id", "arrival_tick", "scheduled_tick", "actual_start_tick",
+        "finish_tick", "duration_ticks", "cpus", "carbon_cost", "money_cost",
+        "delay_ticks", "policy_name", "decision_reason", "queue_class",
+    }
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = set(reader.fieldnames or [])
+    assert required.issubset(fieldnames)
+
+
+def test_write_details_empty_list_writes_header_only(tmp_path):
+    path = write_details([], tmp_path)
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+    assert len(rows) == 0
+    assert reader.fieldnames is not None and len(reader.fieldnames) > 0
