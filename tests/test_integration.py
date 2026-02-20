@@ -1,17 +1,23 @@
-"""Integration tests for the Checkpoint 2 data pipeline.
+"""Integration tests for the Checkpoint 2 data pipeline and Checkpoint 3 simulation.
 
 Verifies that load_carbon_trace() and load_tasks() produce correct
 outputs when run against the real data files in data/. These tests
 exercise the full load path from CSV on disk to typed in-memory objects,
 confirming counts, known values, and cross-module compatibility.
+
+Checkpoint 3 tests run the complete baseline simulation pipeline via
+main() against the small fixture files, asserting CSV schema correctness
+and the zero-delay invariant.
 """
 
+import csv
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from src.carbon_data import load_carbon_trace
+from src.main import main
 from src.models import TICKS_PER_HOUR, SimulationConfig
 from src.workload import load_tasks
 
@@ -189,3 +195,149 @@ def test_small_fixture_task_fields() -> None:
     assert t.duration_ticks == 1260
     assert t.cpus == 1
     assert t.queue_class == "uniform"
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 3 — Full baseline simulation pipeline (small fixtures)
+# ---------------------------------------------------------------------------
+
+_SUMMARY_REQUIRED_COLUMNS = {
+    "policy_name",
+    "tasks_executed",
+    "tasks_filtered",
+    "total_carbon",
+    "total_cost",
+    "simulation_start_tick",
+    "simulation_end_tick",
+    "mean_delay_ticks",
+    "max_delay_ticks",
+}
+
+_DETAILS_REQUIRED_COLUMNS = {
+    "task_id",
+    "arrival_tick",
+    "scheduled_tick",
+    "actual_start_tick",
+    "finish_tick",
+    "duration_ticks",
+    "cpus",
+    "carbon_cost",
+    "money_cost",
+    "delay_ticks",
+    "policy_name",
+    "decision_reason",
+    "queue_class",
+}
+
+
+def _small_argv(output_dir: Path) -> list[str]:
+    return [
+        "--carbon-trace", "data/small-GB-hourly-2024.csv",
+        "--task-trace", "data/small-feed-input.csv",
+        "--policy", "baseline",
+        "--output-dir", str(output_dir),
+        "--waiting-times", "24",
+        "--carbon-window-hours", "1",
+    ]
+
+
+def test_e2e_baseline_completes_without_error(tmp_path) -> None:
+    """Full pipeline from CLI args to CSV output raises no exceptions."""
+    main(_small_argv(tmp_path))
+
+
+def test_e2e_baseline_creates_summary_csv(tmp_path) -> None:
+    main(_small_argv(tmp_path))
+    assert (tmp_path / "summary.csv").exists()
+
+
+def test_e2e_baseline_creates_details_csv(tmp_path) -> None:
+    main(_small_argv(tmp_path))
+    assert (tmp_path / "details.csv").exists()
+
+
+def test_e2e_baseline_summary_schema(tmp_path) -> None:
+    """summary.csv must contain all required columns."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = set(reader.fieldnames or [])
+    assert _SUMMARY_REQUIRED_COLUMNS.issubset(fieldnames)
+
+
+def test_e2e_baseline_details_schema(tmp_path) -> None:
+    """details.csv must contain all required columns."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "details.csv", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = set(reader.fieldnames or [])
+    assert _DETAILS_REQUIRED_COLUMNS.issubset(fieldnames)
+
+
+def test_e2e_baseline_summary_one_row(tmp_path) -> None:
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 1
+
+
+def test_e2e_baseline_summary_policy_name(tmp_path) -> None:
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["policy_name"] == "baseline"
+
+
+def test_e2e_baseline_zero_delay_invariant(tmp_path) -> None:
+    """Under BaselinePolicy every task executes at its arrival tick — delay must be 0."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "details.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) >= 1, "details.csv must contain at least one task"
+    for row in rows:
+        assert int(row["delay_ticks"]) == 0, (
+            f"task {row['task_id']} had delay_ticks={row['delay_ticks']}, expected 0"
+        )
+
+
+def test_e2e_baseline_details_task_count_matches_summary(tmp_path) -> None:
+    """Row count in details.csv must equal tasks_executed in summary.csv."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        summary_row = next(csv.DictReader(f))
+    with open(tmp_path / "details.csv", newline="") as f:
+        detail_rows = list(csv.DictReader(f))
+    assert len(detail_rows) == int(summary_row["tasks_executed"])
+
+
+def test_e2e_baseline_total_carbon_matches_details_sum(tmp_path) -> None:
+    """summary.total_carbon must equal the sum of carbon_cost in details.csv."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        summary_row = next(csv.DictReader(f))
+    with open(tmp_path / "details.csv", newline="") as f:
+        detail_rows = list(csv.DictReader(f))
+    total = sum(float(r["carbon_cost"]) for r in detail_rows)
+    assert float(summary_row["total_carbon"]) == pytest.approx(total, rel=1e-6)
+
+
+def test_e2e_baseline_total_cost_matches_details_sum(tmp_path) -> None:
+    """summary.total_cost must equal the sum of money_cost in details.csv."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        summary_row = next(csv.DictReader(f))
+    with open(tmp_path / "details.csv", newline="") as f:
+        detail_rows = list(csv.DictReader(f))
+    total = sum(float(r["money_cost"]) for r in detail_rows)
+    assert float(summary_row["total_cost"]) == pytest.approx(total, rel=1e-6)
+
+
+def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
+    """finish_tick must equal actual_start_tick + duration_ticks for every task."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "details.csv", newline="") as f:
+        for row in csv.DictReader(f):
+            expected = int(row["actual_start_tick"]) + int(row["duration_ticks"])
+            assert int(row["finish_tick"]) == expected, (
+                f"task {row['task_id']}: finish_tick mismatch"
+            )

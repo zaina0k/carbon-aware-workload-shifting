@@ -5,3 +5,108 @@ summary CSV (one row per run with aggregate metrics) and details
 CSV (one row per task with full execution metadata). Organises
 output directories by experiment and run.
 """
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from src.models import SimulationSummary, TaskResult
+
+# Column order for details.csv — matches TaskResult field declaration order.
+_DETAILS_FIELDS = [
+    "task_id",
+    "arrival_tick",
+    "scheduled_tick",
+    "actual_start_tick",
+    "finish_tick",
+    "duration_ticks",
+    "cpus",
+    "carbon_cost",
+    "money_cost",
+    "delay_ticks",
+    "policy_name",
+    "decision_reason",
+    "queue_class",
+]
+
+# Column order for summary.csv — scalar fields of SimulationSummary only.
+_SUMMARY_FIELDS = [
+    "policy_name",
+    "tasks_executed",
+    "tasks_filtered",
+    "total_carbon",
+    "total_cost",
+    "simulation_start_tick",
+    "simulation_end_tick",
+    "mean_delay_ticks",
+    "max_delay_ticks",
+]
+
+
+def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
+    """Write aggregate simulation statistics to summary.csv.
+
+    Creates output_dir (and any missing parents) if it does not exist.
+
+    Args:
+        summary: Simulation summary produced by AccountingEngine.finalise().
+        output_dir: Directory in which to write summary.csv.
+
+    Returns:
+        Path to the written file.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "summary.csv"
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=_SUMMARY_FIELDS)
+        writer.writeheader()
+        writer.writerow({
+            "policy_name": summary.policy_name,
+            "tasks_executed": summary.tasks_executed,
+            "tasks_filtered": summary.tasks_filtered,
+            "total_carbon": summary.total_carbon,
+            "total_cost": summary.total_cost,
+            "simulation_start_tick": summary.simulation_start_tick,
+            "simulation_end_tick": summary.simulation_end_tick,
+            "mean_delay_ticks": summary.mean_delay_ticks,
+            "max_delay_ticks": summary.max_delay_ticks,
+        })
+    return path
+
+
+def write_details(results: list[TaskResult], output_dir: Path) -> Path:
+    """Write per-task execution records to details.csv.
+
+    Creates output_dir (and any missing parents) if it does not exist.
+    Writes a header row even when results is empty.
+
+    Args:
+        results: Per-task records produced by AccountingEngine.
+        output_dir: Directory in which to write details.csv.
+
+    Returns:
+        Path to the written file.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "details.csv"
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=_DETAILS_FIELDS)
+        writer.writeheader()
+        for r in results:
+            writer.writerow({
+                "task_id": r.task_id,
+                "arrival_tick": r.arrival_tick,
+                "scheduled_tick": r.scheduled_tick,
+                "actual_start_tick": r.actual_start_tick,
+                "finish_tick": r.finish_tick,
+                "duration_ticks": r.duration_ticks,
+                "cpus": r.cpus,
+                "carbon_cost": r.carbon_cost,
+                "money_cost": r.money_cost,
+                "delay_ticks": r.delay_ticks,
+                "policy_name": r.policy_name,
+                "decision_reason": r.decision_reason,
+                "queue_class": r.queue_class,
+            })
+    return path
