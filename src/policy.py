@@ -106,6 +106,7 @@ class LowestIntensityPolicy(SchedulingPolicy):
         best_offset = 0
         best_carbon: float | None = None
         second_best_carbon: float | None = None
+        immediate_carbon: float | None = None
         candidates_evaluated = 0
 
         for offset in range(task.waiting_window_ticks + 1):
@@ -114,6 +115,8 @@ class LowestIntensityPolicy(SchedulingPolicy):
                 break
             carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
             candidates_evaluated += 1
+            if offset == 0:
+                immediate_carbon = carbon
             if best_carbon is None or carbon < best_carbon:
                 second_best_carbon = best_carbon
                 best_carbon = carbon
@@ -122,11 +125,24 @@ class LowestIntensityPolicy(SchedulingPolicy):
                 second_best_carbon = carbon
 
         assert best_carbon is not None
+        if best_offset == 0:
+            reason = (
+                f"immediate execution cheapest within waiting window "
+                f"(carbon={best_carbon:.4f} kgCO2, candidates={candidates_evaluated})"
+            )
+        else:
+            assert immediate_carbon is not None
+            reason = (
+                f"deferred {best_offset} ticks: chosen carbon={best_carbon:.4f} kgCO2 "
+                f"vs immediate={immediate_carbon:.4f} kgCO2 "
+                f"(candidates={candidates_evaluated})"
+            )
+
         return ScheduleDecision(
             start_offset=best_offset,
             estimated_carbon=best_carbon,
             policy_name="lowest",
-            reason="lowest-intensity offset within waiting window",
+            reason=reason,
             candidates_evaluated=candidates_evaluated,
             best_alternative_carbon=second_best_carbon,
         )
