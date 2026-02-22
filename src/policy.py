@@ -150,4 +150,5 @@ class LowestIntensityPolicy(SchedulingPolicy):
 
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
+    "lowest": LowestIntensityPolicy,
 }
