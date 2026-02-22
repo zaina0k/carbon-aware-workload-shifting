@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from src.models import CarbonTrace, ScheduleDecision, Task
-from src.policy import BaselinePolicy, SchedulingPolicy
+from src.policy import BaselinePolicy, LowestIntensityPolicy, SchedulingPolicy
 
 
 # ---------------------------------------------------------------------------
@@ -143,3 +143,67 @@ def test_policy_registry_contains_baseline():
 def test_policy_registry_baseline_entry_is_baseline_policy_class():
     from src.policy import POLICY_REGISTRY
     assert POLICY_REGISTRY["baseline"] is BaselinePolicy
+
+
+# ---------------------------------------------------------------------------
+# LowestIntensityPolicy — happy path
+# ---------------------------------------------------------------------------
+
+
+def _make_task(duration_ticks: int = 2, cpus: int = 1, waiting_window_ticks: int = 5) -> Task:
+    return Task(
+        task_id=1,
+        arrival_tick=0,
+        duration_ticks=duration_ticks,
+        cpus=cpus,
+        waiting_window_ticks=waiting_window_ticks,
+        queue_class="uniform",
+        duration_class="0-2h",
+        resource_class="small",
+    )
+
+
+def _make_trace(tick_intensities: np.ndarray) -> CarbonTrace:
+    return CarbonTrace(
+        name="test-trace",
+        hourly_intensities=tick_intensities,
+        tick_intensities=tick_intensities,
+        start_index=0,
+        ticks_per_hour=720,
+    )
+
+
+def test_lowest_selects_deferred_offset_when_later_is_cheaper():
+    # High intensity at start, low intensity later — deferral should win.
+    intensities = np.array([1.0, 1.0, 1.0, 0.1, 0.1, 0.1, 0.1, 0.1], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 3
+    assert decision.estimated_carbon == pytest.approx(0.2)
+
+
+def test_lowest_selects_immediate_when_now_is_cheapest():
+    # Low intensity at start, rising later — immediate execution should win.
+    intensities = np.array([0.1, 0.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(0.2)
+
+
+def test_lowest_with_zero_waiting_window_returns_offset_zero():
+    # Even if later ticks are far cheaper, a zero-window task cannot defer.
+    intensities = np.array([1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=0)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
