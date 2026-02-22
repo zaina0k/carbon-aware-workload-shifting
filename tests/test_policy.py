@@ -207,3 +207,63 @@ def test_lowest_with_zero_waiting_window_returns_offset_zero():
 
     assert decision.start_offset == 0
     assert decision.estimated_carbon == pytest.approx(2.0)
+
+
+# ---------------------------------------------------------------------------
+# LowestIntensityPolicy — edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_lowest_skips_offsets_that_overflow_trace_end():
+    # Trace length 5, task duration 2, current_tick=2, waiting_window=5:
+    # only offsets 0 (start=2, end=4) and 1 (start=3, end=5) fit.
+    # Offsets 2..5 would end at 6..9, beyond trace length 5 — must be skipped.
+    # Offset 1 is cheaper, so it must be chosen despite later offsets having
+    # intensity 0 in the trace (which do not exist — they would be out of bounds).
+    intensities = np.array([9.0, 9.0, 1.0, 0.1, 1.0], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=2, trace=trace)
+
+    # Offset 0: ticks 2..3 = 1.0 + 0.1 = 1.1
+    # Offset 1: ticks 3..4 = 0.1 + 1.0 = 1.1
+    # Tie — earliest wins → offset 0.
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(1.1)
+
+
+def test_lowest_skips_all_offsets_except_zero_when_task_reaches_trace_end():
+    # Trace length 4, task duration 4, current_tick=0: only offset 0 fits.
+    intensities = np.array([0.5, 0.5, 0.5, 0.5], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=10)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+
+
+def test_lowest_tie_breaks_to_earliest_offset():
+    # Flat trace: every offset yields identical carbon. Earliest must win.
+    intensities = np.full(10, 0.3, dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+
+
+def test_lowest_tie_between_two_equal_minima_picks_earliest():
+    # Two offsets yield the same minimum carbon; earliest wins over later.
+    # duration=2: offset 1 covers [0.1, 0.2] = 0.3; offset 4 covers [0.2, 0.1] = 0.3.
+    intensities = np.array([9.0, 0.1, 0.2, 9.0, 0.2, 0.1, 9.0], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 1
+    assert decision.estimated_carbon == pytest.approx(0.3)
