@@ -75,6 +75,57 @@ class BaselinePolicy(SchedulingPolicy):
         )
 
 
+class LowestIntensityPolicy(SchedulingPolicy):
+    """Defer each task to the tick within its waiting window that yields minimum carbon.
+
+    Scans every candidate offset in [0, task.waiting_window_ticks], computes the
+    total carbon cost of running the task at that offset, and selects the offset
+    with the lowest carbon. Ties resolve to the earliest (lowest) offset so the
+    scheduler prefers less delay when two candidates are equally clean.
+    """
+
+    def schedule(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> ScheduleDecision:
+        """Select the offset within the waiting window that minimises carbon.
+
+        Args:
+            task: The task to be scheduled.
+            current_tick: The tick at which the decision is made.
+            trace: The carbon intensity trace for the simulation window.
+
+        Returns:
+            ScheduleDecision whose start_offset is the lowest-carbon candidate
+            within [0, task.waiting_window_ticks]. Offsets that would run past
+            the end of the trace are skipped.
+        """
+        trace_length = len(trace.tick_intensities)
+        best_offset = 0
+        best_carbon: float | None = None
+
+        for offset in range(task.waiting_window_ticks + 1):
+            start_tick = current_tick + offset
+            if start_tick + task.duration_ticks > trace_length:
+                break
+            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            if best_carbon is None or carbon < best_carbon:
+                best_carbon = carbon
+                best_offset = offset
+
+        assert best_carbon is not None
+        return ScheduleDecision(
+            start_offset=best_offset,
+            estimated_carbon=best_carbon,
+            policy_name="lowest",
+            reason="lowest-intensity offset within waiting window",
+            candidates_evaluated=1,
+            best_alternative_carbon=None,
+        )
+
+
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
 }
