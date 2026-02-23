@@ -1,0 +1,2 @@
+policy_name,tasks_executed,tasks_filtered,total_carbon,total_cost,simulation_start_tick,simulation_end_tick,mean_delay_ticks,max_delay_ticks
+lowest,1000,0,350.99525918055554,306.4244,0,155928,3175.403,17280

@@ -1,0 +1,1001 @@
+task_id,arrival_tick,scheduled_tick,actual_start_tick,finish_tick,duration_ticks,cpus,carbon_cost,money_cost,delay_ticks,policy_name,decision_reason,queue_class
+0,0,3060,3060,4320,1260,1,0.09948749999999999,0.168,3060,lowest,deferred 3060 ticks: chosen carbon=0.0995 kgCO2 vs immediate=0.1065 kgCO2 (candidates=4321),short
+25,3134,3134,3134,37705,34571,2,7.976227277777778,9.218933333333332,0,lowest,"immediate execution cheapest within waiting window (carbon=7.9762 kgCO2, candidates=17281)",long
+1,13,3600,3600,3800,200,1,0.015558333333333334,0.02666666666666667,3587,lowest,deferred 3587 ticks: chosen carbon=0.0156 kgCO2 vs immediate=0.0171 kgCO2 (candidates=4321),short
+2,92,3600,3600,3914,314,3,0.07327975,0.12560000000000002,3508,lowest,deferred 3508 ticks: chosen carbon=0.0733 kgCO2 vs immediate=0.0804 kgCO2 (candidates=4321),short
+4,397,3600,3600,3733,133,1,0.010346291666666669,0.017733333333333334,3203,lowest,deferred 3203 ticks: chosen carbon=0.0103 kgCO2 vs immediate=0.0113 kgCO2 (candidates=4321),short
+5,523,3600,3600,3725,125,2,0.019447916666666672,0.03333333333333333,3077,lowest,deferred 3077 ticks: chosen carbon=0.0194 kgCO2 vs immediate=0.0213 kgCO2 (candidates=4321),short
+6,523,3600,3600,3725,125,2,0.019447916666666672,0.03333333333333333,3077,lowest,deferred 3077 ticks: chosen carbon=0.0194 kgCO2 vs immediate=0.0213 kgCO2 (candidates=4321),short
+10,958,3600,3600,3950,350,2,0.05445416666666667,0.09333333333333334,2642,lowest,deferred 2642 ticks: chosen carbon=0.0545 kgCO2 vs immediate=0.0584 kgCO2 (candidates=4321),short
+11,1159,5479,5479,6044,565,1,0.04391550000000001,0.07533333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.0439 kgCO2 vs immediate=0.0493 kgCO2 (candidates=4321),short
+14,1515,5760,5760,6168,408,1,0.029920000000000002,0.0544,4245,lowest,deferred 4245 ticks: chosen carbon=0.0299 kgCO2 vs immediate=0.0372 kgCO2 (candidates=4321),short
+15,1725,5760,5760,5982,222,1,0.01628,0.0296,4035,lowest,deferred 4035 ticks: chosen carbon=0.0163 kgCO2 vs immediate=0.0202 kgCO2 (candidates=4321),short
+16,1725,5760,5760,5982,222,1,0.01628,0.0296,4035,lowest,deferred 4035 ticks: chosen carbon=0.0163 kgCO2 vs immediate=0.0202 kgCO2 (candidates=4321),short
+18,2096,6416,6416,6499,83,1,0.005873972222222221,0.011066666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.0059 kgCO2 vs immediate=0.0075 kgCO2 (candidates=4321),short
+19,2253,6480,6480,6974,494,1,0.03069661111111112,0.06586666666666667,4227,lowest,deferred 4227 ticks: chosen carbon=0.0307 kgCO2 vs immediate=0.0436 kgCO2 (candidates=4321),short
+20,2299,6480,6480,6592,112,1,0.006959555555555558,0.014933333333333333,4181,lowest,deferred 4181 ticks: chosen carbon=0.0070 kgCO2 vs immediate=0.0099 kgCO2 (candidates=4321),short
+22,2660,6480,6480,6577,97,1,0.006027472222222224,0.012933333333333333,3820,lowest,deferred 3820 ticks: chosen carbon=0.0060 kgCO2 vs immediate=0.0086 kgCO2 (candidates=4321),short
+23,2887,6480,6480,6663,183,4,0.045485666666666674,0.09759999999999999,3593,lowest,deferred 3593 ticks: chosen carbon=0.0455 kgCO2 vs immediate=0.0589 kgCO2 (candidates=4321),short
+24,3055,6480,6480,6545,65,1,0.0040390277777777785,0.008666666666666666,3425,lowest,deferred 3425 ticks: chosen carbon=0.0040 kgCO2 vs immediate=0.0052 kgCO2 (candidates=4321),short
+26,3178,6480,6480,6554,74,1,0.004598277777777778,0.009866666666666666,3302,lowest,deferred 3302 ticks: chosen carbon=0.0046 kgCO2 vs immediate=0.0060 kgCO2 (candidates=4321),short
+27,3179,6480,6480,6548,68,1,0.004225444444444444,0.009066666666666667,3301,lowest,deferred 3301 ticks: chosen carbon=0.0042 kgCO2 vs immediate=0.0055 kgCO2 (candidates=4321),short
+29,3291,6480,6480,6575,95,2,0.011806388888888887,0.025333333333333336,3189,lowest,deferred 3189 ticks: chosen carbon=0.0118 kgCO2 vs immediate=0.0153 kgCO2 (candidates=4321),short
+30,3349,6480,6480,7184,704,1,0.04374577777777779,0.09386666666666667,3131,lowest,deferred 3131 ticks: chosen carbon=0.0437 kgCO2 vs immediate=0.0554 kgCO2 (candidates=4321),short
+31,3487,6480,6480,6765,285,3,0.05312875,0.114,2993,lowest,deferred 2993 ticks: chosen carbon=0.0531 kgCO2 vs immediate=0.0674 kgCO2 (candidates=4321),short
+33,4268,6480,6480,6541,61,1,0.0037904722222222233,0.008133333333333334,2212,lowest,deferred 2212 ticks: chosen carbon=0.0038 kgCO2 vs immediate=0.0048 kgCO2 (candidates=4321),short
+34,4465,6480,6480,7189,709,1,0.04405647222222224,0.09453333333333334,2015,lowest,deferred 2015 ticks: chosen carbon=0.0441 kgCO2 vs immediate=0.0584 kgCO2 (candidates=4321),short
+37,4901,6480,6480,6951,471,2,0.058534833333333355,0.12560000000000002,1579,lowest,deferred 1579 ticks: chosen carbon=0.0585 kgCO2 vs immediate=0.0775 kgCO2 (candidates=4321),short
+38,5372,6480,6480,6598,118,2,0.014664777777777778,0.03146666666666667,1108,lowest,deferred 1108 ticks: chosen carbon=0.0147 kgCO2 vs immediate=0.0194 kgCO2 (candidates=4321),short
+39,5372,6480,6480,6598,118,2,0.014664777777777778,0.03146666666666667,1108,lowest,deferred 1108 ticks: chosen carbon=0.0147 kgCO2 vs immediate=0.0194 kgCO2 (candidates=4321),short
+40,5375,6480,6480,6547,67,4,0.016653222222222222,0.03573333333333333,1105,lowest,deferred 1105 ticks: chosen carbon=0.0167 kgCO2 vs immediate=0.0220 kgCO2 (candidates=4321),short
+42,6242,6480,6480,6907,427,1,0.026533305555555567,0.056933333333333336,238,lowest,deferred 238 ticks: chosen carbon=0.0265 kgCO2 vs immediate=0.0292 kgCO2 (candidates=4321),short
+43,6624,6624,6624,6944,320,2,0.0397688888888889,0.08533333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0398 kgCO2, candidates=4321)",short
+44,6646,6646,6646,7353,707,1,0.04445069444444445,0.09426666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0445 kgCO2, candidates=4321)",short
+47,6699,6699,6699,6766,67,2,0.008326611111111111,0.017866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0083 kgCO2, candidates=4321)",short
+49,6921,6921,6921,6998,77,1,0.004784694444444444,0.010266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0048 kgCO2, candidates=4321)",short
+51,7487,7487,7487,7783,296,1,0.01939622222222222,0.039466666666666664,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0194 kgCO2, candidates=4321)",short
+52,7691,7691,7691,7779,88,3,0.017299333333333333,0.035199999999999995,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0173 kgCO2, candidates=4321)",short
+54,7991,7991,7991,8068,77,1,0.006242347222222222,0.010266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0062 kgCO2, candidates=4321)",short
+59,8170,8170,8170,8239,69,1,0.005593791666666666,0.009200000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0056 kgCO2, candidates=4321)",short
+60,8215,8215,8215,8469,254,1,0.02059163888888889,0.03386666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0206 kgCO2, candidates=4321)",short
+88,10477,11153,11153,23760,12607,1,1.197208875,1.6809333333333334,676,lowest,deferred 676 ticks: chosen carbon=1.1972 kgCO2 vs immediate=1.2096 kgCO2 (candidates=17281),long
+50,7474,12312,12312,23760,11448,4,4.097044,6.1056,4838,lowest,deferred 4838 ticks: chosen carbon=4.0970 kgCO2 vs immediate=4.6189 kgCO2 (candidates=17281),long
+7,587,12768,12768,23760,10992,1,0.955994,1.4656,12181,lowest,deferred 12181 ticks: chosen carbon=0.9560 kgCO2 vs immediate=1.0327 kgCO2 (candidates=17281),long
+8,601,13191,13191,23760,10569,1,0.8963248749999999,1.4092,12590,lowest,deferred 12590 ticks: chosen carbon=0.8963 kgCO2 vs immediate=0.9705 kgCO2 (candidates=17281),long
+69,9287,13607,13607,13935,328,1,0.03614058333333334,0.04373333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0361 kgCO2 vs immediate=0.0415 kgCO2 (candidates=4321),short
+68,9224,13680,13680,23040,9360,1,0.7363299999999999,1.248,4456,lowest,deferred 4456 ticks: chosen carbon=0.7363 kgCO2 vs immediate=0.9799 kgCO2 (candidates=17281),long
+70,9317,13680,13680,23275,9595,1,0.7671835416666666,1.2793333333333334,4363,lowest,deferred 4363 ticks: chosen carbon=0.7672 kgCO2 vs immediate=0.9939 kgCO2 (candidates=17281),long
+71,9334,13680,13680,23735,10055,1,0.8275777083333332,1.3406666666666667,4346,lowest,deferred 4346 ticks: chosen carbon=0.8276 kgCO2 vs immediate=1.0269 kgCO2 (candidates=17281),long
+74,9486,13680,13680,13811,131,1,0.013545763888888888,0.017466666666666665,4194,lowest,deferred 4194 ticks: chosen carbon=0.0135 kgCO2 vs immediate=0.0173 kgCO2 (candidates=4321),short
+76,9583,13680,13680,13765,85,1,0.008789236111111116,0.011333333333333332,4097,lowest,deferred 4097 ticks: chosen carbon=0.0088 kgCO2 vs immediate=0.0112 kgCO2 (candidates=4321),short
+77,9585,13680,13680,13749,69,1,0.007134791666666667,0.009200000000000002,4095,lowest,deferred 4095 ticks: chosen carbon=0.0071 kgCO2 vs immediate=0.0091 kgCO2 (candidates=4321),short
+78,9614,13680,13680,13797,117,1,0.012098125000000005,0.015600000000000001,4066,lowest,deferred 4066 ticks: chosen carbon=0.0121 kgCO2 vs immediate=0.0155 kgCO2 (candidates=4321),short
+86,10396,13680,13680,22984,9304,1,0.729487111111111,1.2405333333333335,3284,lowest,deferred 3284 ticks: chosen carbon=0.7295 kgCO2 vs immediate=0.9048 kgCO2 (candidates=17281),long
+72,9366,13686,13686,14442,756,1,0.0769475,0.1008,4320,lowest,deferred 4320 ticks: chosen carbon=0.0769 kgCO2 vs immediate=0.1007 kgCO2 (candidates=4321),short
+80,9670,13990,13990,15159,1169,3,0.29393141666666667,0.4676,4320,lowest,deferred 4320 ticks: chosen carbon=0.2939 kgCO2 vs immediate=0.5045 kgCO2 (candidates=4321),short
+83,10187,14002,14002,22320,8318,1,0.6150543055555554,1.1090666666666666,3815,lowest,deferred 3815 ticks: chosen carbon=0.6151 kgCO2 vs immediate=0.8482 kgCO2 (candidates=17281),long
+12,1284,14400,14400,19824,5424,1,0.3600173333333333,0.7232,13116,lowest,deferred 13116 ticks: chosen carbon=0.3600 kgCO2 vs immediate=0.4416 kgCO2 (candidates=17281),long
+36,4712,14400,14400,20339,5939,1,0.39955337499999993,0.7918666666666667,9688,lowest,deferred 9688 ticks: chosen carbon=0.3996 kgCO2 vs immediate=0.5473 kgCO2 (candidates=17281),long
+55,8059,14400,14400,21751,7351,1,0.518738611111111,0.9801333333333333,6341,lowest,deferred 6341 ticks: chosen carbon=0.5187 kgCO2 vs immediate=0.8903 kgCO2 (candidates=17281),long
+56,8115,14400,14400,21330,6930,1,0.4809475,0.924,6285,lowest,deferred 6285 ticks: chosen carbon=0.4809 kgCO2 vs immediate=0.8643 kgCO2 (candidates=17281),long
+58,8157,14400,14400,20580,6180,1,0.4186224999999999,0.8240000000000001,6243,lowest,deferred 6243 ticks: chosen carbon=0.4186 kgCO2 vs immediate=0.8065 kgCO2 (candidates=17281),long
+62,8277,14400,14400,21544,7144,1,0.49929799999999996,0.9525333333333333,6123,lowest,deferred 6123 ticks: chosen carbon=0.4993 kgCO2 vs immediate=0.8732 kgCO2 (candidates=17281),long
+63,8304,14400,14400,21686,7286,1,0.5124372222222222,0.9714666666666666,6096,lowest,deferred 6096 ticks: chosen carbon=0.5124 kgCO2 vs immediate=0.8802 kgCO2 (candidates=17281),long
+66,9037,14400,14400,20648,6248,1,0.4240029999999999,0.8330666666666666,5363,lowest,deferred 5363 ticks: chosen carbon=0.4240 kgCO2 vs immediate=0.7938 kgCO2 (candidates=17281),long
+73,9461,14400,14400,21013,6613,1,0.45376474999999994,0.8817333333333333,4939,lowest,deferred 4939 ticks: chosen carbon=0.4538 kgCO2 vs immediate=0.7891 kgCO2 (candidates=17281),long
+75,9489,14400,14400,21496,7096,1,0.49518199999999996,0.9461333333333334,4911,lowest,deferred 4911 ticks: chosen carbon=0.4952 kgCO2 vs immediate=0.8138 kgCO2 (candidates=17281),long
+81,9793,14400,14400,20213,5813,1,0.38958362499999993,0.7750666666666667,4607,lowest,deferred 4607 ticks: chosen carbon=0.3896 kgCO2 vs immediate=0.7195 kgCO2 (candidates=17281),long
+82,9840,14400,14400,20755,6355,1,0.43246937499999993,0.8473333333333334,4560,lowest,deferred 4560 ticks: chosen carbon=0.4325 kgCO2 vs immediate=0.7457 kgCO2 (candidates=17281),long
+87,10457,14400,14400,21478,7078,1,0.4936384999999999,0.9437333333333333,3943,lowest,deferred 3943 ticks: chosen carbon=0.4936 kgCO2 vs immediate=0.7397 kgCO2 (candidates=17281),long
+104,12664,14400,14400,20181,5781,1,0.38705162499999995,0.7708,1736,lowest,deferred 1736 ticks: chosen carbon=0.3871 kgCO2 vs immediate=0.4734 kgCO2 (candidates=17281),long
+64,8680,14449,14449,19440,4991,1,0.32738243055555555,0.6654666666666667,5769,lowest,deferred 5769 ticks: chosen carbon=0.3274 kgCO2 vs immediate=0.6939 kgCO2 (candidates=17281),long
+79,9665,14453,14453,19440,4987,1,0.3270854861111111,0.6649333333333334,4788,lowest,deferred 4788 ticks: chosen carbon=0.3271 kgCO2 vs immediate=0.6751 kgCO2 (candidates=17281),long
+120,14545,14545,14545,19491,4946,1,0.32410697222222223,0.6594666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3241 kgCO2, candidates=17281)",long
+108,12857,14631,14631,19440,4809,1,0.3138714583333333,0.6412,1774,lowest,deferred 1774 ticks: chosen carbon=0.3139 kgCO2 vs immediate=0.3897 kgCO2 (candidates=17281),long
+107,12852,14668,14668,19440,4772,1,0.3111247222222222,0.6362666666666668,1816,lowest,deferred 1816 ticks: chosen carbon=0.3111 kgCO2 vs immediate=0.3876 kgCO2 (candidates=17281),long
+105,12851,14688,14688,19440,4752,1,0.30963999999999997,0.6335999999999999,1837,lowest,deferred 1837 ticks: chosen carbon=0.3096 kgCO2 vs immediate=0.3864 kgCO2 (candidates=17281),long
+106,12851,14697,14697,19440,4743,1,0.308971875,0.6324000000000001,1846,lowest,deferred 1846 ticks: chosen carbon=0.3090 kgCO2 vs immediate=0.3858 kgCO2 (candidates=17281),long
+85,10387,14707,14707,16025,1318,2,0.16046097222222222,0.35146666666666665,4320,lowest,deferred 4320 ticks: chosen carbon=0.1605 kgCO2 vs immediate=0.3940 kgCO2 (candidates=4321),short
+9,810,14708,14708,19440,4732,3,0.9244658333333332,1.8927999999999998,13898,lowest,deferred 13898 ticks: chosen carbon=0.9245 kgCO2 vs immediate=1.1887 kgCO2 (candidates=17281),long
+3,167,14731,14731,19440,4709,1,0.3064478472222222,0.6278666666666667,14564,lowest,deferred 14564 ticks: chosen carbon=0.3064 kgCO2 vs immediate=0.3962 kgCO2 (candidates=17281),long
+67,9049,15054,15054,19440,4386,1,0.28246958333333333,0.5848,6005,lowest,deferred 6005 ticks: chosen carbon=0.2825 kgCO2 vs immediate=0.6228 kgCO2 (candidates=17281),long
+46,6676,15081,15081,19440,4359,1,0.2804652083333333,0.5811999999999999,8405,lowest,deferred 8405 ticks: chosen carbon=0.2805 kgCO2 vs immediate=0.4536 kgCO2 (candidates=17281),long
+53,7879,15113,15113,19440,4327,1,0.27808965277777775,0.5769333333333333,7234,lowest,deferred 7234 ticks: chosen carbon=0.2781 kgCO2 vs immediate=0.5512 kgCO2 (candidates=17281),long
+13,1389,15120,15120,17554,2434,2,0.2850812777777778,0.6490666666666667,13731,lowest,deferred 13731 ticks: chosen carbon=0.2851 kgCO2 vs immediate=0.4174 kgCO2 (candidates=17281),long
+17,1997,15120,15120,16787,1667,1,0.09339154166666666,0.22226666666666667,13123,lowest,deferred 13123 ticks: chosen carbon=0.0934 kgCO2 vs immediate=0.1413 kgCO2 (candidates=17281),long
+21,2555,15120,15120,18508,3388,1,0.20947088888888882,0.4517333333333334,12565,lowest,deferred 12565 ticks: chosen carbon=0.2095 kgCO2 vs immediate=0.2746 kgCO2 (candidates=17281),long
+28,3284,15120,15120,17592,2472,1,0.14505233333333334,0.3296,11836,lowest,deferred 11836 ticks: chosen carbon=0.1451 kgCO2 vs immediate=0.1996 kgCO2 (candidates=17281),long
+32,3505,15120,15120,17335,2215,1,0.12806534722222224,0.29533333333333334,11615,lowest,deferred 11615 ticks: chosen carbon=0.1281 kgCO2 vs immediate=0.1789 kgCO2 (candidates=17281),long
+35,4543,15120,15120,17668,2548,1,0.1500757222222222,0.33973333333333333,10577,lowest,deferred 10577 ticks: chosen carbon=0.1501 kgCO2 vs immediate=0.1909 kgCO2 (candidates=17281),long
+41,5540,15120,15120,19213,4093,1,0.26102737499999995,0.5457333333333333,9580,lowest,deferred 9580 ticks: chosen carbon=0.2610 kgCO2 vs immediate=0.3343 kgCO2 (candidates=17281),long
+45,6666,15120,15120,17506,2386,1,0.1393679722222222,0.3181333333333334,8454,lowest,deferred 8454 ticks: chosen carbon=0.1394 kgCO2 vs immediate=0.1828 kgCO2 (candidates=17281),long
+48,6819,15120,15120,18868,3748,1,0.23588549999999994,0.49973333333333336,8301,lowest,deferred 8301 ticks: chosen carbon=0.2359 kgCO2 vs immediate=0.3746 kgCO2 (candidates=17281),long
+57,8139,15120,15120,17678,2558,1,0.15073669444444443,0.34106666666666663,6981,lowest,deferred 6981 ticks: chosen carbon=0.1507 kgCO2 vs immediate=0.3056 kgCO2 (candidates=17281),long
+61,8229,15120,15120,17441,2321,1,0.13507165277777777,0.30946666666666667,6891,lowest,deferred 6891 ticks: chosen carbon=0.1351 kgCO2 vs immediate=0.2762 kgCO2 (candidates=17281),long
+65,8791,15120,15120,17201,2081,1,0.11945629166666663,0.2774666666666667,6329,lowest,deferred 6329 ticks: chosen carbon=0.1195 kgCO2 vs immediate=0.2750 kgCO2 (candidates=17281),long
+84,10348,15120,15120,18074,2954,1,0.1774754444444444,0.3938666666666667,4772,lowest,deferred 4772 ticks: chosen carbon=0.1775 kgCO2 vs immediate=0.4363 kgCO2 (candidates=17281),long
+89,11103,15120,15120,15422,302,1,0.016509333333333334,0.040266666666666666,4017,lowest,deferred 4017 ticks: chosen carbon=0.0165 kgCO2 vs immediate=0.0450 kgCO2 (candidates=4321),short
+90,11213,15120,15120,15295,175,1,0.009566666666666664,0.023333333333333334,3907,lowest,deferred 3907 ticks: chosen carbon=0.0096 kgCO2 vs immediate=0.0261 kgCO2 (candidates=4321),short
+91,11404,15120,15120,15199,79,1,0.004318666666666665,0.010533333333333334,3716,lowest,deferred 3716 ticks: chosen carbon=0.0043 kgCO2 vs immediate=0.0118 kgCO2 (candidates=4321),short
+92,11435,15120,15120,15585,465,1,0.02541999999999999,0.062000000000000006,3685,lowest,deferred 3685 ticks: chosen carbon=0.0254 kgCO2 vs immediate=0.0694 kgCO2 (candidates=4321),short
+93,11821,15120,15120,15211,91,1,0.004974666666666665,0.012133333333333333,3299,lowest,deferred 3299 ticks: chosen carbon=0.0050 kgCO2 vs immediate=0.0136 kgCO2 (candidates=4321),short
+94,11855,15120,15120,15188,68,1,0.003717333333333334,0.009066666666666667,3265,lowest,deferred 3265 ticks: chosen carbon=0.0037 kgCO2 vs immediate=0.0101 kgCO2 (candidates=4321),short
+95,11860,15120,15120,16499,1379,3,0.22719941666666665,0.5516,3260,lowest,deferred 3260 ticks: chosen carbon=0.2272 kgCO2 vs immediate=0.6055 kgCO2 (candidates=4321),short
+96,11952,15120,15120,15397,277,1,0.015142666666666667,0.03693333333333334,3168,lowest,deferred 3168 ticks: chosen carbon=0.0151 kgCO2 vs immediate=0.0413 kgCO2 (candidates=4321),short
+97,11979,15120,15120,15182,62,1,0.0033893333333333345,0.008266666666666667,3141,lowest,deferred 3141 ticks: chosen carbon=0.0034 kgCO2 vs immediate=0.0093 kgCO2 (candidates=4321),short
+98,12054,15120,15120,17781,2661,1,0.1575447083333333,0.3548,3066,lowest,deferred 3066 ticks: chosen carbon=0.1575 kgCO2 vs immediate=0.3298 kgCO2 (candidates=17281),long
+99,12477,15120,15120,15340,220,1,0.012026666666666663,0.029333333333333336,2643,lowest,deferred 2643 ticks: chosen carbon=0.0120 kgCO2 vs immediate=0.0329 kgCO2 (candidates=4321),short
+100,12539,15120,15120,18888,3768,1,0.23734299999999992,0.5024000000000001,2581,lowest,deferred 2581 ticks: chosen carbon=0.2373 kgCO2 vs immediate=0.3525 kgCO2 (candidates=17281),long
+101,12539,15120,15120,18395,3275,1,0.20114027777777774,0.43666666666666665,2581,lowest,deferred 2581 ticks: chosen carbon=0.2011 kgCO2 vs immediate=0.3253 kgCO2 (candidates=17281),long
+102,12549,15120,15120,16850,1730,1,0.09735791666666664,0.23066666666666666,2571,lowest,deferred 2571 ticks: chosen carbon=0.0974 kgCO2 vs immediate=0.2199 kgCO2 (candidates=17281),long
+103,12549,15120,15120,16850,1730,1,0.09735791666666664,0.23066666666666666,2571,lowest,deferred 2571 ticks: chosen carbon=0.0974 kgCO2 vs immediate=0.2199 kgCO2 (candidates=17281),long
+109,12877,15120,15120,18254,3134,1,0.1907454444444444,0.41786666666666666,2243,lowest,deferred 2243 ticks: chosen carbon=0.1907 kgCO2 vs immediate=0.2855 kgCO2 (candidates=17281),long
+110,12955,15120,15120,16508,1388,3,0.22868966666666668,0.5552,2165,lowest,deferred 2165 ticks: chosen carbon=0.2287 kgCO2 vs immediate=0.4971 kgCO2 (candidates=4321),short
+111,13242,15120,15120,15309,189,1,0.010331999999999997,0.0252,1878,lowest,deferred 1878 ticks: chosen carbon=0.0103 kgCO2 vs immediate=0.0253 kgCO2 (candidates=4321),short
+112,13597,15120,15120,16486,1366,3,0.2250468333333334,0.5464,1523,lowest,deferred 1523 ticks: chosen carbon=0.2250 kgCO2 vs immediate=0.3821 kgCO2 (candidates=4321),short
+113,13795,15120,15120,16673,1553,1,0.08621429166666666,0.20706666666666668,1325,lowest,deferred 1325 ticks: chosen carbon=0.0862 kgCO2 vs immediate=0.1285 kgCO2 (candidates=17281),long
+114,13823,15120,15120,15181,61,1,0.0033346666666666676,0.008133333333333334,1297,lowest,deferred 1297 ticks: chosen carbon=0.0033 kgCO2 vs immediate=0.0063 kgCO2 (candidates=4321),short
+115,14245,15120,15120,19391,4271,2,0.5479982499999999,1.1389333333333334,875,lowest,deferred 875 ticks: chosen carbon=0.5480 kgCO2 vs immediate=0.5591 kgCO2 (candidates=17281),long
+116,14272,15120,15120,15591,471,2,0.051495999999999986,0.12560000000000002,848,lowest,deferred 848 ticks: chosen carbon=0.0515 kgCO2 vs immediate=0.0774 kgCO2 (candidates=4321),short
+117,14363,15120,15120,16090,970,1,0.0531586111111111,0.12933333333333336,757,lowest,deferred 757 ticks: chosen carbon=0.0532 kgCO2 vs immediate=0.0689 kgCO2 (candidates=4321),short
+118,14370,15120,15120,15187,67,1,0.0036626666666666674,0.008933333333333333,750,lowest,deferred 750 ticks: chosen carbon=0.0037 kgCO2 vs immediate=0.0058 kgCO2 (candidates=4321),short
+119,14525,15120,15120,15216,96,1,0.005247999999999999,0.0128,595,lowest,deferred 595 ticks: chosen carbon=0.0052 kgCO2 vs immediate=0.0071 kgCO2 (candidates=4321),short
+121,14823,15120,15120,15201,81,3,0.013283999999999999,0.032400000000000005,297,lowest,deferred 297 ticks: chosen carbon=0.0133 kgCO2 vs immediate=0.0180 kgCO2 (candidates=4321),short
+122,14830,15120,15120,16995,1875,1,0.10648687499999998,0.25,290,lowest,deferred 290 ticks: chosen carbon=0.1065 kgCO2 vs immediate=0.1098 kgCO2 (candidates=17281),long
+123,15017,15120,15120,15218,98,1,0.005357333333333332,0.013066666666666666,103,lowest,deferred 103 ticks: chosen carbon=0.0054 kgCO2 vs immediate=0.0073 kgCO2 (candidates=4321),short
+124,15068,15120,15120,16450,1330,1,0.07302861111111111,0.17733333333333334,52,lowest,deferred 52 ticks: chosen carbon=0.0730 kgCO2 vs immediate=0.0740 kgCO2 (candidates=4321),short
+125,15128,15128,15128,18855,3727,2,0.4690015833333332,0.9938666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.4690 kgCO2, candidates=17281)",long
+126,15263,15263,15263,15388,125,1,0.00683333333333333,0.016666666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0068 kgCO2, candidates=4321)",short
+127,15338,15338,15338,15443,105,1,0.005739999999999999,0.014000000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0057 kgCO2, candidates=4321)",short
+128,15562,15562,15562,17302,1740,1,0.10172147222222219,0.23199999999999998,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1017 kgCO2, candidates=17281)",long
+129,15565,15565,15565,17492,1927,1,0.11411594444444442,0.25693333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1141 kgCO2, candidates=17281)",long
+130,15724,15724,15724,19009,3285,1,0.2131422083333333,0.438,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2131 kgCO2, candidates=17281)",long
+131,15730,15730,15730,19414,3684,1,0.2423285833333333,0.49119999999999997,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2423 kgCO2, candidates=17281)",long
+132,15766,15766,15766,15833,67,1,0.0036626666666666674,0.008933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0037 kgCO2, candidates=4321)",short
+133,15873,15873,15873,38166,22293,1,2.753462,2.9724,0,lowest,"immediate execution cheapest within waiting window (carbon=2.7535 kgCO2, candidates=17281)",long
+134,16100,16100,16100,16984,884,1,0.052083777777777764,0.11786666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0521 kgCO2, candidates=4321)",short
+135,16234,16234,16234,18729,2495,1,0.16464926388888884,0.33266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1646 kgCO2, candidates=17281)",long
+136,16330,16330,16330,16434,104,1,0.005740222222222222,0.013866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0057 kgCO2, candidates=4321)",short
+137,16372,16372,16372,16787,415,1,0.024668097222222213,0.05533333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0247 kgCO2, candidates=4321)",short
+138,16667,16667,16667,16959,292,1,0.01838383333333333,0.038933333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0184 kgCO2, candidates=4321)",short
+139,16918,16918,16918,17009,91,1,0.005729208333333331,0.012133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0057 kgCO2, candidates=4321)",short
+140,16919,16919,16919,17540,621,1,0.039913236111111104,0.08280000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0399 kgCO2, candidates=4321)",short
+141,16929,16929,16929,23351,6422,2,1.0938601666666667,1.7125333333333332,0,lowest,"immediate execution cheapest within waiting window (carbon=1.0939 kgCO2, candidates=17281)",long
+142,16963,16963,16963,17023,60,1,0.003777499999999999,0.008,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0038 kgCO2, candidates=4321)",short
+143,17338,17338,17338,18513,1175,1,0.0815758611111111,0.15666666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0816 kgCO2, candidates=4321)",short
+144,17338,17338,17338,18501,1163,1,0.08069119444444443,0.15506666666666669,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0807 kgCO2, candidates=4321)",short
+145,17338,17338,17338,18506,1168,1,0.08105980555555554,0.15573333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0811 kgCO2, candidates=4321)",short
+146,17611,17611,17611,20292,2681,1,0.19607631944444442,0.35746666666666665,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1961 kgCO2, candidates=17281)",long
+147,17682,17682,17682,18543,861,3,0.18315024999999993,0.3444,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1832 kgCO2, candidates=4321)",short
+148,17703,17703,17703,18081,378,1,0.025602374999999993,0.0504,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0256 kgCO2, candidates=4321)",short
+149,17795,17795,17795,19313,1518,1,0.10984480555555556,0.2024,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1098 kgCO2, candidates=17281)",long
+150,17871,17871,17871,20684,2813,1,0.20990804166666666,0.37506666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2099 kgCO2, candidates=17281)",long
+151,17888,17888,17888,17957,69,1,0.004560708333333335,0.009200000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0046 kgCO2, candidates=4321)",short
+152,17930,17930,17930,17992,62,1,0.0040980277777777786,0.008266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0041 kgCO2, candidates=4321)",short
+153,18145,18145,18145,19464,1319,1,0.09667261111111111,0.17586666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0967 kgCO2, candidates=4321)",short
+154,18145,18145,18145,19492,1347,1,0.098787,0.1796,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0988 kgCO2, candidates=4321)",short
+155,18145,18145,18145,19467,1322,1,0.09689915277777778,0.17626666666666665,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0969 kgCO2, candidates=4321)",short
+157,18145,18145,18145,19624,1479,1,0.10875483333333333,0.19720000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1088 kgCO2, candidates=17281)",long
+160,18146,18146,18146,19832,1686,1,0.124388,0.22480000000000003,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1244 kgCO2, candidates=17281)",long
+161,18146,18146,18146,19789,1643,1,0.12114090277777778,0.2190666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1211 kgCO2, candidates=17281)",long
+162,18172,18172,18172,20034,1862,1,0.1377250277777778,0.2482666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1377 kgCO2, candidates=17281)",long
+163,18178,18178,18178,20172,1994,1,0.14774694444444442,0.26586666666666664,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1477 kgCO2, candidates=17281)",long
+165,18273,18273,18273,19713,1440,1,0.106039125,0.192,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1060 kgCO2, candidates=17281)",long
+166,18309,18309,18309,20068,1759,1,0.13019255555555556,0.23453333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1302 kgCO2, candidates=17281)",long
+167,18357,18357,18357,19783,1426,1,0.10513243055555554,0.19013333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1051 kgCO2, candidates=4321)",short
+158,18145,18398,18398,19440,1042,1,0.07620855555555556,0.13893333333333333,253,lowest,deferred 253 ticks: chosen carbon=0.0762 kgCO2 vs immediate=0.0764 kgCO2 (candidates=4321),short
+156,18145,18491,18491,19440,949,1,0.0693523888888889,0.12653333333333333,346,lowest,deferred 346 ticks: chosen carbon=0.0694 kgCO2 vs immediate=0.0696 kgCO2 (candidates=4321),short
+159,18145,18720,18720,19078,358,1,0.026089250000000005,0.047733333333333336,575,lowest,deferred 575 ticks: chosen carbon=0.0261 kgCO2 vs immediate=0.0264 kgCO2 (candidates=4321),short
+164,18222,18720,18720,19301,581,1,0.042340375000000006,0.07746666666666667,498,lowest,deferred 498 ticks: chosen carbon=0.0423 kgCO2 vs immediate=0.0428 kgCO2 (candidates=4321),short
+168,18471,18720,18720,19094,374,2,0.05451050000000001,0.09973333333333334,249,lowest,deferred 249 ticks: chosen carbon=0.0545 kgCO2 vs immediate=0.0549 kgCO2 (candidates=4321),short
+169,18508,18720,18720,18913,193,4,0.05625950000000001,0.10293333333333334,212,lowest,deferred 212 ticks: chosen carbon=0.0563 kgCO2 vs immediate=0.0569 kgCO2 (candidates=4321),short
+171,18888,18888,18888,19045,157,4,0.04576550000000001,0.08373333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0458 kgCO2, candidates=4321)",short
+172,18909,18909,18909,19104,195,1,0.014210625000000003,0.026,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0142 kgCO2, candidates=4321)",short
+173,19019,19019,19019,19346,327,1,0.023830125000000004,0.0436,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0238 kgCO2, candidates=4321)",short
+174,19063,19063,19063,19134,71,1,0.005174125000000001,0.009466666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0052 kgCO2, candidates=4321)",short
+175,19128,19128,19128,20008,880,4,0.2625155555555555,0.4693333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2625 kgCO2, candidates=4321)",short
+176,19151,19151,19151,19307,156,4,0.04547400000000001,0.08320000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0455 kgCO2, candidates=4321)",short
+177,19153,19153,19153,19217,64,1,0.004664000000000001,0.008533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0047 kgCO2, candidates=4321)",short
+178,19312,19312,19312,19542,230,2,0.03406083333333333,0.06133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0341 kgCO2, candidates=4321)",short
+179,19580,19580,19580,19835,255,4,0.07702416666666664,0.136,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0770 kgCO2, candidates=4321)",short
+180,19717,19717,19717,19797,80,1,0.006041111111111109,0.010666666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0060 kgCO2, candidates=4321)",short
+181,19736,19736,19736,19912,176,1,0.01329044444444444,0.023466666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0133 kgCO2, candidates=4321)",short
+182,19900,19900,19900,20275,375,1,0.0287329861111111,0.05,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0287 kgCO2, candidates=4321)",short
+183,19962,19962,19962,20350,388,1,0.02998549999999999,0.05173333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0300 kgCO2, candidates=4321)",short
+184,19996,19996,19996,20099,103,1,0.007777930555555553,0.013733333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0078 kgCO2, candidates=4321)",short
+186,20149,20149,20149,20589,440,1,0.03477527777777778,0.05866666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0348 kgCO2, candidates=4321)",short
+187,20173,20173,20173,20434,261,1,0.020651625,0.0348,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0207 kgCO2, candidates=4321)",short
+188,20527,20527,20527,20620,93,1,0.007358625000000001,0.012400000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0074 kgCO2, candidates=4321)",short
+189,20538,20538,20538,21422,884,1,0.07353725000000001,0.11786666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0735 kgCO2, candidates=4321)",short
+190,20543,20543,20543,22074,1531,1,0.13435679166666667,0.20413333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1344 kgCO2, candidates=17281)",long
+191,20566,20566,20566,22032,1466,1,0.12846525,0.19546666666666665,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1285 kgCO2, candidates=17281)",long
+194,21484,21484,21484,21553,69,1,0.00591675,0.009200000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0059 kgCO2, candidates=4321)",short
+195,21563,21563,21563,22308,745,1,0.07180941666666667,0.09933333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0718 kgCO2, candidates=4321)",short
+196,21591,21591,21591,22201,610,1,0.0590353611111111,0.08133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0590 kgCO2, candidates=4321)",short
+197,21637,21637,21637,22421,784,1,0.07855469444444443,0.10453333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0786 kgCO2, candidates=4321)",short
+198,21673,21673,21673,22455,782,1,0.07921930555555556,0.10426666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0792 kgCO2, candidates=4321)",short
+199,21778,21778,21778,22923,1145,1,0.1262271388888889,0.15266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1262 kgCO2, candidates=4321)",short
+200,21946,21946,21946,22557,611,1,0.06521730555555555,0.08146666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0652 kgCO2, candidates=4321)",short
+201,22124,22124,22124,22208,84,1,0.008143333333333332,0.0112,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0081 kgCO2, candidates=4321)",short
+202,22438,22438,22438,22715,277,1,0.033847861111111106,0.03693333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0338 kgCO2, candidates=4321)",short
+203,22509,22509,22509,22587,78,1,0.009531166666666663,0.010400000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0095 kgCO2, candidates=4321)",short
+204,22509,22509,22509,22631,122,1,0.014907722222222225,0.01626666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0149 kgCO2, candidates=4321)",short
+205,22647,22647,22647,22871,224,1,0.027371555555555562,0.029866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0274 kgCO2, candidates=4321)",short
+206,22818,22818,22818,22879,61,1,0.007453861111111112,0.008133333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0075 kgCO2, candidates=4321)",short
+208,22931,22931,22931,23128,197,1,0.024872861111111116,0.02626666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0249 kgCO2, candidates=4321)",short
+209,22988,22988,22988,23187,199,1,0.025653986111111114,0.026533333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0257 kgCO2, candidates=4321)",short
+210,23087,23087,23087,23629,542,1,0.07116008333333335,0.07226666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0712 kgCO2, candidates=4321)",short
+212,23478,23478,23478,23729,251,1,0.03295420833333333,0.033466666666666665,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0330 kgCO2, candidates=4321)",short
+213,23710,23710,23710,24607,897,1,0.136628125,0.1196,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1366 kgCO2, candidates=4321)",short
+214,23725,23725,23725,23792,67,1,0.009417430555555556,0.008933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0094 kgCO2, candidates=4321)",short
+216,23810,23810,23810,24689,879,1,0.13645173611111108,0.11720000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1365 kgCO2, candidates=4321)",short
+217,23906,23906,23906,24243,337,1,0.05078402777777777,0.04493333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0508 kgCO2, candidates=4321)",short
+218,24058,24058,24058,24123,65,1,0.009795138888888888,0.008666666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0098 kgCO2, candidates=4321)",short
+219,24289,24289,24289,24492,203,1,0.030820138888888883,0.027066666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0308 kgCO2, candidates=4321)",short
+220,24359,24359,24359,24455,96,1,0.014466666666666664,0.0128,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0145 kgCO2, candidates=4321)",short
+221,24363,24363,24363,24450,87,1,0.013110416666666666,0.011600000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0131 kgCO2, candidates=4321)",short
+222,24481,24481,24481,24859,378,1,0.06418125,0.0504,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0642 kgCO2, candidates=4321)",short
+225,24890,24890,24890,24993,103,1,0.017488541666666656,0.013733333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0175 kgCO2, candidates=4321)",short
+226,25081,25081,25081,25148,67,1,0.011376041666666666,0.008933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0114 kgCO2, candidates=4321)",short
+193,21039,25611,25611,56880,31269,2,9.8800035,8.3384,4572,lowest,deferred 4572 ticks: chosen carbon=9.8800 kgCO2 vs immediate=9.9979 kgCO2 (candidates=17281),long
+227,25100,28321,28321,41040,12719,1,1.6630100277777777,1.6958666666666666,3221,lowest,deferred 3221 ticks: chosen carbon=1.6630 kgCO2 vs immediate=1.8411 kgCO2 (candidates=17281),long
+231,25598,28800,28800,28989,189,2,0.06945749999999998,0.0504,3202,lowest,deferred 3202 ticks: chosen carbon=0.0695 kgCO2 vs immediate=0.0696 kgCO2 (candidates=4321),short
+232,25598,28800,28800,28989,189,2,0.06945749999999998,0.0504,3202,lowest,deferred 3202 ticks: chosen carbon=0.0695 kgCO2 vs immediate=0.0696 kgCO2 (candidates=4321),short
+234,25678,28800,28800,28925,125,1,0.022968749999999993,0.016666666666666666,3122,lowest,deferred 3122 ticks: chosen carbon=0.0230 kgCO2 vs immediate=0.0230 kgCO2 (candidates=4321),short
+235,25725,28800,28800,28883,83,2,0.030502499999999995,0.022133333333333335,3075,lowest,deferred 3075 ticks: chosen carbon=0.0305 kgCO2 vs immediate=0.0306 kgCO2 (candidates=4321),short
+228,25104,29872,29872,41040,11168,1,1.375877111111111,1.4890666666666668,4768,lowest,deferred 4768 ticks: chosen carbon=1.3759 kgCO2 vs immediate=1.6841 kgCO2 (candidates=17281),long
+230,25585,29905,29905,31218,1313,1,0.2301355277777778,0.17506666666666668,4320,lowest,deferred 4320 ticks: chosen carbon=0.2301 kgCO2 vs immediate=0.2474 kgCO2 (candidates=4321),short
+185,20036,30023,30023,41040,11017,1,1.347807888888889,1.4689333333333334,9987,lowest,deferred 9987 ticks: chosen carbon=1.3478 kgCO2 vs immediate=1.7009 kgCO2 (candidates=17281),long
+192,20837,30104,30104,41040,10936,1,1.332750888888889,1.4581333333333333,9267,lowest,deferred 9267 ticks: chosen carbon=1.3328 kgCO2 vs immediate=1.7529 kgCO2 (candidates=17281),long
+236,26334,30240,30240,30328,88,1,0.015396333333333337,0.011733333333333333,3906,lowest,deferred 3906 ticks: chosen carbon=0.0154 kgCO2 vs immediate=0.0166 kgCO2 (candidates=4321),short
+224,24763,30483,30483,73440,42957,1,8.106655125,5.727600000000001,5720,lowest,deferred 5720 ticks: chosen carbon=8.1067 kgCO2 vs immediate=8.1591 kgCO2 (candidates=17281),long
+237,26539,30859,30859,31393,534,1,0.08797916666666666,0.0712,4320,lowest,deferred 4320 ticks: chosen carbon=0.0880 kgCO2 vs immediate=0.1030 kgCO2 (candidates=4321),short
+239,26559,30879,30879,31471,592,1,0.09714525,0.07893333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0971 kgCO2 vs immediate=0.1143 kgCO2 (candidates=4321),short
+240,26611,30931,30931,31004,73,1,0.012218291666666665,0.009733333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0122 kgCO2 vs immediate=0.0140 kgCO2 (candidates=4321),short
+241,26639,30959,30959,31156,197,1,0.03200045833333333,0.02626666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.0320 kgCO2 vs immediate=0.0382 kgCO2 (candidates=4321),short
+242,26777,30960,30960,31103,143,1,0.023219624999999994,0.019066666666666666,4183,lowest,deferred 4183 ticks: chosen carbon=0.0232 kgCO2 vs immediate=0.0277 kgCO2 (candidates=4321),short
+243,26797,30960,30960,31191,231,1,0.037508625,0.030800000000000004,4163,lowest,deferred 4163 ticks: chosen carbon=0.0375 kgCO2 vs immediate=0.0448 kgCO2 (candidates=4321),short
+244,26884,30960,30960,31027,67,1,0.010879124999999998,0.008933333333333333,4076,lowest,deferred 4076 ticks: chosen carbon=0.0109 kgCO2 vs immediate=0.0130 kgCO2 (candidates=4321),short
+245,26885,30960,30960,31025,65,1,0.010554375,0.008666666666666666,4075,lowest,deferred 4075 ticks: chosen carbon=0.0106 kgCO2 vs immediate=0.0126 kgCO2 (candidates=4321),short
+246,26889,30960,30960,31243,283,1,0.045952124999999996,0.037733333333333334,4071,lowest,deferred 4071 ticks: chosen carbon=0.0460 kgCO2 vs immediate=0.0549 kgCO2 (candidates=4321),short
+247,26892,30960,30960,31067,107,1,0.017374124999999997,0.014266666666666667,4068,lowest,deferred 4068 ticks: chosen carbon=0.0174 kgCO2 vs immediate=0.0207 kgCO2 (candidates=4321),short
+250,27246,30960,30960,31027,67,1,0.010879124999999998,0.008933333333333333,3714,lowest,deferred 3714 ticks: chosen carbon=0.0109 kgCO2 vs immediate=0.0130 kgCO2 (candidates=4321),short
+170,18652,30980,30980,40320,9340,3,3.1535475,3.7359999999999998,12328,lowest,deferred 12328 ticks: chosen carbon=3.1535 kgCO2 vs immediate=3.7340 kgCO2 (candidates=17281),long
+248,26993,31313,31313,32097,784,1,0.11839441666666665,0.10453333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1184 kgCO2 vs immediate=0.1524 kgCO2 (candidates=4321),short
+249,27169,31489,31489,31948,459,1,0.06880534722222222,0.0612,4320,lowest,deferred 4320 ticks: chosen carbon=0.0688 kgCO2 vs immediate=0.0893 kgCO2 (candidates=4321),short
+251,27251,31571,31571,31685,114,1,0.018403944444444445,0.0152,4320,lowest,deferred 4320 ticks: chosen carbon=0.0184 kgCO2 vs immediate=0.0221 kgCO2 (candidates=4321),short
+252,27321,31641,31641,32590,949,1,0.13040401388888886,0.12653333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1304 kgCO2 vs immediate=0.1834 kgCO2 (candidates=4321),short
+255,27921,32241,32241,33456,1215,1,0.13889787499999995,0.162,4320,lowest,deferred 4320 ticks: chosen carbon=0.1389 kgCO2 vs immediate=0.2271 kgCO2 (candidates=4321),short
+258,28360,32400,32400,32533,133,1,0.015778972222222215,0.017733333333333334,4040,lowest,deferred 4040 ticks: chosen carbon=0.0158 kgCO2 vs immediate=0.0248 kgCO2 (candidates=4321),short
+256,28282,32602,32602,33400,798,1,0.08733549999999998,0.10640000000000001,4320,lowest,deferred 4320 ticks: chosen carbon=0.0873 kgCO2 vs immediate=0.1481 kgCO2 (candidates=4321),short
+257,28287,32607,32607,33360,753,1,0.0830450833333333,0.1004,4320,lowest,deferred 4320 ticks: chosen carbon=0.0830 kgCO2 vs immediate=0.1398 kgCO2 (candidates=4321),short
+267,29723,32623,32623,56160,23537,1,3.591603527777778,3.138266666666667,2900,lowest,deferred 2900 ticks: chosen carbon=3.5916 kgCO2 vs immediate=3.7356 kgCO2 (candidates=17281),long
+259,28672,32992,32992,34067,1075,1,0.10274904166666665,0.14333333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1027 kgCO2 vs immediate=0.1984 kgCO2 (candidates=4321),short
+215,23773,33120,33120,36340,3220,4,1.1826877777777778,1.7173333333333334,9347,lowest,deferred 9347 ticks: chosen carbon=1.1827 kgCO2 vs immediate=2.2620 kgCO2 (candidates=17281),long
+229,25139,33120,33120,36580,3460,1,0.3182686111111111,0.4613333333333333,7981,lowest,deferred 7981 ticks: chosen carbon=0.3183 kgCO2 vs immediate=0.6554 kgCO2 (candidates=17281),long
+233,25676,33120,33120,36169,3049,1,0.2795718194444444,0.40653333333333336,7444,lowest,deferred 7444 ticks: chosen carbon=0.2796 kgCO2 vs immediate=0.5809 kgCO2 (candidates=17281),long
+238,26542,33120,33120,38233,5113,1,0.48957823611111106,0.6817333333333333,6578,lowest,deferred 6578 ticks: chosen carbon=0.4896 kgCO2 vs immediate=0.9377 kgCO2 (candidates=17281),long
+260,28863,33120,33120,33437,317,1,0.02930048611111111,0.04226666666666667,4257,lowest,deferred 4257 ticks: chosen carbon=0.0293 kgCO2 vs immediate=0.0582 kgCO2 (candidates=4321),short
+261,28962,33120,33120,37170,4050,1,0.3776125,0.54,4158,lowest,deferred 4158 ticks: chosen carbon=0.3776 kgCO2 vs immediate=0.6534 kgCO2 (candidates=17281),long
+262,29069,33120,33120,34220,1100,4,0.4069055555555555,0.5866666666666667,4051,lowest,deferred 4051 ticks: chosen carbon=0.4069 kgCO2 vs immediate=0.8141 kgCO2 (candidates=4321),short
+263,29169,33120,33120,33280,160,1,0.014788888888888888,0.021333333333333333,3951,lowest,deferred 3951 ticks: chosen carbon=0.0148 kgCO2 vs immediate=0.0294 kgCO2 (candidates=4321),short
+264,29282,33120,33120,34131,1011,3,0.280463125,0.40440000000000004,3838,lowest,deferred 3838 ticks: chosen carbon=0.2805 kgCO2 vs immediate=0.5605 kgCO2 (candidates=4321),short
+265,29298,33120,33120,33190,70,1,0.006470138888888889,0.009333333333333334,3822,lowest,deferred 3822 ticks: chosen carbon=0.0065 kgCO2 vs immediate=0.0129 kgCO2 (candidates=4321),short
+266,29466,33120,33120,33197,77,1,0.007117152777777778,0.010266666666666667,3654,lowest,deferred 3654 ticks: chosen carbon=0.0071 kgCO2 vs immediate=0.0142 kgCO2 (candidates=4321),short
+268,29728,33120,33120,33367,247,1,0.022830347222222214,0.032933333333333335,3392,lowest,deferred 3392 ticks: chosen carbon=0.0228 kgCO2 vs immediate=0.0459 kgCO2 (candidates=4321),short
+270,29934,33120,33120,33408,288,1,0.026619999999999998,0.038400000000000004,3186,lowest,deferred 3186 ticks: chosen carbon=0.0266 kgCO2 vs immediate=0.0535 kgCO2 (candidates=4321),short
+271,29949,33120,33120,33306,186,1,0.01719208333333333,0.024800000000000003,3171,lowest,deferred 3171 ticks: chosen carbon=0.0172 kgCO2 vs immediate=0.0346 kgCO2 (candidates=4321),short
+281,30697,33120,33120,36169,3049,4,1.1182872777777777,1.6261333333333334,2423,lowest,deferred 2423 ticks: chosen carbon=1.1183 kgCO2 vs immediate=1.6309 kgCO2 (candidates=17281),long
+286,32304,33201,33201,36000,2799,1,0.256173125,0.37320000000000003,897,lowest,deferred 897 ticks: chosen carbon=0.2562 kgCO2 vs immediate=0.2818 kgCO2 (candidates=17281),long
+290,32670,33439,33439,36000,2561,4,0.9366986111111111,1.3658666666666668,769,lowest,deferred 769 ticks: chosen carbon=0.9367 kgCO2 vs immediate=0.9915 kgCO2 (candidates=17281),long
+211,23227,33612,33612,36000,2388,1,0.21818416666666668,0.3184,10385,lowest,deferred 10385 ticks: chosen carbon=0.2182 kgCO2 vs immediate=0.3771 kgCO2 (candidates=17281),long
+253,27340,33915,33915,36000,2085,1,0.19016729166666668,0.278,6575,lowest,deferred 6575 ticks: chosen carbon=0.1902 kgCO2 vs immediate=0.3934 kgCO2 (candidates=17281),long
+299,34091,34091,34091,36380,2289,1,0.209653125,0.3052,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2097 kgCO2, candidates=17281)",long
+223,24590,34102,34102,36000,1898,1,0.17285680555555555,0.25306666666666666,9512,lowest,deferred 9512 ticks: chosen carbon=0.1729 kgCO2 vs immediate=0.3432 kgCO2 (candidates=17281),long
+254,27826,34160,34160,36000,1840,2,0.3349755555555556,0.49066666666666664,6334,lowest,deferred 6334 ticks: chosen carbon=0.3350 kgCO2 vs immediate=0.6867 kgCO2 (candidates=17281),long
+269,29797,34181,34181,36000,1819,2,0.3310876388888889,0.4850666666666667,4384,lowest,deferred 4384 ticks: chosen carbon=0.3311 kgCO2 vs immediate=0.6297 kgCO2 (candidates=17281),long
+274,30204,34297,34297,36000,1703,1,0.1548057638888889,0.22706666666666667,4093,lowest,deferred 4093 ticks: chosen carbon=0.1548 kgCO2 vs immediate=0.2816 kgCO2 (candidates=17281),long
+272,30024,34344,34344,34628,284,1,0.026206611111111115,0.037866666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.0262 kgCO2 vs immediate=0.0520 kgCO2 (candidates=4321),short
+207,22888,34393,34393,36000,1607,1,0.14591909722222224,0.21426666666666666,11505,lowest,deferred 11505 ticks: chosen carbon=0.1459 kgCO2 vs immediate=0.2242 kgCO2 (candidates=17281),long
+303,34398,34398,34398,57649,23251,2,7.406047944444445,6.200266666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=7.4060 kgCO2, candidates=17281)",long
+273,30093,34413,34413,34870,457,1,0.04192534722222223,0.06093333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0419 kgCO2 vs immediate=0.0816 kgCO2 (candidates=4321),short
+275,30345,34560,34560,34684,124,1,0.011327055555555555,0.016533333333333334,4215,lowest,deferred 4215 ticks: chosen carbon=0.0113 kgCO2 vs immediate=0.0217 kgCO2 (candidates=4321),short
+276,30346,34560,34560,34884,324,1,0.029596499999999998,0.0432,4214,lowest,deferred 4214 ticks: chosen carbon=0.0296 kgCO2 vs immediate=0.0567 kgCO2 (candidates=4321),short
+277,30347,34560,34560,34702,142,1,0.012971305555555552,0.018933333333333333,4213,lowest,deferred 4213 ticks: chosen carbon=0.0130 kgCO2 vs immediate=0.0248 kgCO2 (candidates=4321),short
+278,30349,34560,34560,34683,123,1,0.011235708333333334,0.0164,4211,lowest,deferred 4211 ticks: chosen carbon=0.0112 kgCO2 vs immediate=0.0215 kgCO2 (candidates=4321),short
+279,30353,34560,34560,34930,370,1,0.03379847222222222,0.049333333333333326,4207,lowest,deferred 4207 ticks: chosen carbon=0.0338 kgCO2 vs immediate=0.0647 kgCO2 (candidates=4321),short
+284,32262,34579,34579,36000,1421,1,0.12872440277777777,0.18946666666666667,2317,lowest,deferred 2317 ticks: chosen carbon=0.1287 kgCO2 vs immediate=0.1569 kgCO2 (candidates=4321),short
+304,34486,34662,34662,36000,1338,1,0.1211425833333333,0.1784,176,lowest,deferred 176 ticks: chosen carbon=0.1211 kgCO2 vs immediate=0.1215 kgCO2 (candidates=4321),short
+280,30629,34949,34949,35535,586,1,0.053146972222222214,0.07813333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0531 kgCO2 vs immediate=0.0993 kgCO2 (candidates=4321),short
+282,31235,35280,35280,35390,110,1,0.009883194444444443,0.014666666666666668,4045,lowest,deferred 4045 ticks: chosen carbon=0.0099 kgCO2 vs immediate=0.0179 kgCO2 (candidates=4321),short
+283,31921,35280,35280,35548,268,1,0.02407905555555555,0.03573333333333333,3359,lowest,deferred 3359 ticks: chosen carbon=0.0241 kgCO2 vs immediate=0.0378 kgCO2 (candidates=4321),short
+285,32302,35280,35280,35347,67,1,0.006019763888888887,0.008933333333333333,2978,lowest,deferred 2978 ticks: chosen carbon=0.0060 kgCO2 vs immediate=0.0094 kgCO2 (candidates=4321),short
+287,32401,35280,35280,35683,403,1,0.036208430555555546,0.053733333333333334,2879,lowest,deferred 2879 ticks: chosen carbon=0.0362 kgCO2 vs immediate=0.0478 kgCO2 (candidates=4321),short
+288,32442,35280,35280,35348,68,1,0.006109611111111109,0.009066666666666667,2838,lowest,deferred 2838 ticks: chosen carbon=0.0061 kgCO2 vs immediate=0.0081 kgCO2 (candidates=4321),short
+289,32572,35280,35280,35407,127,2,0.022821194444444443,0.03386666666666667,2708,lowest,deferred 2708 ticks: chosen carbon=0.0228 kgCO2 vs immediate=0.0301 kgCO2 (candidates=4321),short
+291,32694,35280,35280,35388,108,1,0.009703499999999999,0.0144,2586,lowest,deferred 2586 ticks: chosen carbon=0.0097 kgCO2 vs immediate=0.0128 kgCO2 (candidates=4321),short
+292,33074,35280,35280,35375,95,2,0.017070972222222217,0.025333333333333336,2206,lowest,deferred 2206 ticks: chosen carbon=0.0171 kgCO2 vs immediate=0.0200 kgCO2 (candidates=4321),short
+293,33083,35280,35280,35375,95,2,0.017070972222222217,0.025333333333333336,2197,lowest,deferred 2197 ticks: chosen carbon=0.0171 kgCO2 vs immediate=0.0195 kgCO2 (candidates=4321),short
+294,33652,35280,35280,35470,190,1,0.017070972222222217,0.025333333333333336,1628,lowest,deferred 1628 ticks: chosen carbon=0.0171 kgCO2 vs immediate=0.0176 kgCO2 (candidates=4321),short
+295,33694,35280,35280,35362,82,1,0.00736747222222222,0.010933333333333333,1586,lowest,deferred 1586 ticks: chosen carbon=0.0074 kgCO2 vs immediate=0.0076 kgCO2 (candidates=4321),short
+296,33771,35280,35280,35357,77,1,0.0069182361111111085,0.010266666666666667,1509,lowest,deferred 1509 ticks: chosen carbon=0.0069 kgCO2 vs immediate=0.0071 kgCO2 (candidates=4321),short
+297,33838,35280,35280,35348,68,4,0.024438444444444436,0.03626666666666667,1442,lowest,deferred 1442 ticks: chosen carbon=0.0244 kgCO2 vs immediate=0.0252 kgCO2 (candidates=4321),short
+298,33978,35280,35280,35371,91,3,0.02452829166666666,0.0364,1302,lowest,deferred 1302 ticks: chosen carbon=0.0245 kgCO2 vs immediate=0.0253 kgCO2 (candidates=4321),short
+300,34153,35280,35280,35345,65,1,0.005840069444444443,0.008666666666666666,1127,lowest,deferred 1127 ticks: chosen carbon=0.0058 kgCO2 vs immediate=0.0060 kgCO2 (candidates=4321),short
+301,34156,35280,35280,35363,83,2,0.014914638888888884,0.022133333333333335,1124,lowest,deferred 1124 ticks: chosen carbon=0.0149 kgCO2 vs immediate=0.0154 kgCO2 (candidates=4321),short
+302,34382,35280,35280,35413,133,1,0.011949680555555552,0.017733333333333334,898,lowest,deferred 898 ticks: chosen carbon=0.0119 kgCO2 vs immediate=0.0123 kgCO2 (candidates=4321),short
+305,34840,35280,35280,35342,62,1,0.005570527777777776,0.008266666666666667,440,lowest,deferred 440 ticks: chosen carbon=0.0056 kgCO2 vs immediate=0.0057 kgCO2 (candidates=4321),short
+306,35170,35280,35280,35342,62,1,0.005570527777777776,0.008266666666666667,110,lowest,deferred 110 ticks: chosen carbon=0.0056 kgCO2 vs immediate=0.0057 kgCO2 (candidates=4321),short
+307,35197,35280,35280,35347,67,1,0.006019763888888887,0.008933333333333333,83,lowest,deferred 83 ticks: chosen carbon=0.0060 kgCO2 vs immediate=0.0061 kgCO2 (candidates=4321),short
+308,35461,35461,35461,36975,1514,1,0.14237640277777777,0.20186666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1424 kgCO2, candidates=17281)",long
+309,35609,35609,35609,36837,1228,1,0.11492251388888887,0.16373333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1149 kgCO2, candidates=4321)",short
+310,35609,35609,35609,36656,1047,1,0.09689448611111112,0.1396,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0969 kgCO2, candidates=4321)",short
+311,35610,35610,35610,37186,1576,1,0.15063425,0.21013333333333337,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1506 kgCO2, candidates=17281)",long
+312,35610,35610,35610,36732,1122,1,0.10406141666666666,0.1496,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1041 kgCO2, candidates=4321)",short
+313,35610,35610,35610,36718,1108,1,0.1026421111111111,0.14773333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1026 kgCO2, candidates=4321)",short
+314,35613,35613,35613,37673,2060,1,0.20115770833333335,0.27466666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2012 kgCO2, candidates=17281)",long
+315,35760,35760,35760,35829,69,1,0.006199458333333331,0.009200000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0062 kgCO2, candidates=4321)",short
+316,35765,35765,35765,36486,721,1,0.06687234722222223,0.09613333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0669 kgCO2, candidates=4321)",short
+317,36083,36083,36083,36275,192,1,0.018077333333333334,0.0256,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0181 kgCO2, candidates=4321)",short
+318,36201,36201,36201,36264,63,1,0.005931625000000002,0.0084,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0059 kgCO2, candidates=4321)",short
+319,36204,36204,36204,39427,3223,1,0.3395980138888889,0.42973333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3396 kgCO2, candidates=17281)",long
+320,36269,36269,36269,38947,2678,1,0.27775141666666664,0.3570666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2778 kgCO2, candidates=17281)",long
+321,36280,36280,36280,37081,801,1,0.07845980555555557,0.1068,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0785 kgCO2, candidates=4321)",short
+323,36471,36471,36471,37129,658,4,0.26160249999999996,0.3509333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2616 kgCO2, candidates=4321)",short
+324,36530,36530,36530,36812,282,1,0.02732669444444444,0.0376,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0273 kgCO2, candidates=4321)",short
+325,36581,36581,36581,36798,217,2,0.042177472222222234,0.057866666666666663,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0422 kgCO2, candidates=4321)",short
+326,36684,36684,36684,36778,94,1,0.009339333333333331,0.012533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0093 kgCO2, candidates=4321)",short
+332,37535,37535,37535,37777,242,1,0.025692333333333334,0.03226666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0257 kgCO2, candidates=4321)",short
+333,37640,37640,37640,37760,120,1,0.012740000000000001,0.016,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0127 kgCO2, candidates=4321)",short
+335,38128,38128,38128,39150,1022,1,0.11195358333333333,0.13626666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1120 kgCO2, candidates=4321)",short
+337,38721,38721,38721,39781,1060,1,0.12779556944444445,0.14133333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1278 kgCO2, candidates=4321)",short
+339,38843,38843,38843,38979,136,1,0.015461361111111108,0.018133333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0155 kgCO2, candidates=4321)",short
+340,38845,38845,38845,39172,327,1,0.037653652777777775,0.0436,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0377 kgCO2, candidates=4321)",short
+341,38894,38894,38894,39764,870,1,0.10656919444444445,0.11599999999999999,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1066 kgCO2, candidates=4321)",short
+343,39034,39034,39034,40092,1058,1,0.13952469444444443,0.14106666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1395 kgCO2, candidates=4321)",short
+347,39155,39155,39155,40439,1284,1,0.18068511111111113,0.17120000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1807 kgCO2, candidates=4321)",short
+348,39174,39174,39174,39267,93,1,0.010797041666666667,0.012400000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0108 kgCO2, candidates=4321)",short
+350,39237,39237,39237,39980,743,1,0.09915384722222223,0.09906666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0992 kgCO2, candidates=4321)",short
+351,39247,39247,39247,40020,773,1,0.10399398611111112,0.10306666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1040 kgCO2, candidates=4321)",short
+353,39363,39363,39363,40122,759,1,0.10582954166666667,0.1012,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1058 kgCO2, candidates=4321)",short
+354,39371,39371,39371,39780,409,1,0.05359126388888889,0.05453333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0536 kgCO2, candidates=4321)",short
+355,39403,39403,39403,40639,1236,1,0.18719022222222223,0.1648,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1872 kgCO2, candidates=4321)",short
+356,39481,39481,39481,39943,462,1,0.06527509722222222,0.06160000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0653 kgCO2, candidates=4321)",short
+357,39491,39491,39491,39928,437,1,0.06186370833333332,0.05826666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0619 kgCO2, candidates=4321)",short
+358,39886,39886,39886,39951,65,1,0.009751805555555555,0.008666666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0098 kgCO2, candidates=4321)",short
+359,39922,39922,39922,40702,780,2,0.2542575,0.208,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2543 kgCO2, candidates=4321)",short
+360,40319,40319,40319,40460,141,1,0.024858083333333336,0.0188,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0249 kgCO2, candidates=4321)",short
+361,40724,40724,40724,41858,1134,1,0.21022333333333335,0.1512,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2102 kgCO2, candidates=4321)",short
+362,40724,40724,40724,41858,1134,1,0.21022333333333335,0.1512,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2102 kgCO2, candidates=4321)",short
+363,41001,41001,41001,41174,173,1,0.03217173611111111,0.02306666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0322 kgCO2, candidates=4321)",short
+364,41001,41001,41001,41206,205,1,0.03821084722222222,0.02733333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0382 kgCO2, candidates=4321)",short
+365,41312,41312,41312,41472,160,1,0.030195555555555562,0.021333333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0302 kgCO2, candidates=4321)",short
+366,41325,41325,41325,41475,150,1,0.028308333333333338,0.02,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0283 kgCO2, candidates=4321)",short
+367,41325,41325,41325,41475,150,1,0.028308333333333338,0.02,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0283 kgCO2, candidates=4321)",short
+369,41607,41607,41607,42714,1107,1,0.21141625000000003,0.1476,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2114 kgCO2, candidates=4321)",short
+375,43891,43891,43891,44046,155,1,0.03218048611111112,0.02066666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0322 kgCO2, candidates=4321)",short
+376,43891,43891,43891,45041,1150,2,0.48506527777777786,0.3066666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.4851 kgCO2, candidates=4321)",short
+377,43910,43910,43910,44090,180,1,0.03750736111111112,0.024,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0375 kgCO2, candidates=4321)",short
+378,43982,43982,43982,44153,171,2,0.0713735,0.0456,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0714 kgCO2, candidates=4321)",short
+379,44138,44138,44138,44278,140,1,0.029217222222222228,0.018666666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0292 kgCO2, candidates=4321)",short
+382,44268,44268,44268,44466,198,1,0.04132150000000001,0.026400000000000003,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0413 kgCO2, candidates=4321)",short
+328,37065,45282,45282,56880,11598,1,1.9106735833333335,1.5464000000000002,8217,lowest,deferred 8217 ticks: chosen carbon=1.9107 kgCO2 vs immediate=2.1105 kgCO2 (candidates=17281),long
+401,45811,45811,45811,62453,16642,1,3.291716,2.218933333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=3.2917 kgCO2, candidates=17281)",long
+389,44928,46583,46583,56880,10297,1,1.6244190416666666,1.3729333333333333,1655,lowest,deferred 1655 ticks: chosen carbon=1.6244 kgCO2 vs immediate=1.7753 kgCO2 (candidates=17281),long
+331,37335,46983,46983,56880,9897,1,1.5354670416666667,1.3196,9648,lowest,deferred 9648 ticks: chosen carbon=1.5355 kgCO2 vs immediate=1.7632 kgCO2 (candidates=17281),long
+381,44214,48534,48534,49583,1049,1,0.2171318055555556,0.13986666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.2171 kgCO2 vs immediate=0.2231 kgCO2 (candidates=4321),short
+334,38060,48624,48624,56880,8256,2,2.336597333333333,2.2016,10564,lowest,deferred 10564 ticks: chosen carbon=2.3366 kgCO2 vs immediate=2.9656 kgCO2 (candidates=17281),long
+383,44357,48677,48677,49463,786,1,0.16199886111111114,0.10479999999999999,4320,lowest,deferred 4320 ticks: chosen carbon=0.1620 kgCO2 vs immediate=0.1674 kgCO2 (candidates=4321),short
+384,44409,48729,48729,49678,949,1,0.19346944444444453,0.12653333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1935 kgCO2 vs immediate=0.2029 kgCO2 (candidates=4321),short
+385,44459,48779,48779,49947,1168,1,0.2294026805555556,0.15573333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.2294 kgCO2 vs immediate=0.2518 kgCO2 (candidates=4321),short
+386,44536,48856,48856,49680,824,1,0.16613244444444453,0.10986666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.1661 kgCO2 vs immediate=0.1768 kgCO2 (candidates=4321),short
+387,44538,48858,48858,49043,185,1,0.03880880555555556,0.024666666666666663,4320,lowest,deferred 4320 ticks: chosen carbon=0.0388 kgCO2 vs immediate=0.0392 kgCO2 (candidates=4321),short
+388,44818,49138,49138,49827,689,1,0.13353934722222224,0.09186666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.1335 kgCO2 vs immediate=0.1492 kgCO2 (candidates=4321),short
+390,44963,49283,49283,49818,535,1,0.1030902777777778,0.07133333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1031 kgCO2 vs immediate=0.1160 kgCO2 (candidates=4321),short
+391,45053,49373,49373,49845,472,1,0.08986040277777782,0.06293333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.0899 kgCO2 vs immediate=0.1025 kgCO2 (candidates=4321),short
+392,45193,49513,49513,49907,394,1,0.07276031944444446,0.05253333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.0728 kgCO2 vs immediate=0.0860 kgCO2 (candidates=4321),short
+393,45295,49615,49615,50794,1179,1,0.20014130555555554,0.1572,4320,lowest,deferred 4320 ticks: chosen carbon=0.2001 kgCO2 vs immediate=0.2595 kgCO2 (candidates=4321),short
+396,45622,49680,49680,50036,356,1,0.06193905555555555,0.04746666666666667,4058,lowest,deferred 4058 ticks: chosen carbon=0.0619 kgCO2 vs immediate=0.0785 kgCO2 (candidates=4321),short
+398,45710,49680,49680,49972,292,1,0.05080394444444444,0.038933333333333334,3970,lowest,deferred 3970 ticks: chosen carbon=0.0508 kgCO2 vs immediate=0.0644 kgCO2 (candidates=4321),short
+399,45711,49680,49680,49961,281,1,0.04889009722222222,0.03746666666666667,3969,lowest,deferred 3969 ticks: chosen carbon=0.0489 kgCO2 vs immediate=0.0620 kgCO2 (candidates=4321),short
+394,45498,49818,49818,50898,1080,1,0.17952891666666668,0.14400000000000002,4320,lowest,deferred 4320 ticks: chosen carbon=0.1795 kgCO2 vs immediate=0.2379 kgCO2 (candidates=4321),short
+395,45499,49819,49819,50666,847,1,0.1428922638888889,0.11293333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1429 kgCO2 vs immediate=0.1866 kgCO2 (candidates=4321),short
+400,45732,50052,50052,50900,848,1,0.1391305,0.11306666666666668,4320,lowest,deferred 4320 ticks: chosen carbon=0.1391 kgCO2 vs immediate=0.1868 kgCO2 (candidates=4321),short
+402,45862,50182,50182,50476,294,1,0.04987363888888889,0.0392,4320,lowest,deferred 4320 ticks: chosen carbon=0.0499 kgCO2 vs immediate=0.0648 kgCO2 (candidates=4321),short
+405,46610,50349,50349,56880,6531,4,3.340413166666666,3.4832,3739,lowest,deferred 3739 ticks: chosen carbon=3.3404 kgCO2 vs immediate=4.7057 kgCO2 (candidates=17281),long
+403,46142,50400,50400,50993,593,1,0.09319983333333333,0.07906666666666666,4258,lowest,deferred 4258 ticks: chosen carbon=0.0932 kgCO2 vs immediate=0.1305 kgCO2 (candidates=4321),short
+404,46424,50400,50400,50750,350,1,0.055008333333333326,0.04666666666666667,3976,lowest,deferred 3976 ticks: chosen carbon=0.0550 kgCO2 vs immediate=0.0770 kgCO2 (candidates=4321),short
+407,46720,50400,50400,50471,71,2,0.022317666666666666,0.018933333333333333,3680,lowest,deferred 3680 ticks: chosen carbon=0.0223 kgCO2 vs immediate=0.0312 kgCO2 (candidates=4321),short
+322,36435,51120,51120,56406,5286,1,0.6442873333333333,0.7048,14685,lowest,deferred 14685 ticks: chosen carbon=0.6443 kgCO2 vs immediate=0.7015 kgCO2 (candidates=17281),long
+330,37189,51120,51120,56535,5415,3,1.98902,2.166,13931,lowest,deferred 13931 ticks: chosen carbon=1.9890 kgCO2 vs immediate=2.3845 kgCO2 (candidates=17281),long
+408,47229,51120,51120,51307,187,1,0.026135847222222224,0.024933333333333335,3891,lowest,deferred 3891 ticks: chosen carbon=0.0261 kgCO2 vs immediate=0.0421 kgCO2 (candidates=4321),short
+409,47241,51120,51120,51192,72,1,0.010063,0.009600000000000001,3879,lowest,deferred 3879 ticks: chosen carbon=0.0101 kgCO2 vs immediate=0.0162 kgCO2 (candidates=4321),short
+345,39130,51326,51326,56160,4834,1,0.5797986388888889,0.6445333333333333,12196,lowest,deferred 12196 ticks: chosen carbon=0.5798 kgCO2 vs immediate=0.8591 kgCO2 (candidates=17281),long
+346,39130,51326,51326,56160,4834,1,0.5797986388888889,0.6445333333333333,12196,lowest,deferred 12196 ticks: chosen carbon=0.5798 kgCO2 vs immediate=0.8591 kgCO2 (candidates=17281),long
+327,36816,51446,51446,56160,4714,3,1.6890809166666663,1.8856,14630,lowest,deferred 14630 ticks: chosen carbon=1.6891 kgCO2 vs immediate=1.8864 kgCO2 (candidates=17281),long
+374,43771,51514,51514,56160,4646,1,0.5535230277777777,0.6194666666666666,7743,lowest,deferred 7743 ticks: chosen carbon=0.5535 kgCO2 vs immediate=1.0160 kgCO2 (candidates=17281),long
+434,51515,51515,51515,62040,10525,1,2.0280315972222223,1.4033333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=2.0280 kgCO2, candidates=17281)",long
+371,42594,51575,51575,56160,4585,1,0.5449974305555555,0.6113333333333333,8981,lowest,deferred 8981 ticks: chosen carbon=0.5450 kgCO2 vs immediate=0.9734 kgCO2 (candidates=17281),long
+419,48727,51803,51803,56160,4357,2,1.0262625277777777,1.1618666666666666,3076,lowest,deferred 3076 ticks: chosen carbon=1.0263 kgCO2 vs immediate=1.3936 kgCO2 (candidates=17281),long
+412,47824,51840,51840,51951,111,1,0.015317999999999998,0.0148,4016,lowest,deferred 4016 ticks: chosen carbon=0.0153 kgCO2 vs immediate=0.0250 kgCO2 (candidates=4321),short
+413,47910,51840,51840,51901,61,1,0.008417999999999997,0.008133333333333334,3930,lowest,deferred 3930 ticks: chosen carbon=0.0084 kgCO2 vs immediate=0.0138 kgCO2 (candidates=4321),short
+415,48123,51840,51840,51903,63,1,0.008693999999999995,0.0084,3717,lowest,deferred 3717 ticks: chosen carbon=0.0087 kgCO2 vs immediate=0.0142 kgCO2 (candidates=4321),short
+410,47700,52020,52020,52837,817,1,0.10838709722222223,0.10893333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1084 kgCO2 vs immediate=0.1823 kgCO2 (candidates=4321),short
+441,52367,52367,52367,59584,7217,1,1.2288153333333334,0.9622666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=1.2288 kgCO2, candidates=17281)",long
+444,52367,52367,52367,59665,7298,1,1.2496492083333335,0.9730666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=1.2496 kgCO2, candidates=17281)",long
+446,52367,52367,52367,56308,3941,1,0.4567104444444444,0.5254666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.4567 kgCO2, candidates=17281)",long
+416,48154,52474,52474,52673,199,2,0.05136763888888888,0.05306666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.0514 kgCO2 vs immediate=0.0882 kgCO2 (candidates=4321),short
+370,42489,52499,52499,56160,3661,1,0.4170179999999999,0.48813333333333336,10010,lowest,deferred 10010 ticks: chosen carbon=0.4170 kgCO2 vs immediate=0.7657 kgCO2 (candidates=17281),long
+329,37107,52549,52549,56160,3611,1,0.410118,0.48146666666666665,15442,lowest,deferred 15442 ticks: chosen carbon=0.4101 kgCO2 vs immediate=0.4497 kgCO2 (candidates=17281),long
+380,44187,52550,52550,56160,3610,1,0.4099799999999999,0.4813333333333334,8363,lowest,deferred 8363 ticks: chosen carbon=0.4100 kgCO2 vs immediate=0.7914 kgCO2 (candidates=17281),long
+417,48606,52560,52560,52672,112,1,0.013693555555555549,0.014933333333333333,3954,lowest,deferred 3954 ticks: chosen carbon=0.0137 kgCO2 vs immediate=0.0245 kgCO2 (candidates=4321),short
+418,48670,52560,52560,52697,137,1,0.016750152777777777,0.018266666666666667,3890,lowest,deferred 3890 ticks: chosen carbon=0.0168 kgCO2 vs immediate=0.0299 kgCO2 (candidates=4321),short
+344,39119,52657,52657,56160,3503,1,0.3967404027777777,0.4670666666666667,13538,lowest,deferred 13538 ticks: chosen carbon=0.3967 kgCO2 vs immediate=0.5912 kgCO2 (candidates=17281),long
+449,52785,52785,52785,58590,5805,1,0.917738125,0.774,0,lowest,"immediate execution cheapest within waiting window (carbon=0.9177 kgCO2, candidates=17281)",long
+373,42786,53151,53151,56160,3009,1,0.33634204166666665,0.40119999999999995,10365,lowest,deferred 10365 ticks: chosen carbon=0.3363 kgCO2 vs immediate=0.6289 kgCO2 (candidates=17281),long
+450,53223,53223,53223,57454,4231,1,0.5684397083333332,0.5641333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.5684 kgCO2, candidates=17281)",long
+420,48927,53247,53247,53341,94,1,0.011008194444444445,0.012533333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.0110 kgCO2 vs immediate=0.0194 kgCO2 (candidates=4321),short
+349,39185,53280,53280,55819,2539,2,0.5622458611111111,0.6770666666666667,14095,lowest,deferred 14095 ticks: chosen carbon=0.5622 kgCO2 vs immediate=0.8247 kgCO2 (candidates=17281),long
+372,42783,53280,53280,55936,2656,1,0.2946575555555555,0.35413333333333336,10497,lowest,deferred 10497 ticks: chosen carbon=0.2947 kgCO2 vs immediate=0.5510 kgCO2 (candidates=17281),long
+397,45674,53280,53280,55999,2719,1,0.30194543055555556,0.3625333333333334,7606,lowest,deferred 7606 ticks: chosen carbon=0.3019 kgCO2 vs immediate=0.6059 kgCO2 (candidates=17281),long
+406,46681,53280,53280,55484,2204,1,0.24236994444444443,0.29386666666666666,6599,lowest,deferred 6599 ticks: chosen carbon=0.2424 kgCO2 vs immediate=0.4916 kgCO2 (candidates=17281),long
+411,47790,53280,53280,55539,2259,4,0.9949295,1.2048,5490,lowest,deferred 5490 ticks: chosen carbon=0.9949 kgCO2 vs immediate=1.8654 kgCO2 (candidates=17281),long
+431,51075,53280,53280,55741,2461,1,0.27209984722222225,0.32813333333333333,2205,lowest,deferred 2205 ticks: chosen carbon=0.2721 kgCO2 vs immediate=0.3244 kgCO2 (candidates=17281),long
+445,52367,53280,53280,55593,2313,1,0.254979125,0.3084,913,lowest,deferred 913 ticks: chosen carbon=0.2550 kgCO2 vs immediate=0.2678 kgCO2 (candidates=17281),long
+338,38746,53298,53298,55440,2142,2,0.4704445,0.5712,14552,lowest,deferred 14552 ticks: chosen carbon=0.4704 kgCO2 vs immediate=0.6124 kgCO2 (candidates=17281),long
+451,53310,53310,53310,57334,4024,1,0.5295210833333333,0.5365333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.5295 kgCO2, candidates=17281)",long
+443,52367,53445,53445,55440,1995,1,0.21841729166666665,0.266,1078,lowest,deferred 1078 ticks: chosen carbon=0.2184 kgCO2 vs immediate=0.2347 kgCO2 (candidates=17281),long
+432,51154,53521,53521,55440,1919,1,0.20972901388888887,0.2558666666666667,2367,lowest,deferred 2367 ticks: chosen carbon=0.2097 kgCO2 vs immediate=0.2580 kgCO2 (candidates=17281),long
+414,48049,53669,53669,55440,1771,1,0.19280973611111113,0.23613333333333333,5620,lowest,deferred 5620 ticks: chosen carbon=0.1928 kgCO2 vs immediate=0.3681 kgCO2 (candidates=17281),long
+352,39249,53743,53743,55440,1697,1,0.1843500972222222,0.22626666666666664,14494,lowest,deferred 14494 ticks: chosen carbon=0.1844 kgCO2 vs immediate=0.2593 kgCO2 (candidates=17281),long
+421,49475,53795,53795,54244,449,1,0.048845374999999996,0.059866666666666665,4320,lowest,deferred 4320 ticks: chosen carbon=0.0488 kgCO2 vs immediate=0.0833 kgCO2 (candidates=4321),short
+422,49515,53835,53835,54442,607,3,0.19467629166666667,0.24280000000000002,4320,lowest,deferred 4320 ticks: chosen carbon=0.1947 kgCO2 vs immediate=0.3293 kgCO2 (candidates=4321),short
+439,52366,53836,53836,55440,1604,1,0.17371838888888888,0.21386666666666668,1470,lowest,deferred 1470 ticks: chosen carbon=0.1737 kgCO2 vs immediate=0.1937 kgCO2 (candidates=17281),long
+336,38669,53864,53864,55440,1576,1,0.17051744444444444,0.21013333333333337,15195,lowest,deferred 15195 ticks: chosen carbon=0.1705 kgCO2 vs immediate=0.2030 kgCO2 (candidates=17281),long
+342,38982,53865,53865,55440,1575,1,0.170403125,0.21,14883,lowest,deferred 14883 ticks: chosen carbon=0.1704 kgCO2 vs immediate=0.2216 kgCO2 (candidates=17281),long
+423,49616,53936,53936,54525,589,3,0.18596808333333334,0.2356,4320,lowest,deferred 4320 ticks: chosen carbon=0.1860 kgCO2 vs immediate=0.3123 kgCO2 (candidates=4321),short
+368,41387,53953,53953,55440,1487,1,0.16034301388888889,0.19826666666666667,12566,lowest,deferred 12566 ticks: chosen carbon=0.1603 kgCO2 vs immediate=0.2844 kgCO2 (candidates=17281),long
+424,49690,54000,54000,55004,1004,3,0.31959483333333333,0.4016,4310,lowest,deferred 4310 ticks: chosen carbon=0.3196 kgCO2 vs immediate=0.5092 kgCO2 (candidates=4321),short
+425,49978,54000,54000,54169,169,1,0.01759947222222222,0.022533333333333332,4022,lowest,deferred 4022 ticks: chosen carbon=0.0176 kgCO2 vs immediate=0.0294 kgCO2 (candidates=4321),short
+426,49982,54000,54000,54138,138,1,0.014371166666666666,0.018400000000000003,4018,lowest,deferred 4018 ticks: chosen carbon=0.0144 kgCO2 vs immediate=0.0240 kgCO2 (candidates=4321),short
+427,50035,54000,54000,54126,126,1,0.013121500000000003,0.0168,3965,lowest,deferred 3965 ticks: chosen carbon=0.0131 kgCO2 vs immediate=0.0219 kgCO2 (candidates=4321),short
+428,50136,54000,54000,54123,123,1,0.012809083333333334,0.0164,3864,lowest,deferred 3864 ticks: chosen carbon=0.0128 kgCO2 vs immediate=0.0214 kgCO2 (candidates=4321),short
+429,50677,54000,54000,54127,127,1,0.013225638888888893,0.016933333333333335,3323,lowest,deferred 3323 ticks: chosen carbon=0.0132 kgCO2 vs immediate=0.0200 kgCO2 (candidates=4321),short
+430,50698,54000,54000,54377,377,1,0.03926036111111111,0.05026666666666667,3302,lowest,deferred 3302 ticks: chosen carbon=0.0393 kgCO2 vs immediate=0.0593 kgCO2 (candidates=4321),short
+433,51206,54000,54000,54126,126,4,0.05248600000000001,0.0672,2794,lowest,deferred 2794 ticks: chosen carbon=0.0525 kgCO2 vs immediate=0.0704 kgCO2 (candidates=4321),short
+435,51572,54000,54000,54107,107,3,0.03342858333333334,0.042800000000000005,2428,lowest,deferred 2428 ticks: chosen carbon=0.0334 kgCO2 vs immediate=0.0449 kgCO2 (candidates=4321),short
+436,51611,54000,54000,54856,856,2,0.18017844444444442,0.22826666666666667,2389,lowest,deferred 2389 ticks: chosen carbon=0.1802 kgCO2 vs immediate=0.2371 kgCO2 (candidates=4321),short
+437,51799,54000,54000,54092,92,1,0.00958077777777778,0.012266666666666665,2201,lowest,deferred 2201 ticks: chosen carbon=0.0096 kgCO2 vs immediate=0.0128 kgCO2 (candidates=4321),short
+438,52072,54000,54000,55154,1154,1,0.12319619444444443,0.15386666666666668,1928,lowest,deferred 1928 ticks: chosen carbon=0.1232 kgCO2 vs immediate=0.1488 kgCO2 (candidates=4321),short
+440,52367,54000,54000,55299,1299,1,0.13930529166666666,0.1732,1633,lowest,deferred 1633 ticks: chosen carbon=0.1393 kgCO2 vs immediate=0.1588 kgCO2 (candidates=4321),short
+442,52367,54000,54000,55348,1348,1,0.14474905555555556,0.17973333333333333,1633,lowest,deferred 1633 ticks: chosen carbon=0.1447 kgCO2 vs immediate=0.1644 kgCO2 (candidates=4321),short
+447,52368,54000,54000,54277,277,1,0.02884647222222222,0.03693333333333334,1632,lowest,deferred 1632 ticks: chosen carbon=0.0288 kgCO2 vs immediate=0.0369 kgCO2 (candidates=4321),short
+448,52368,54000,54000,54277,277,1,0.02884647222222222,0.03693333333333334,1632,lowest,deferred 1632 ticks: chosen carbon=0.0288 kgCO2 vs immediate=0.0369 kgCO2 (candidates=4321),short
+452,53549,54000,54000,54397,397,2,0.08268627777777778,0.10586666666666668,451,lowest,deferred 451 ticks: chosen carbon=0.0827 kgCO2 vs immediate=0.0908 kgCO2 (candidates=4321),short
+453,53555,54000,54000,54480,480,1,0.04998666666666666,0.064,445,lowest,deferred 445 ticks: chosen carbon=0.0500 kgCO2 vs immediate=0.0545 kgCO2 (candidates=4321),short
+454,53584,54000,54000,54132,132,1,0.013746333333333333,0.017599999999999998,416,lowest,deferred 416 ticks: chosen carbon=0.0137 kgCO2 vs immediate=0.0151 kgCO2 (candidates=4321),short
+462,56158,56158,56158,56849,691,1,0.10021291666666664,0.09213333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1002 kgCO2, candidates=4321)",short
+463,56269,56269,56269,57000,731,1,0.11718288888888886,0.09746666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1172 kgCO2, candidates=4321)",short
+465,56454,56454,56454,56711,257,1,0.03729355555555555,0.03426666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0373 kgCO2, candidates=4321)",short
+466,56456,56456,56456,57375,919,1,0.17917211111111114,0.12253333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1792 kgCO2, candidates=4321)",short
+467,56645,56645,56645,57568,923,1,0.1976157777777778,0.12306666666666669,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1976 kgCO2, candidates=4321)",short
+471,57157,57157,57157,57463,306,1,0.072726,0.0408,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0727 kgCO2, candidates=4321)",short
+472,57384,57384,57384,57544,160,1,0.03802666666666667,0.021333333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0380 kgCO2, candidates=4321)",short
+473,57541,57541,57541,57632,91,1,0.022504111111111117,0.012133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0225 kgCO2, candidates=4321)",short
+474,57542,59040,59040,59358,318,1,0.08179225,0.0424,1498,lowest,deferred 1498 ticks: chosen carbon=0.0818 kgCO2 vs immediate=0.0827 kgCO2 (candidates=4321),short
+475,57699,59040,59040,59145,105,1,0.027006874999999996,0.014000000000000002,1341,lowest,deferred 1341 ticks: chosen carbon=0.0270 kgCO2 vs immediate=0.0278 kgCO2 (candidates=4321),short
+476,57839,59040,59040,59405,365,1,0.09388104166666666,0.048666666666666664,1201,lowest,deferred 1201 ticks: chosen carbon=0.0939 kgCO2 vs immediate=0.0967 kgCO2 (candidates=4321),short
+477,57840,59040,59040,59584,544,1,0.13992133333333331,0.07253333333333334,1200,lowest,deferred 1200 ticks: chosen carbon=0.1399 kgCO2 vs immediate=0.1439 kgCO2 (candidates=4321),short
+478,57919,59040,59040,59107,67,1,0.017232958333333336,0.008933333333333333,1121,lowest,deferred 1121 ticks: chosen carbon=0.0172 kgCO2 vs immediate=0.0178 kgCO2 (candidates=4321),short
+479,58363,59040,59040,59704,664,1,0.17078633333333332,0.08853333333333334,677,lowest,deferred 677 ticks: chosen carbon=0.1708 kgCO2 vs immediate=0.1727 kgCO2 (candidates=4321),short
+480,58498,59040,59040,59297,257,1,0.06610254166666665,0.03426666666666667,542,lowest,deferred 542 ticks: chosen carbon=0.0661 kgCO2 vs immediate=0.0668 kgCO2 (candidates=4321),short
+481,58787,59040,59040,59285,245,1,0.06301604166666666,0.03266666666666667,253,lowest,deferred 253 ticks: chosen carbon=0.0630 kgCO2 vs immediate=0.0637 kgCO2 (candidates=4321),short
+482,59218,59218,59218,59348,130,1,0.03343708333333333,0.017333333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0334 kgCO2, candidates=4321)",short
+483,59286,59286,59286,59903,617,1,0.1592814583333333,0.08226666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1593 kgCO2, candidates=4321)",short
+488,60350,60350,60350,61101,751,1,0.20633854166666665,0.10013333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2063 kgCO2, candidates=4321)",short
+491,61146,61146,61146,61283,137,1,0.03929852777777778,0.018266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0393 kgCO2, candidates=4321)",short
+492,61158,61158,61158,61281,123,1,0.03538191666666667,0.0164,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0354 kgCO2, candidates=4321)",short
+493,61159,61159,61159,61280,121,1,0.03481145833333334,0.016133333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0348 kgCO2, candidates=4321)",short
+494,61220,61220,61220,61647,427,2,0.2501271111111112,0.11386666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2501 kgCO2, candidates=4321)",short
+495,61226,61226,61226,61382,156,2,0.09138133333333334,0.041600000000000005,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0914 kgCO2, candidates=4321)",short
+496,61312,61312,61312,61743,431,1,0.12623511111111113,0.057466666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1262 kgCO2, candidates=4321)",short
+497,61312,61312,61312,61743,431,1,0.12623511111111113,0.057466666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1262 kgCO2, candidates=4321)",short
+498,61330,61330,61330,62042,712,1,0.2103584166666667,0.09493333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2104 kgCO2, candidates=4321)",short
+500,61602,65922,65922,66523,601,1,0.1751412916666667,0.08013333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1751 kgCO2 vs immediate=0.1803 kgCO2 (candidates=4321),short
+501,61704,66024,66024,66665,641,1,0.1846545416666667,0.08546666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.1847 kgCO2 vs immediate=0.1941 kgCO2 (candidates=4321),short
+502,61805,66125,66125,67099,974,1,0.2729956805555556,0.12986666666666669,4320,lowest,deferred 4320 ticks: chosen carbon=0.2730 kgCO2 vs immediate=0.2977 kgCO2 (candidates=4321),short
+503,62001,66240,66240,66446,206,1,0.058134916666666675,0.027466666666666667,4239,lowest,deferred 4239 ticks: chosen carbon=0.0581 kgCO2 vs immediate=0.0634 kgCO2 (candidates=4321),short
+504,62001,66240,66240,66748,508,1,0.14336183333333335,0.06773333333333334,4239,lowest,deferred 4239 ticks: chosen carbon=0.1434 kgCO2 vs immediate=0.1564 kgCO2 (candidates=4321),short
+507,62292,66612,66612,67231,619,1,0.1671290694444445,0.08253333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.1671 kgCO2 vs immediate=0.1898 kgCO2 (candidates=4321),short
+508,62553,66873,66873,67262,389,1,0.10135659722222227,0.051866666666666665,4320,lowest,deferred 4320 ticks: chosen carbon=0.1014 kgCO2 vs immediate=0.1190 kgCO2 (candidates=4321),short
+509,62705,67025,67025,67848,823,1,0.2058772361111112,0.10973333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.2059 kgCO2 vs immediate=0.2525 kgCO2 (candidates=4321),short
+511,63329,67649,67649,67866,217,1,0.05139240277777776,0.028933333333333332,4320,lowest,deferred 4320 ticks: chosen carbon=0.0514 kgCO2 vs immediate=0.0676 kgCO2 (candidates=4321),short
+455,55418,67680,67680,79382,11702,1,2.407317305555555,1.5602666666666665,12262,lowest,deferred 12262 ticks: chosen carbon=2.4073 kgCO2 vs immediate=3.1077 kgCO2 (candidates=17281),long
+456,55423,67680,67680,79201,11521,1,2.3634424027777774,1.5361333333333336,12257,lowest,deferred 12257 ticks: chosen carbon=2.3634 kgCO2 vs immediate=3.0619 kgCO2 (candidates=17281),long
+457,55424,67680,67680,79122,11442,1,2.3449089999999995,1.5256,12256,lowest,deferred 12256 ticks: chosen carbon=2.3449 kgCO2 vs immediate=3.0398 kgCO2 (candidates=17281),long
+458,55424,67680,67680,79548,11868,1,2.4475561666666663,1.5824,12256,lowest,deferred 12256 ticks: chosen carbon=2.4476 kgCO2 vs immediate=3.1507 kgCO2 (candidates=17281),long
+459,55424,67680,67680,79467,11787,1,2.4279215416666666,1.5716,12256,lowest,deferred 12256 ticks: chosen carbon=2.4279 kgCO2 vs immediate=3.1301 kgCO2 (candidates=17281),long
+460,55424,67680,67680,79527,11847,1,2.4424657083333328,1.5796,12256,lowest,deferred 12256 ticks: chosen carbon=2.4425 kgCO2 vs immediate=3.1454 kgCO2 (candidates=17281),long
+487,60129,67680,67680,75653,7973,1,1.5152157916666664,1.0630666666666666,7551,lowest,deferred 7551 ticks: chosen carbon=1.5152 kgCO2 vs immediate=2.3278 kgCO2 (candidates=17281),long
+512,63601,67680,67680,67961,281,1,0.06573058333333331,0.03746666666666667,4079,lowest,deferred 4079 ticks: chosen carbon=0.0657 kgCO2 vs immediate=0.0878 kgCO2 (candidates=4321),short
+513,63622,67680,67680,67793,113,1,0.026432583333333325,0.015066666666666667,4058,lowest,deferred 4058 ticks: chosen carbon=0.0264 kgCO2 vs immediate=0.0353 kgCO2 (candidates=4321),short
+514,64516,68400,68400,68577,177,1,0.03432079166666667,0.0236,3884,lowest,deferred 3884 ticks: chosen carbon=0.0343 kgCO2 vs immediate=0.0572 kgCO2 (candidates=4321),short
+484,59569,68604,68604,74160,5556,3,2.8339015,2.2224,9035,lowest,deferred 9035 ticks: chosen carbon=2.8339 kgCO2 vs immediate=4.9468 kgCO2 (candidates=17281),long
+461,55453,68791,68791,74160,5369,1,0.9083740138888889,0.7158666666666668,13338,lowest,deferred 13338 ticks: chosen carbon=0.9084 kgCO2 vs immediate=1.2037 kgCO2 (candidates=17281),long
+469,56909,69120,69120,73478,4358,1,0.7211948333333333,0.5810666666666667,12211,lowest,deferred 12211 ticks: chosen carbon=0.7212 kgCO2 vs immediate=1.1351 kgCO2 (candidates=17281),long
+515,65228,69120,69120,69677,557,3,0.28706387499999997,0.2228,3892,lowest,deferred 3892 ticks: chosen carbon=0.2871 kgCO2 vs immediate=0.5125 kgCO2 (candidates=4321),short
+516,65662,69120,69120,74029,4909,1,0.8208799166666667,0.6545333333333333,3458,lowest,deferred 3458 ticks: chosen carbon=0.8209 kgCO2 vs immediate=1.1203 kgCO2 (candidates=17281),long
+517,65675,69120,69120,69246,126,1,0.02164575,0.0168,3445,lowest,deferred 3445 ticks: chosen carbon=0.0216 kgCO2 vs immediate=0.0378 kgCO2 (candidates=4321),short
+518,65700,69120,69120,69234,114,1,0.019584249999999997,0.0152,3420,lowest,deferred 3420 ticks: chosen carbon=0.0196 kgCO2 vs immediate=0.0342 kgCO2 (candidates=4321),short
+521,65753,69120,69120,69579,459,4,0.31540949999999995,0.2448,3367,lowest,deferred 3367 ticks: chosen carbon=0.3154 kgCO2 vs immediate=0.5501 kgCO2 (candidates=4321),short
+524,66003,69120,69120,70075,955,1,0.16519687499999997,0.12733333333333333,3117,lowest,deferred 3117 ticks: chosen carbon=0.1652 kgCO2 vs immediate=0.2736 kgCO2 (candidates=4321),short
+525,66117,69120,69120,69205,85,1,0.01460229166666667,0.011333333333333332,3003,lowest,deferred 3003 ticks: chosen carbon=0.0146 kgCO2 vs immediate=0.0255 kgCO2 (candidates=4321),short
+526,66143,69120,69120,69532,412,1,0.07077816666666667,0.054933333333333334,2977,lowest,deferred 2977 ticks: chosen carbon=0.0708 kgCO2 vs immediate=0.1180 kgCO2 (candidates=4321),short
+527,66348,69120,69120,69832,712,1,0.12231566666666666,0.09493333333333334,2772,lowest,deferred 2772 ticks: chosen carbon=0.1223 kgCO2 vs immediate=0.1981 kgCO2 (candidates=4321),short
+528,66571,69120,69120,69238,118,1,0.020271416666666667,0.015733333333333335,2549,lowest,deferred 2549 ticks: chosen carbon=0.0203 kgCO2 vs immediate=0.0333 kgCO2 (candidates=4321),short
+486,59996,69486,69486,73440,3954,1,0.65144425,0.5272,9490,lowest,deferred 9490 ticks: chosen carbon=0.6514 kgCO2 vs immediate=1.1631 kgCO2 (candidates=17281),long
+485,59825,69593,69593,73440,3847,1,0.6330625416666666,0.5129333333333334,9768,lowest,deferred 9768 ticks: chosen carbon=0.6331 kgCO2 vs immediate=1.1208 kgCO2 (candidates=17281),long
+470,57089,70003,70003,73440,3437,3,1.685520375,1.3748,12914,lowest,deferred 12914 ticks: chosen carbon=1.6855 kgCO2 vs immediate=2.6568 kgCO2 (candidates=17281),long
+523,65776,70219,70219,73440,3221,1,0.5236891250000001,0.4294666666666667,4443,lowest,deferred 4443 ticks: chosen carbon=0.5237 kgCO2 vs immediate=0.8095 kgCO2 (candidates=17281),long
+468,56835,70283,70283,73440,3157,1,0.512385125,0.4209333333333333,13448,lowest,deferred 13448 ticks: chosen carbon=0.5124 kgCO2 vs immediate=0.8015 kgCO2 (candidates=17281),long
+530,67621,70852,70852,73440,2588,1,0.41171922222222224,0.3450666666666667,3231,lowest,deferred 3231 ticks: chosen carbon=0.4117 kgCO2 vs immediate=0.5119 kgCO2 (candidates=17281),long
+529,67484,70856,70856,73440,2584,1,0.4110104444444445,0.34453333333333336,3372,lowest,deferred 3372 ticks: chosen carbon=0.4110 kgCO2 vs immediate=0.5218 kgCO2 (candidates=17281),long
+505,62004,70909,70909,73440,2531,1,0.40161913888888895,0.3374666666666667,8905,lowest,deferred 8905 ticks: chosen carbon=0.4016 kgCO2 vs immediate=0.7877 kgCO2 (candidates=17281),long
+520,65752,70912,70912,73440,2528,1,0.4010875555555556,0.3370666666666667,5160,lowest,deferred 5160 ticks: chosen carbon=0.4011 kgCO2 vs immediate=0.6729 kgCO2 (candidates=17281),long
+522,65754,71362,71362,73440,2078,1,0.3224889444444444,0.2770666666666667,5608,lowest,deferred 5608 ticks: chosen carbon=0.3225 kgCO2 vs immediate=0.5675 kgCO2 (candidates=17281),long
+519,65748,71663,71663,73440,1777,1,0.2733339722222222,0.23693333333333333,5915,lowest,deferred 5915 ticks: chosen carbon=0.2733 kgCO2 vs immediate=0.4943 kgCO2 (candidates=17281),long
+489,60658,71694,71694,73440,1746,1,0.2682715,0.23279999999999998,11036,lowest,deferred 11036 ticks: chosen carbon=0.2683 kgCO2 vs immediate=0.5103 kgCO2 (candidates=17281),long
+499,61384,71831,71831,73440,1609,4,0.9835945555555555,0.8581333333333333,10447,lowest,deferred 10447 ticks: chosen carbon=0.9836 kgCO2 vs immediate=1.9455 kgCO2 (candidates=17281),long
+490,61016,71868,71868,73440,1572,1,0.23985633333333334,0.20959999999999998,10852,lowest,deferred 10852 ticks: chosen carbon=0.2399 kgCO2 vs immediate=0.4676 kgCO2 (candidates=17281),long
+464,56297,71887,71887,73440,1553,1,0.2367535277777778,0.20706666666666668,15590,lowest,deferred 15590 ticks: chosen carbon=0.2368 kgCO2 vs immediate=0.3220 kgCO2 (candidates=17281),long
+539,68928,71912,71912,73440,1528,2,0.4653417777777778,0.4074666666666667,2984,lowest,deferred 2984 ticks: chosen carbon=0.4653 kgCO2 vs immediate=0.5394 kgCO2 (candidates=17281),long
+538,68776,71940,71940,73440,1500,1,0.22809833333333335,0.2,3164,lowest,deferred 3164 ticks: chosen carbon=0.2281 kgCO2 vs immediate=0.2674 kgCO2 (candidates=17281),long
+531,68136,72000,72000,72077,77,1,0.011951041666666669,0.010266666666666667,3864,lowest,deferred 3864 ticks: chosen carbon=0.0120 kgCO2 vs immediate=0.0180 kgCO2 (candidates=4321),short
+532,68137,72000,72000,72090,90,1,0.013968750000000002,0.012,3863,lowest,deferred 3863 ticks: chosen carbon=0.0140 kgCO2 vs immediate=0.0211 kgCO2 (candidates=4321),short
+543,69150,72046,72046,73440,1394,1,0.21116041666666668,0.18586666666666668,2896,lowest,deferred 2896 ticks: chosen carbon=0.2112 kgCO2 vs immediate=0.2429 kgCO2 (candidates=4321),short
+542,69150,72148,72148,73440,1292,1,0.19532916666666666,0.17226666666666668,2998,lowest,deferred 2998 ticks: chosen carbon=0.1953 kgCO2 vs immediate=0.2249 kgCO2 (candidates=4321),short
+545,69150,72184,72184,73440,1256,1,0.1897416666666667,0.16746666666666668,3034,lowest,deferred 3034 ticks: chosen carbon=0.1897 kgCO2 vs immediate=0.2185 kgCO2 (candidates=4321),short
+548,69156,72390,72390,73440,1050,1,0.15776874999999999,0.13999999999999999,3234,lowest,deferred 3234 ticks: chosen carbon=0.1578 kgCO2 vs immediate=0.1822 kgCO2 (candidates=4321),short
+549,69156,72471,72471,73440,969,1,0.145196875,0.1292,3315,lowest,deferred 3315 ticks: chosen carbon=0.1452 kgCO2 vs immediate=0.1678 kgCO2 (candidates=4321),short
+533,68294,72614,72614,73367,753,2,0.22439819444444442,0.2008,4320,lowest,deferred 4320 ticks: chosen carbon=0.2244 kgCO2 vs immediate=0.3005 kgCO2 (candidates=4321),short
+534,68348,72668,72668,73430,762,1,0.11314097222222222,0.10160000000000001,4320,lowest,deferred 4320 ticks: chosen carbon=0.1131 kgCO2 vs immediate=0.1498 kgCO2 (candidates=4321),short
+536,68479,72720,72720,72811,91,1,0.01346673611111111,0.012133333333333333,4241,lowest,deferred 4241 ticks: chosen carbon=0.0135 kgCO2 vs immediate=0.0176 kgCO2 (candidates=4321),short
+537,68645,72720,72720,73082,362,1,0.05357097222222222,0.048266666666666666,4075,lowest,deferred 4075 ticks: chosen carbon=0.0536 kgCO2 vs immediate=0.0702 kgCO2 (candidates=4321),short
+550,69536,72720,72720,72896,176,2,0.05209111111111111,0.046933333333333334,3184,lowest,deferred 3184 ticks: chosen carbon=0.0521 kgCO2 vs immediate=0.0605 kgCO2 (candidates=4321),short
+554,70122,72720,72720,73406,686,2,0.20303694444444442,0.18293333333333334,2598,lowest,deferred 2598 ticks: chosen carbon=0.2030 kgCO2 vs immediate=0.2426 kgCO2 (candidates=4321),short
+555,70789,72720,72720,73053,333,2,0.09855875,0.0888,1931,lowest,deferred 1931 ticks: chosen carbon=0.0986 kgCO2 vs immediate=0.1180 kgCO2 (candidates=4321),short
+556,70912,72720,72720,73155,435,1,0.06437395833333334,0.057999999999999996,1808,lowest,deferred 1808 ticks: chosen carbon=0.0644 kgCO2 vs immediate=0.0761 kgCO2 (candidates=4321),short
+557,71499,72720,72720,72937,217,3,0.09633895833333334,0.0868,1221,lowest,deferred 1221 ticks: chosen carbon=0.0963 kgCO2 vs immediate=0.1063 kgCO2 (candidates=4321),short
+559,72338,72720,72720,72825,105,1,0.015538541666666666,0.014000000000000002,382,lowest,deferred 382 ticks: chosen carbon=0.0155 kgCO2 vs immediate=0.0163 kgCO2 (candidates=4321),short
+560,72783,72783,72783,72903,120,1,0.017758333333333334,0.016,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0178 kgCO2, candidates=4321)",short
+561,72897,72897,72897,73568,671,1,0.10351379166666666,0.08946666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1035 kgCO2, candidates=4321)",short
+562,72955,72955,72955,74229,1274,1,0.21847730555555556,0.16986666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2185 kgCO2, candidates=4321)",short
+563,73115,73115,73115,73263,148,1,0.021901944444444443,0.019733333333333332,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0219 kgCO2, candidates=4321)",short
+564,73391,73391,73391,73970,579,1,0.10313715277777777,0.0772,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1031 kgCO2, candidates=4321)",short
+565,73422,73422,73422,74860,1438,1,0.2997473611111111,0.19173333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2997 kgCO2, candidates=4321)",short
+566,73571,73571,73571,74253,682,1,0.128723625,0.09093333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1287 kgCO2, candidates=4321)",short
+567,73593,73593,73593,74065,472,1,0.08539266666666664,0.06293333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0854 kgCO2, candidates=4321)",short
+569,73662,73662,73662,74526,864,1,0.17732141666666668,0.1152,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1773 kgCO2, candidates=4321)",short
+570,73759,73759,73759,74550,791,1,0.1654921666666667,0.10546666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1655 kgCO2, candidates=4321)",short
+571,73764,73764,73764,75046,1282,1,0.2842672777777778,0.17093333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2843 kgCO2, candidates=4321)",short
+572,73770,73770,73770,74713,943,1,0.20234815277777782,0.12573333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2023 kgCO2, candidates=4321)",short
+573,73794,73794,73794,74808,1014,1,0.22064650000000002,0.13520000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2206 kgCO2, candidates=4321)",short
+574,73816,73816,73816,75184,1368,1,0.3089724444444445,0.1824,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3090 kgCO2, candidates=4321)",short
+576,73878,73878,73878,74527,649,1,0.13848173611111111,0.08653333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1385 kgCO2, candidates=4321)",short
+577,73925,73925,73925,75125,1200,1,0.2746680555555555,0.16,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2747 kgCO2, candidates=4321)",short
+510,63097,75984,75984,92880,16896,1,3.5142119999999997,2.2527999999999997,12887,lowest,deferred 12887 ticks: chosen carbon=3.5142 kgCO2 vs immediate=3.9207 kgCO2 (candidates=17281),long
+582,74054,77760,77760,79134,1374,1,0.31974299999999994,0.1832,3706,lowest,deferred 3706 ticks: chosen carbon=0.3197 kgCO2 vs immediate=0.3262 kgCO2 (candidates=4321),short
+583,74174,77760,77760,77822,62,1,0.014327166666666665,0.008266666666666667,3586,lowest,deferred 3586 ticks: chosen carbon=0.0143 kgCO2 vs immediate=0.0148 kgCO2 (candidates=4321),short
+584,74275,77760,77760,77822,62,1,0.014327166666666665,0.008266666666666667,3485,lowest,deferred 3485 ticks: chosen carbon=0.0143 kgCO2 vs immediate=0.0148 kgCO2 (candidates=4321),short
+585,74877,77760,77760,78913,1153,1,0.26791849999999995,0.15373333333333333,2883,lowest,deferred 2883 ticks: chosen carbon=0.2679 kgCO2 vs immediate=0.2845 kgCO2 (candidates=4321),short
+586,74878,77760,77760,78706,946,1,0.21937699999999993,0.12613333333333335,2882,lowest,deferred 2882 ticks: chosen carbon=0.2194 kgCO2 vs immediate=0.2336 kgCO2 (candidates=4321),short
+587,75379,77760,77760,78452,692,1,0.15990966666666664,0.09226666666666668,2381,lowest,deferred 2381 ticks: chosen carbon=0.1599 kgCO2 vs immediate=0.1705 kgCO2 (candidates=4321),short
+588,75379,77760,77760,77958,198,1,0.04575449999999999,0.026400000000000003,2381,lowest,deferred 2381 ticks: chosen carbon=0.0458 kgCO2 vs immediate=0.0489 kgCO2 (candidates=4321),short
+589,75854,77760,77760,78452,692,1,0.15990966666666664,0.09226666666666668,1906,lowest,deferred 1906 ticks: chosen carbon=0.1599 kgCO2 vs immediate=0.1708 kgCO2 (candidates=4321),short
+594,76796,77760,77760,78018,258,1,0.05961949999999999,0.0344,964,lowest,deferred 964 ticks: chosen carbon=0.0596 kgCO2 vs immediate=0.0640 kgCO2 (candidates=4321),short
+596,77317,77760,77760,78152,392,1,0.09058466666666665,0.05226666666666666,443,lowest,deferred 443 ticks: chosen carbon=0.0906 kgCO2 vs immediate=0.0924 kgCO2 (candidates=4321),short
+597,77736,77760,77760,77878,118,1,0.027267833333333324,0.015733333333333335,24,lowest,deferred 24 ticks: chosen carbon=0.0273 kgCO2 vs immediate=0.0274 kgCO2 (candidates=4321),short
+598,77778,77778,77778,77907,129,1,0.02980975,0.0172,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0298 kgCO2, candidates=4321)",short
+599,78040,78040,78040,78104,64,1,0.014789333333333333,0.008533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0148 kgCO2, candidates=4321)",short
+600,78044,78044,78044,78106,62,1,0.014327166666666665,0.008266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0143 kgCO2, candidates=4321)",short
+506,62191,78418,78418,92160,13742,1,2.7573971666666663,1.8322666666666667,16227,lowest,deferred 16227 ticks: chosen carbon=2.7574 kgCO2 vs immediate=3.2273 kgCO2 (candidates=17281),long
+603,78423,78423,78423,78572,149,1,0.034745749999999985,0.019866666666666664,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0347 kgCO2, candidates=4321)",short
+604,78425,78425,78425,78561,136,1,0.03170408333333333,0.018133333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0317 kgCO2, candidates=4321)",short
+605,78430,78430,78430,78592,162,1,0.03781816666666665,0.0216,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0378 kgCO2, candidates=4321)",short
+606,78800,78800,78800,79311,511,1,0.12070670833333332,0.06813333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1207 kgCO2, candidates=4321)",short
+607,78848,78848,78848,79906,1058,1,0.25368036111111103,0.14106666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2537 kgCO2, candidates=4321)",short
+609,79046,79046,79046,79129,83,1,0.01946349999999999,0.011066666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0195 kgCO2, candidates=4321)",short
+540,69143,79920,79920,92773,12853,1,2.547339347222222,1.7137333333333333,10777,lowest,deferred 10777 ticks: chosen carbon=2.5473 kgCO2 vs immediate=2.7313 kgCO2 (candidates=17281),long
+613,79134,79920,79920,80329,409,1,0.09771691666666671,0.05453333333333333,786,lowest,deferred 786 ticks: chosen carbon=0.0977 kgCO2 vs immediate=0.0986 kgCO2 (candidates=4321),short
+614,79134,79920,79920,80240,320,1,0.07645333333333336,0.042666666666666665,786,lowest,deferred 786 ticks: chosen carbon=0.0765 kgCO2 vs immediate=0.0770 kgCO2 (candidates=4321),short
+634,82122,82122,82122,93047,10925,1,2.079173625,1.4566666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=2.0792 kgCO2, candidates=17281)",long
+608,79013,83333,83333,84452,1119,1,0.26421725,0.1492,4320,lowest,deferred 4320 ticks: chosen carbon=0.2642 kgCO2 vs immediate=0.2690 kgCO2 (candidates=4321),short
+610,79049,83369,83369,84711,1342,1,0.3127979305555556,0.17893333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.3128 kgCO2 vs immediate=0.3225 kgCO2 (candidates=4321),short
+611,79067,83387,83387,84491,1104,1,0.25964004166666665,0.14720000000000003,4320,lowest,deferred 4320 ticks: chosen carbon=0.2596 kgCO2 vs immediate=0.2657 kgCO2 (candidates=4321),short
+612,79103,83423,83423,84792,1369,1,0.3175278055555556,0.18253333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.3175 kgCO2 vs immediate=0.3292 kgCO2 (candidates=4321),short
+615,79145,83465,83465,84656,1191,1,0.27710875,0.1588,4320,lowest,deferred 4320 ticks: chosen carbon=0.2771 kgCO2 vs immediate=0.2868 kgCO2 (candidates=4321),short
+616,79182,83502,83502,84564,1062,1,0.24766400000000002,0.1416,4320,lowest,deferred 4320 ticks: chosen carbon=0.2477 kgCO2 vs immediate=0.2562 kgCO2 (candidates=4321),short
+618,79555,83875,83875,84728,853,1,0.19506013888888896,0.11373333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1951 kgCO2 vs immediate=0.2051 kgCO2 (candidates=4321),short
+619,80266,84240,84240,84359,119,1,0.026370069444444463,0.015866666666666668,3974,lowest,deferred 3974 ticks: chosen carbon=0.0264 kgCO2 vs immediate=0.0284 kgCO2 (candidates=4321),short
+620,80684,84960,84960,85527,567,1,0.11847149999999997,0.0756,4276,lowest,deferred 4276 ticks: chosen carbon=0.1185 kgCO2 vs immediate=0.1380 kgCO2 (candidates=4321),short
+621,80690,85010,85010,85902,892,1,0.17964752777777773,0.11893333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1796 kgCO2 vs immediate=0.2183 kgCO2 (candidates=4321),short
+622,81007,85327,85327,85810,483,1,0.09697863888888886,0.0644,4320,lowest,deferred 4320 ticks: chosen carbon=0.0970 kgCO2 vs immediate=0.1183 kgCO2 (candidates=4321),short
+624,81107,85427,85427,85797,370,1,0.07376206944444443,0.049333333333333326,4320,lowest,deferred 4320 ticks: chosen carbon=0.0738 kgCO2 vs immediate=0.0907 kgCO2 (candidates=4321),short
+657,85563,85563,85563,95415,9852,1,1.8807244166666668,1.3136,0,lowest,"immediate execution cheapest within waiting window (carbon=1.8807 kgCO2, candidates=17281)",long
+535,68351,85631,85631,88978,3347,3,1.532373666666667,1.3388,17280,lowest,deferred 17280 ticks: chosen carbon=1.5324 kgCO2 vs immediate=1.7933 kgCO2 (candidates=17281),long
+626,81326,85646,85646,85997,351,1,0.06372823611111111,0.0468,4320,lowest,deferred 4320 ticks: chosen carbon=0.0637 kgCO2 vs immediate=0.0871 kgCO2 (candidates=4321),short
+593,76767,85680,85680,91758,6078,1,0.9572165000000001,0.8104,8913,lowest,deferred 8913 ticks: chosen carbon=0.9572 kgCO2 vs immediate=1.4607 kgCO2 (candidates=17281),long
+627,81444,85680,85680,85751,71,3,0.038047125,0.0284,4236,lowest,deferred 4236 ticks: chosen carbon=0.0380 kgCO2 vs immediate=0.0530 kgCO2 (candidates=4321),short
+628,81518,85680,85680,86087,407,1,0.07270037500000001,0.054266666666666664,4162,lowest,deferred 4162 ticks: chosen carbon=0.0727 kgCO2 vs immediate=0.1012 kgCO2 (candidates=4321),short
+630,81838,85680,85680,85863,183,1,0.03268837500000001,0.024399999999999998,3842,lowest,deferred 3842 ticks: chosen carbon=0.0327 kgCO2 vs immediate=0.0455 kgCO2 (candidates=4321),short
+629,81691,86131,86131,91440,5309,1,0.8114401250000002,0.7078666666666666,4440,lowest,deferred 4440 ticks: chosen carbon=0.8114 kgCO2 vs immediate=1.1497 kgCO2 (candidates=17281),long
+631,81861,86181,86181,86659,478,1,0.0782566527777778,0.06373333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.0783 kgCO2 vs immediate=0.1178 kgCO2 (candidates=4321),short
+632,81988,86308,86308,86537,229,1,0.03713572222222223,0.030533333333333332,4320,lowest,deferred 4320 ticks: chosen carbon=0.0371 kgCO2 vs immediate=0.0564 kgCO2 (candidates=4321),short
+633,82056,86376,86376,86474,98,1,0.015469222222222224,0.013066666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.0155 kgCO2 vs immediate=0.0240 kgCO2 (candidates=4321),short
+592,76756,86400,86400,90051,3651,1,0.530068,0.48680000000000007,9644,lowest,deferred 9644 ticks: chosen carbon=0.5301 kgCO2 vs immediate=0.8664 kgCO2 (candidates=17281),long
+602,78351,86400,86400,91330,4930,1,0.7442331944444446,0.6573333333333333,8049,lowest,deferred 8049 ticks: chosen carbon=0.7442 kgCO2 vs immediate=1.1933 kgCO2 (candidates=17281),long
+625,81161,86400,86400,91049,4649,1,0.695296263888889,0.6198666666666667,5239,lowest,deferred 5239 ticks: chosen carbon=0.6953 kgCO2 vs immediate=1.0844 kgCO2 (candidates=17281),long
+635,82448,86400,86400,86533,133,1,0.020097777777777777,0.017733333333333334,3952,lowest,deferred 3952 ticks: chosen carbon=0.0201 kgCO2 vs immediate=0.0325 kgCO2 (candidates=4321),short
+636,82581,86400,86400,90659,4259,1,0.6281586666666668,0.5678666666666666,3819,lowest,deferred 3819 ticks: chosen carbon=0.6282 kgCO2 vs immediate=0.9063 kgCO2 (candidates=17281),long
+541,69150,86430,86430,87951,1521,1,0.22472558333333337,0.20279999999999998,17280,lowest,deferred 17280 ticks: chosen carbon=0.2247 kgCO2 vs immediate=0.2654 kgCO2 (candidates=17281),long
+544,69150,86430,86430,87949,1519,1,0.2244483055555556,0.20253333333333332,17280,lowest,deferred 17280 ticks: chosen carbon=0.2244 kgCO2 vs immediate=0.2650 kgCO2 (candidates=17281),long
+546,69150,86430,86430,87939,1509,1,0.2230619166666667,0.2012,17280,lowest,deferred 17280 ticks: chosen carbon=0.2231 kgCO2 vs immediate=0.2632 kgCO2 (candidates=17281),long
+547,69152,86432,86432,88205,1773,1,0.2596376388888889,0.2364,17280,lowest,deferred 17280 ticks: chosen carbon=0.2596 kgCO2 vs immediate=0.3100 kgCO2 (candidates=17281),long
+601,78351,86465,86465,90000,3535,1,0.5120177777777779,0.4713333333333333,8114,lowest,deferred 8114 ticks: chosen carbon=0.5120 kgCO2 vs immediate=0.8513 kgCO2 (candidates=17281),long
+595,77026,86567,86567,90000,3433,1,0.4966044444444445,0.4577333333333334,9541,lowest,deferred 9541 ticks: chosen carbon=0.4966 kgCO2 vs immediate=0.8117 kgCO2 (candidates=17281),long
+590,76739,86588,86588,90000,3412,1,0.49343111111111115,0.45493333333333336,9849,lowest,deferred 9849 ticks: chosen carbon=0.4934 kgCO2 vs immediate=0.8095 kgCO2 (candidates=17281),long
+637,82658,86978,86978,88307,1329,4,0.7650885555555558,0.7088000000000001,4320,lowest,deferred 4320 ticks: chosen carbon=0.7651 kgCO2 vs immediate=1.2887 kgCO2 (candidates=4321),short
+551,70034,87120,87120,89766,2646,1,0.37800175,0.3528,17086,lowest,deferred 17086 ticks: chosen carbon=0.3780 kgCO2 vs immediate=0.4436 kgCO2 (candidates=17281),long
+552,70055,87120,87120,89717,2597,1,0.3706646805555556,0.34626666666666667,17065,lowest,deferred 17065 ticks: chosen carbon=0.3707 kgCO2 vs immediate=0.4356 kgCO2 (candidates=17281),long
+553,70088,87120,87120,89658,2538,1,0.36183025,0.3384,17032,lowest,deferred 17032 ticks: chosen carbon=0.3618 kgCO2 vs immediate=0.4257 kgCO2 (candidates=17281),long
+580,73972,87120,87120,89968,2848,1,0.40824844444444447,0.37973333333333337,13148,lowest,deferred 13148 ticks: chosen carbon=0.4082 kgCO2 vs immediate=0.6850 kgCO2 (candidates=17281),long
+581,73974,87120,87120,89582,2462,1,0.35045030555555556,0.32826666666666665,13146,lowest,deferred 13146 ticks: chosen carbon=0.3505 kgCO2 vs immediate=0.5891 kgCO2 (candidates=17281),long
+623,81056,87120,87120,89763,2643,4,1.510210166666667,1.4096,6064,lowest,deferred 6064 ticks: chosen carbon=1.5102 kgCO2 vs immediate=2.5916 kgCO2 (candidates=17281),long
+638,82710,87120,87120,89710,2590,3,1.1088495833333334,1.036,4410,lowest,deferred 4410 ticks: chosen carbon=1.1088 kgCO2 vs immediate=1.8009 kgCO2 (candidates=17281),long
+639,82755,87120,87120,89280,2160,3,0.9156900000000001,0.864,4365,lowest,deferred 4365 ticks: chosen carbon=0.9157 kgCO2 vs immediate=1.5249 kgCO2 (candidates=17281),long
+640,82817,87120,87120,87317,197,2,0.0574966388888889,0.05253333333333334,4303,lowest,deferred 4303 ticks: chosen carbon=0.0575 kgCO2 vs immediate=0.0965 kgCO2 (candidates=4321),short
+661,86070,87120,87120,89769,2649,1,0.37845095833333336,0.3532,1050,lowest,deferred 1050 ticks: chosen carbon=0.3785 kgCO2 vs immediate=0.3948 kgCO2 (candidates=17281),long
+670,87136,87136,87136,89893,2757,1,0.3946833472222223,0.3676,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3947 kgCO2, candidates=17281)",long
+671,87193,87193,87193,104709,17516,1,4.062595444444446,2.335466666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=4.0626 kgCO2, candidates=17281)",long
+575,73838,87256,87256,89280,2024,1,0.28538344444444447,0.26986666666666664,13418,lowest,deferred 13418 ticks: chosen carbon=0.2854 kgCO2 vs immediate=0.4723 kgCO2 (candidates=17281),long
+673,87262,87262,87262,99364,12102,1,2.688251027777778,1.6136000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=2.6883 kgCO2, candidates=17281)",long
+579,73971,87304,87304,89280,1976,1,0.27837877777777775,0.2634666666666667,13333,lowest,deferred 13333 ticks: chosen carbon=0.2784 kgCO2 vs immediate=0.4691 kgCO2 (candidates=17281),long
+558,72030,87314,87314,89280,1966,1,0.27691947222222224,0.26213333333333333,15284,lowest,deferred 15284 ticks: chosen carbon=0.2769 kgCO2 vs immediate=0.3142 kgCO2 (candidates=17281),long
+578,73925,87340,87340,89280,1940,1,0.27312527777777784,0.2586666666666667,13415,lowest,deferred 13415 ticks: chosen carbon=0.2731 kgCO2 vs immediate=0.4573 kgCO2 (candidates=17281),long
+568,73653,87433,87433,89280,1847,1,0.2595537361111111,0.24626666666666666,13780,lowest,deferred 13780 ticks: chosen carbon=0.2596 kgCO2 vs immediate=0.4166 kgCO2 (candidates=17281),long
+591,76755,87467,87467,89280,1813,1,0.25459209722222226,0.24173333333333336,10712,lowest,deferred 10712 ticks: chosen carbon=0.2546 kgCO2 vs immediate=0.4276 kgCO2 (candidates=17281),long
+676,87483,87483,87483,89643,2160,1,0.3066114166666667,0.28800000000000003,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3066 kgCO2, candidates=17281)",long
+677,87484,87484,87484,89511,2027,1,0.2867003194444444,0.27026666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2867 kgCO2, candidates=17281)",long
+617,79247,87757,87757,89280,1523,1,0.21227223611111112,0.20306666666666665,8510,lowest,deferred 8510 ticks: chosen carbon=0.2123 kgCO2 vs immediate=0.3668 kgCO2 (candidates=17281),long
+659,85675,87764,87764,89280,1516,1,0.21125072222222224,0.20213333333333333,2089,lowest,deferred 2089 ticks: chosen carbon=0.2113 kgCO2 vs immediate=0.2488 kgCO2 (candidates=17281),long
+641,83717,87840,87840,87900,60,1,0.008318333333333336,0.008,4123,lowest,deferred 4123 ticks: chosen carbon=0.0083 kgCO2 vs immediate=0.0143 kgCO2 (candidates=4321),short
+642,83979,87840,87840,88039,199,1,0.027589138888888892,0.026533333333333336,3861,lowest,deferred 3861 ticks: chosen carbon=0.0276 kgCO2 vs immediate=0.0474 kgCO2 (candidates=4321),short
+643,83998,87840,87840,87920,80,2,0.02218222222222222,0.021333333333333333,3842,lowest,deferred 3842 ticks: chosen carbon=0.0222 kgCO2 vs immediate=0.0381 kgCO2 (candidates=4321),short
+644,84474,87840,87840,88301,461,3,0.19173758333333335,0.1844,3366,lowest,deferred 3366 ticks: chosen carbon=0.1917 kgCO2 vs immediate=0.3065 kgCO2 (candidates=4321),short
+645,84511,87840,87840,88357,517,3,0.21502891666666668,0.2068,3329,lowest,deferred 3329 ticks: chosen carbon=0.2150 kgCO2 vs immediate=0.3411 kgCO2 (candidates=4321),short
+646,84699,87840,87840,88344,504,1,0.06987399999999999,0.0672,3141,lowest,deferred 3141 ticks: chosen carbon=0.0699 kgCO2 vs immediate=0.1086 kgCO2 (candidates=4321),short
+647,84705,87840,87840,88068,228,2,0.06321933333333334,0.0608,3135,lowest,deferred 3135 ticks: chosen carbon=0.0632 kgCO2 vs immediate=0.1010 kgCO2 (candidates=4321),short
+648,84709,87840,87840,88101,261,1,0.03618475,0.0348,3131,lowest,deferred 3131 ticks: chosen carbon=0.0362 kgCO2 vs immediate=0.0577 kgCO2 (candidates=4321),short
+649,84751,87840,87840,87945,105,2,0.029114166666666667,0.028000000000000004,3089,lowest,deferred 3089 ticks: chosen carbon=0.0291 kgCO2 vs immediate=0.0465 kgCO2 (candidates=4321),short
+650,84908,87840,87840,87916,76,2,0.021073111111111115,0.020266666666666665,2932,lowest,deferred 2932 ticks: chosen carbon=0.0211 kgCO2 vs immediate=0.0331 kgCO2 (candidates=4321),short
+651,85178,87840,87840,88817,977,4,0.5425432222222223,0.5210666666666667,2662,lowest,deferred 2662 ticks: chosen carbon=0.5425 kgCO2 vs immediate=0.7589 kgCO2 (candidates=4321),short
+652,85293,87840,87840,88110,270,1,0.0374325,0.036000000000000004,2547,lowest,deferred 2547 ticks: chosen carbon=0.0374 kgCO2 vs immediate=0.0564 kgCO2 (candidates=4321),short
+653,85354,87840,87840,88506,666,4,0.36933399999999994,0.3552,2486,lowest,deferred 2486 ticks: chosen carbon=0.3693 kgCO2 vs immediate=0.5154 kgCO2 (candidates=4321),short
+654,85396,87840,87840,87901,61,1,0.008456972222222225,0.008133333333333334,2444,lowest,deferred 2444 ticks: chosen carbon=0.0085 kgCO2 vs immediate=0.0127 kgCO2 (candidates=4321),short
+655,85418,87840,87840,87903,63,1,0.008734250000000004,0.0084,2422,lowest,deferred 2422 ticks: chosen carbon=0.0087 kgCO2 vs immediate=0.0132 kgCO2 (candidates=4321),short
+656,85495,87840,87840,88333,493,1,0.06834897222222222,0.06573333333333334,2345,lowest,deferred 2345 ticks: chosen carbon=0.0683 kgCO2 vs immediate=0.0937 kgCO2 (candidates=4321),short
+658,85564,87840,87840,88483,643,1,0.08914480555555555,0.08573333333333334,2276,lowest,deferred 2276 ticks: chosen carbon=0.0891 kgCO2 vs immediate=0.1184 kgCO2 (candidates=4321),short
+660,86045,87840,87840,88744,904,1,0.12546244444444443,0.12053333333333334,1795,lowest,deferred 1795 ticks: chosen carbon=0.1255 kgCO2 vs immediate=0.1464 kgCO2 (candidates=4321),short
+662,86074,87840,87840,87978,138,1,0.019132166666666665,0.018400000000000003,1766,lowest,deferred 1766 ticks: chosen carbon=0.0191 kgCO2 vs immediate=0.0247 kgCO2 (candidates=4321),short
+663,86296,87840,87840,87965,125,1,0.017329861111111115,0.016666666666666666,1544,lowest,deferred 1544 ticks: chosen carbon=0.0173 kgCO2 vs immediate=0.0218 kgCO2 (candidates=4321),short
+664,86522,87840,87840,88225,385,1,0.05337597222222222,0.051333333333333335,1318,lowest,deferred 1318 ticks: chosen carbon=0.0534 kgCO2 vs immediate=0.0582 kgCO2 (candidates=4321),short
+665,86604,87840,87840,88012,172,1,0.02384588888888889,0.022933333333333333,1236,lowest,deferred 1236 ticks: chosen carbon=0.0238 kgCO2 vs immediate=0.0260 kgCO2 (candidates=4321),short
+666,86701,87840,87840,87933,93,1,0.01289341666666667,0.012400000000000001,1139,lowest,deferred 1139 ticks: chosen carbon=0.0129 kgCO2 vs immediate=0.0141 kgCO2 (candidates=4321),short
+667,86819,87840,87840,88165,325,2,0.09011527777777778,0.08666666666666667,1021,lowest,deferred 1021 ticks: chosen carbon=0.0901 kgCO2 vs immediate=0.0980 kgCO2 (candidates=4321),short
+668,86844,87840,87840,88071,231,1,0.032025583333333336,0.030800000000000004,996,lowest,deferred 996 ticks: chosen carbon=0.0320 kgCO2 vs immediate=0.0349 kgCO2 (candidates=4321),short
+669,87124,87840,87840,88290,450,1,0.0623875,0.06,716,lowest,deferred 716 ticks: chosen carbon=0.0624 kgCO2 vs immediate=0.0657 kgCO2 (candidates=4321),short
+672,87228,87840,87840,88243,403,1,0.05587147222222222,0.053733333333333334,612,lowest,deferred 612 ticks: chosen carbon=0.0559 kgCO2 vs immediate=0.0588 kgCO2 (candidates=4321),short
+674,87361,87840,87840,88540,700,2,0.19409444444444446,0.18666666666666668,479,lowest,deferred 479 ticks: chosen carbon=0.1941 kgCO2 vs immediate=0.2011 kgCO2 (candidates=4321),short
+675,87453,87840,87840,88054,214,1,0.029668722222222225,0.028533333333333334,387,lowest,deferred 387 ticks: chosen carbon=0.0297 kgCO2 vs immediate=0.0312 kgCO2 (candidates=4321),short
+678,87484,87840,87840,88982,1142,1,0.1586303888888889,0.15226666666666666,356,lowest,deferred 356 ticks: chosen carbon=0.1586 kgCO2 vs immediate=0.1610 kgCO2 (candidates=4321),short
+679,87592,87840,87840,88225,385,1,0.05337597222222222,0.051333333333333335,248,lowest,deferred 248 ticks: chosen carbon=0.0534 kgCO2 vs immediate=0.0552 kgCO2 (candidates=4321),short
+680,87691,87840,87840,87986,146,1,0.020241277777777778,0.019466666666666667,149,lowest,deferred 149 ticks: chosen carbon=0.0202 kgCO2 vs immediate=0.0213 kgCO2 (candidates=4321),short
+681,88122,88122,88122,88481,359,1,0.04977136111111111,0.04786666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0498 kgCO2, candidates=4321)",short
+682,88187,88187,88187,88269,82,1,0.01136838888888889,0.010933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0114 kgCO2, candidates=4321)",short
+683,88513,88513,88513,88594,81,1,0.011254305555555556,0.0108,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0113 kgCO2, candidates=4321)",short
+684,88524,88524,88524,89145,621,1,0.08651725,0.08280000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0865 kgCO2, candidates=4321)",short
+685,88528,88528,88528,88635,107,1,0.01488852777777778,0.014266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0149 kgCO2, candidates=4321)",short
+686,88622,88622,88622,88742,120,1,0.016723333333333337,0.016,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0167 kgCO2, candidates=4321)",short
+687,88704,88704,88704,89047,343,1,0.04780086111111112,0.045733333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0478 kgCO2, candidates=4321)",short
+688,88704,88704,88704,89049,345,1,0.04807958333333334,0.046000000000000006,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0481 kgCO2, candidates=4321)",short
+689,88794,88794,88794,89039,245,1,0.03414347222222223,0.03266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0341 kgCO2, candidates=4321)",short
+690,88984,88984,88984,106220,17236,1,4.107573666666667,2.2981333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=4.1076 kgCO2, candidates=17281)",long
+691,89062,89062,89062,89435,373,1,0.05358981944444445,0.04973333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0536 kgCO2, candidates=4321)",short
+692,89169,89169,89169,89336,167,3,0.07156291666666667,0.0668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0716 kgCO2, candidates=4321)",short
+693,89170,89170,89170,89339,169,3,0.07249245833333334,0.06760000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0725 kgCO2, candidates=4321)",short
+694,89211,89211,89211,90170,959,1,0.14485258333333334,0.12786666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1449 kgCO2, candidates=4321)",short
+695,89564,89564,89564,89804,240,2,0.07187333333333334,0.064,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0719 kgCO2, candidates=4321)",short
+696,89577,89577,89577,89645,68,1,0.010182055555555555,0.009066666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0102 kgCO2, candidates=4321)",short
+697,89631,89631,89631,90353,722,1,0.11220329166666669,0.09626666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1122 kgCO2, candidates=4321)",short
+698,89770,89770,89770,91425,1655,1,0.2733770138888889,0.22066666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2734 kgCO2, candidates=17281)",long
+699,90614,90614,90614,91056,442,1,0.07561666666666668,0.05893333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0756 kgCO2, candidates=4321)",short
+700,90619,90619,90619,91079,460,1,0.0788155138888889,0.06133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0788 kgCO2, candidates=4321)",short
+701,90662,90662,90662,90729,67,1,0.010924708333333335,0.008933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0109 kgCO2, candidates=4321)",short
+703,90856,90856,90856,91446,590,1,0.10293572222222225,0.07866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1029 kgCO2, candidates=4321)",short
+704,90966,90966,90966,91508,542,1,0.09649408333333334,0.07226666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0965 kgCO2, candidates=4321)",short
+705,91015,91015,91015,91490,475,1,0.08426909722222223,0.06333333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0843 kgCO2, candidates=4321)",short
+706,91063,91063,91063,92333,1270,1,0.2549821666666667,0.16933333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2550 kgCO2, candidates=4321)",short
+707,91145,91145,91145,91978,833,1,0.16170990277777775,0.11106666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1617 kgCO2, candidates=4321)",short
+708,91221,91221,91221,91932,711,1,0.13904045833333334,0.09480000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1390 kgCO2, candidates=4321)",short
+709,91223,91223,91223,91891,668,1,0.13028373611111113,0.08906666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1303 kgCO2, candidates=4321)",short
+710,91877,91877,91877,91947,70,1,0.014355833333333333,0.009333333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0144 kgCO2, candidates=4321)",short
+711,91995,91995,91995,92082,87,1,0.01784225000000001,0.011600000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0178 kgCO2, candidates=4321)",short
+712,92117,92117,92117,93375,1258,1,0.3089279583333333,0.16773333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3089 kgCO2, candidates=4321)",short
+713,92120,92120,92120,92747,627,1,0.14958065277777777,0.08360000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1496 kgCO2, candidates=4321)",short
+714,92125,92125,92125,93321,1196,1,0.29346554166666666,0.15946666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2935 kgCO2, candidates=4321)",short
+715,92125,92125,92125,93009,884,1,0.21360654166666665,0.11786666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2136 kgCO2, candidates=4321)",short
+716,92137,92137,92137,93469,1332,1,0.32888637499999995,0.1776,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3289 kgCO2, candidates=4321)",short
+717,92143,92143,92143,92593,450,1,0.10777326388888889,0.06,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1078 kgCO2, candidates=4321)",short
+718,92355,92355,92355,92814,459,1,0.11054887499999999,0.0612,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1105 kgCO2, candidates=4321)",short
+719,92426,92426,92426,92489,63,1,0.015173375,0.0084,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0152 kgCO2, candidates=4321)",short
+720,92515,92515,92515,93947,1432,1,0.3598119166666666,0.19093333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3598 kgCO2, candidates=4321)",short
+734,93825,93825,93825,95194,1369,1,0.34571056944444456,0.18253333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3457 kgCO2, candidates=4321)",short
+728,93210,94053,94053,95040,987,1,0.24884379166666676,0.1316,843,lowest,deferred 843 ticks: chosen carbon=0.2488 kgCO2 vs immediate=0.2506 kgCO2 (candidates=4321),short
+732,93778,94161,94161,95040,879,1,0.22157529166666676,0.11720000000000001,383,lowest,deferred 383 ticks: chosen carbon=0.2216 kgCO2 vs immediate=0.2218 kgCO2 (candidates=4321),short
+723,92867,94320,94320,94508,188,1,0.04737338888888891,0.025066666666666668,1453,lowest,deferred 1453 ticks: chosen carbon=0.0474 kgCO2 vs immediate=0.0479 kgCO2 (candidates=4321),short
+724,92881,94320,94320,94801,481,1,0.1212053194444445,0.06413333333333333,1439,lowest,deferred 1439 ticks: chosen carbon=0.1212 kgCO2 vs immediate=0.1231 kgCO2 (candidates=4321),short
+727,93062,94320,94320,94439,119,1,0.029986347222222244,0.015866666666666668,1258,lowest,deferred 1258 ticks: chosen carbon=0.0300 kgCO2 vs immediate=0.0305 kgCO2 (candidates=4321),short
+730,93606,94320,94320,94399,79,1,0.019906902777777794,0.010533333333333334,714,lowest,deferred 714 ticks: chosen carbon=0.0199 kgCO2 vs immediate=0.0199 kgCO2 (candidates=4321),short
+736,94023,94320,94320,94408,88,1,0.022174777777777786,0.011733333333333333,297,lowest,deferred 297 ticks: chosen carbon=0.0222 kgCO2 vs immediate=0.0222 kgCO2 (candidates=4321),short
+737,94276,94320,94320,94946,626,1,0.1577433055555556,0.08346666666666668,44,lowest,deferred 44 ticks: chosen carbon=0.1577 kgCO2 vs immediate=0.1578 kgCO2 (candidates=4321),short
+738,94296,94320,94320,94413,93,1,0.02343470833333335,0.012400000000000001,24,lowest,deferred 24 ticks: chosen carbon=0.0234 kgCO2 vs immediate=0.0234 kgCO2 (candidates=4321),short
+742,94690,94690,94690,96012,1322,1,0.33628263888888893,0.17626666666666665,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3363 kgCO2, candidates=4321)",short
+743,94742,94742,94742,94809,67,1,0.016883069444444454,0.008933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0169 kgCO2, candidates=4321)",short
+747,94835,94835,94835,95961,1126,1,0.2867219444444445,0.15013333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2867 kgCO2, candidates=4321)",short
+748,94838,94838,94838,96013,1175,1,0.29924404166666674,0.15666666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2992 kgCO2, candidates=4321)",short
+749,94871,94871,94871,95389,518,1,0.13164851388888893,0.06906666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1316 kgCO2, candidates=4321)",short
+751,95429,95429,95429,95652,223,1,0.05690836111111112,0.029733333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0569 kgCO2, candidates=4321)",short
+752,95476,95476,95476,95949,473,1,0.12073584722222225,0.06306666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1207 kgCO2, candidates=4321)",short
+753,95513,95513,95513,96449,936,3,0.7169017916666668,0.3744,0,lowest,"immediate execution cheapest within waiting window (carbon=0.7169 kgCO2, candidates=4321)",short
+755,95692,95692,95692,96225,533,1,0.13608968055555554,0.07106666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1361 kgCO2, candidates=4321)",short
+756,95736,95736,95736,95978,242,1,0.06179036111111112,0.03226666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0618 kgCO2, candidates=4321)",short
+757,95816,95816,95816,95997,181,1,0.046217847222222226,0.024133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0462 kgCO2, candidates=4321)",short
+758,96075,96075,96075,96683,608,1,0.1591842361111111,0.08106666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1592 kgCO2, candidates=4321)",short
+759,96145,96145,96145,96263,118,1,0.03013097222222223,0.015733333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0301 kgCO2, candidates=4321)",short
+760,96189,96189,96189,96253,64,1,0.01634222222222222,0.008533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0163 kgCO2, candidates=4321)",short
+761,96223,96223,96223,96768,545,1,0.1447442361111111,0.07266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1447 kgCO2, candidates=4321)",short
+763,96346,96346,96346,96419,73,1,0.01864034722222222,0.009733333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0186 kgCO2, candidates=4321)",short
+764,96546,96546,96546,96610,64,1,0.01758222222222222,0.008533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0176 kgCO2, candidates=4321)",short
+769,96649,96649,96649,97092,443,1,0.12170194444444443,0.05906666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1217 kgCO2, candidates=4321)",short
+770,96649,96649,96649,97085,436,1,0.11977888888888888,0.05813333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1198 kgCO2, candidates=4321)",short
+771,96779,96779,96779,96876,97,1,0.026648055555555553,0.012933333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0266 kgCO2, candidates=4321)",short
+772,96901,96901,96901,97065,164,1,0.04505444444444444,0.021866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0451 kgCO2, candidates=4321)",short
+765,96596,100916,100916,102146,1230,1,0.3365483611111111,0.164,4320,lowest,deferred 4320 ticks: chosen carbon=0.3365 kgCO2 vs immediate=0.3466 kgCO2 (candidates=4321),short
+766,96612,100932,100932,102055,1123,1,0.3076180416666667,0.14973333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.3076 kgCO2 vs immediate=0.3160 kgCO2 (candidates=4321),short
+767,96624,100944,100944,101640,696,1,0.192659,0.09280000000000001,4320,lowest,deferred 4320 ticks: chosen carbon=0.1927 kgCO2 vs immediate=0.1929 kgCO2 (candidates=4321),short
+768,96632,100952,100952,102236,1284,1,0.35073061111111115,0.17120000000000002,4320,lowest,deferred 4320 ticks: chosen carbon=0.3507 kgCO2 vs immediate=0.3627 kgCO2 (candidates=4321),short
+805,99879,101051,101051,113040,11989,1,2.6970304444444446,1.5985333333333334,1172,lowest,deferred 1172 ticks: chosen carbon=2.6970 kgCO2 vs immediate=2.7223 kgCO2 (candidates=17281),long
+774,97046,101366,101366,102418,1052,1,0.28217508333333335,0.14026666666666665,4320,lowest,deferred 4320 ticks: chosen carbon=0.2822 kgCO2 vs immediate=0.3003 kgCO2 (candidates=4321),short
+775,97271,101520,101520,101833,313,2,0.16836791666666667,0.08346666666666668,4249,lowest,deferred 4249 ticks: chosen carbon=0.1684 kgCO2 vs immediate=0.1807 kgCO2 (candidates=4321),short
+778,97345,101520,101520,102019,499,1,0.13421020833333333,0.06653333333333333,4175,lowest,deferred 4175 ticks: chosen carbon=0.1342 kgCO2 vs immediate=0.1441 kgCO2 (candidates=4321),short
+782,97443,101520,101520,101996,476,1,0.12802416666666666,0.06346666666666667,4077,lowest,deferred 4077 ticks: chosen carbon=0.1280 kgCO2 vs immediate=0.1374 kgCO2 (candidates=4321),short
+785,97627,101520,101520,101794,274,1,0.07369458333333334,0.036533333333333334,3893,lowest,deferred 3893 ticks: chosen carbon=0.0737 kgCO2 vs immediate=0.0791 kgCO2 (candidates=4321),short
+776,97317,101637,101637,102669,1032,1,0.27219058333333335,0.1376,4320,lowest,deferred 4320 ticks: chosen carbon=0.2722 kgCO2 vs immediate=0.2948 kgCO2 (candidates=4321),short
+777,97345,101665,101665,102602,937,1,0.24747890277777781,0.12493333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.2475 kgCO2 vs immediate=0.2679 kgCO2 (candidates=4321),short
+779,97345,101665,101665,102405,740,1,0.19696208333333332,0.09866666666666665,4320,lowest,deferred 4320 ticks: chosen carbon=0.1970 kgCO2 vs immediate=0.2124 kgCO2 (candidates=4321),short
+780,97369,101689,101689,102675,986,1,0.2597433333333333,0.13146666666666668,4320,lowest,deferred 4320 ticks: chosen carbon=0.2597 kgCO2 vs immediate=0.2815 kgCO2 (candidates=4321),short
+781,97407,101727,101727,102690,963,1,0.253369375,0.1284,4320,lowest,deferred 4320 ticks: chosen carbon=0.2534 kgCO2 vs immediate=0.2748 kgCO2 (candidates=4321),short
+783,97512,101832,101832,102580,748,1,0.19692138888888888,0.09973333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1969 kgCO2 vs immediate=0.2135 kgCO2 (candidates=4321),short
+784,97626,101946,101946,102390,444,1,0.11753833333333333,0.0592,4320,lowest,deferred 4320 ticks: chosen carbon=0.1175 kgCO2 vs immediate=0.1271 kgCO2 (candidates=4321),short
+786,97812,102132,102132,102949,817,1,0.21085676388888894,0.10893333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.2109 kgCO2 vs immediate=0.2308 kgCO2 (candidates=4321),short
+729,93257,102240,102240,111955,9715,1,2.0882797916666664,1.2953333333333334,8983,lowest,deferred 8983 ticks: chosen carbon=2.0883 kgCO2 vs immediate=2.6291 kgCO2 (candidates=17281),long
+787,97992,102312,102312,103047,735,1,0.18609483333333335,0.09799999999999999,4320,lowest,deferred 4320 ticks: chosen carbon=0.1861 kgCO2 vs immediate=0.2076 kgCO2 (candidates=4321),short
+788,98475,102795,102795,103099,304,1,0.07414976388888889,0.04053333333333333,4320,lowest,deferred 4320 ticks: chosen carbon=0.0741 kgCO2 vs immediate=0.0867 kgCO2 (candidates=4321),short
+789,98476,102796,102796,103061,265,1,0.06518922222222223,0.035333333333333335,4320,lowest,deferred 4320 ticks: chosen carbon=0.0652 kgCO2 vs immediate=0.0754 kgCO2 (candidates=4321),short
+790,98581,102901,102901,103015,114,1,0.027727458333333337,0.0152,4320,lowest,deferred 4320 ticks: chosen carbon=0.0277 kgCO2 vs immediate=0.0326 kgCO2 (candidates=4321),short
+827,102904,102904,102904,112538,9634,1,2.0695668055555556,1.2845333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=2.0696 kgCO2, candidates=17281)",long
+791,98597,102917,102917,103223,306,1,0.07126812499999999,0.0408,4320,lowest,deferred 4320 ticks: chosen carbon=0.0713 kgCO2 vs immediate=0.0883 kgCO2 (candidates=4321),short
+773,96962,102960,102960,110744,7784,1,1.5965231111111111,1.0378666666666667,5998,lowest,deferred 5998 ticks: chosen carbon=1.5965 kgCO2 vs immediate=2.0576 kgCO2 (candidates=17281),long
+793,98763,102960,102960,103033,73,1,0.01672105555555555,0.009733333333333333,4197,lowest,deferred 4197 ticks: chosen carbon=0.0167 kgCO2 vs immediate=0.0212 kgCO2 (candidates=4321),short
+794,99005,102960,102960,103024,64,1,0.014659555555555552,0.008533333333333334,3955,lowest,deferred 3955 ticks: chosen carbon=0.0147 kgCO2 vs immediate=0.0186 kgCO2 (candidates=4321),short
+795,99024,102960,102960,103225,265,1,0.06069972222222222,0.035333333333333335,3936,lowest,deferred 3936 ticks: chosen carbon=0.0607 kgCO2 vs immediate=0.0768 kgCO2 (candidates=4321),short
+796,99205,102960,102960,103065,105,1,0.024050833333333334,0.014000000000000002,3755,lowest,deferred 3755 ticks: chosen carbon=0.0241 kgCO2 vs immediate=0.0304 kgCO2 (candidates=4321),short
+797,99205,102960,102960,103034,74,1,0.016950111111111107,0.009866666666666666,3755,lowest,deferred 3755 ticks: chosen carbon=0.0170 kgCO2 vs immediate=0.0215 kgCO2 (candidates=4321),short
+822,102513,102960,102960,110538,7578,2,3.090813,2.0208,447,lowest,deferred 447 ticks: chosen carbon=3.0908 kgCO2 vs immediate=3.1013 kgCO2 (candidates=17281),long
+792,98762,103082,103082,104260,1178,1,0.2555046666666666,0.15706666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.2555 kgCO2 vs immediate=0.3406 kgCO2 (candidates=4321),short
+798,99269,103589,103589,103732,143,1,0.03147083333333332,0.019066666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.0315 kgCO2 vs immediate=0.0414 kgCO2 (candidates=4321),short
+799,99269,103589,103589,103963,374,1,0.07867824999999999,0.04986666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.0787 kgCO2 vs immediate=0.1080 kgCO2 (candidates=4321),short
+721,92665,103680,103680,109595,5915,1,1.1590863194444445,0.7886666666666667,11015,lowest,deferred 11015 ticks: chosen carbon=1.1591 kgCO2 vs immediate=1.5583 kgCO2 (candidates=17281),long
+725,92944,103680,103680,109644,5964,1,1.1701528333333333,0.7952,10736,lowest,deferred 10736 ticks: chosen carbon=1.1702 kgCO2 vs immediate=1.5847 kgCO2 (candidates=17281),long
+800,99535,103680,103680,103955,275,4,0.2247972222222222,0.14666666666666667,4145,lowest,deferred 4145 ticks: chosen carbon=0.2248 kgCO2 vs immediate=0.3171 kgCO2 (candidates=4321),short
+801,99612,103680,103680,103812,132,1,0.02697566666666667,0.017599999999999998,4068,lowest,deferred 4068 ticks: chosen carbon=0.0270 kgCO2 vs immediate=0.0381 kgCO2 (candidates=4321),short
+831,103381,103858,103858,108720,4862,1,0.9391637222222222,0.6482666666666668,477,lowest,deferred 477 ticks: chosen carbon=0.9392 kgCO2 vs immediate=0.9550 kgCO2 (candidates=17281),long
+832,103381,103928,103928,108720,4792,1,0.9248584444444443,0.6389333333333334,547,lowest,deferred 547 ticks: chosen carbon=0.9249 kgCO2 vs immediate=0.9419 kgCO2 (candidates=17281),long
+830,103380,104071,104071,108720,4649,1,0.8956348055555555,0.6198666666666667,691,lowest,deferred 691 ticks: chosen carbon=0.8956 kgCO2 vs immediate=0.9153 kgCO2 (candidates=17281),long
+803,99779,104099,104099,105177,1078,1,0.21872698611111108,0.14373333333333332,4320,lowest,deferred 4320 ticks: chosen carbon=0.2187 kgCO2 vs immediate=0.3070 kgCO2 (candidates=4321),short
+806,99886,104206,104206,104494,288,1,0.058716305555555556,0.038400000000000004,4320,lowest,deferred 4320 ticks: chosen carbon=0.0587 kgCO2 vs immediate=0.0826 kgCO2 (candidates=4321),short
+807,99886,104206,104206,104494,288,1,0.058716305555555556,0.038400000000000004,4320,lowest,deferred 4320 ticks: chosen carbon=0.0587 kgCO2 vs immediate=0.0826 kgCO2 (candidates=4321),short
+843,104279,104279,104279,108859,4580,2,1.7636083333333332,1.2213333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=1.7636 kgCO2, candidates=17281)",long
+808,100315,104400,104400,104567,167,1,0.03388012500000001,0.022266666666666667,4085,lowest,deferred 4085 ticks: chosen carbon=0.0339 kgCO2 vs immediate=0.0474 kgCO2 (candidates=4321),short
+811,100695,104400,104400,104477,77,1,0.015621374999999998,0.010266666666666667,3705,lowest,deferred 3705 ticks: chosen carbon=0.0156 kgCO2 vs immediate=0.0219 kgCO2 (candidates=4321),short
+844,104413,104413,104413,109096,4683,1,0.9033335138888888,0.6244,0,lowest,"immediate execution cheapest within waiting window (carbon=0.9033 kgCO2, candidates=17281)",long
+849,104793,104793,104793,114722,9929,1,2.2755461805555557,1.3238666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=2.2755 kgCO2, candidates=17281)",long
+726,92990,104826,104826,108720,3894,3,2.2259257499999996,1.5576,11836,lowest,deferred 11836 ticks: chosen carbon=2.2259 kgCO2 vs immediate=2.9938 kgCO2 (candidates=17281),long
+809,100423,104872,104872,108720,3848,3,2.197929,1.5392000000000001,4449,lowest,deferred 4449 ticks: chosen carbon=2.1979 kgCO2 vs immediate=2.9144 kgCO2 (candidates=17281),long
+754,95684,104890,104890,108720,3830,1,0.72899125,0.5106666666666667,9206,lowest,deferred 9206 ticks: chosen carbon=0.7290 kgCO2 vs immediate=1.0647 kgCO2 (candidates=17281),long
+848,104727,104908,104908,108720,3812,1,0.7253395,0.5082666666666666,181,lowest,deferred 181 ticks: chosen carbon=0.7253 kgCO2 vs immediate=0.7283 kgCO2 (candidates=17281),long
+812,100875,105120,105120,105204,84,1,0.016423166666666662,0.0112,4245,lowest,deferred 4245 ticks: chosen carbon=0.0164 kgCO2 vs immediate=0.0234 kgCO2 (candidates=4321),short
+813,100964,105120,105120,105183,63,1,0.012317375000000004,0.0084,4156,lowest,deferred 4156 ticks: chosen carbon=0.0123 kgCO2 vs immediate=0.0175 kgCO2 (candidates=4321),short
+815,101325,105120,105120,105194,74,1,0.014468027777777781,0.009866666666666666,3795,lowest,deferred 3795 ticks: chosen carbon=0.0145 kgCO2 vs immediate=0.0206 kgCO2 (candidates=4321),short
+802,99736,105375,105375,108720,3345,1,0.6324739583333332,0.446,5639,lowest,deferred 5639 ticks: chosen carbon=0.6325 kgCO2 vs immediate=0.9100 kgCO2 (candidates=17281),long
+829,103379,105682,105682,108720,3038,1,0.5724511944444444,0.40506666666666663,2303,lowest,deferred 2303 ticks: chosen carbon=0.5725 kgCO2 vs immediate=0.6155 kgCO2 (candidates=17281),long
+741,94527,105806,105806,108720,2914,1,0.5482074722222221,0.38853333333333334,11279,lowest,deferred 11279 ticks: chosen carbon=0.5482 kgCO2 vs immediate=0.7642 kgCO2 (candidates=17281),long
+819,102027,105840,105840,105990,150,3,0.0878125,0.06,3813,lowest,deferred 3813 ticks: chosen carbon=0.0878 kgCO2 vs immediate=0.1210 kgCO2 (candidates=4321),short
+750,95088,105878,105878,108720,2842,1,0.5341447222222222,0.37893333333333334,10790,lowest,deferred 10790 ticks: chosen carbon=0.5341 kgCO2 vs immediate=0.7638 kgCO2 (candidates=17281),long
+817,101670,105990,105990,106571,581,3,0.33978929166666666,0.23240000000000002,4320,lowest,deferred 4320 ticks: chosen carbon=0.3398 kgCO2 vs immediate=0.4684 kgCO2 (candidates=4321),short
+862,106229,106229,106229,115710,9481,1,2.2895955555555556,1.2641333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=2.2896 kgCO2, candidates=17281)",long
+731,93699,106274,106274,108720,2446,1,0.4568697222222222,0.32613333333333333,12575,lowest,deferred 12575 ticks: chosen carbon=0.4569 kgCO2 vs immediate=0.6203 kgCO2 (candidates=17281),long
+744,94782,106327,106327,108720,2393,1,0.4465273611111111,0.31906666666666667,11545,lowest,deferred 11545 ticks: chosen carbon=0.4465 kgCO2 vs immediate=0.6235 kgCO2 (candidates=17281),long
+818,101850,106490,106490,108720,2230,1,0.4147197222222222,0.29733333333333334,4640,lowest,deferred 4640 ticks: chosen carbon=0.4147 kgCO2 vs immediate=0.5362 kgCO2 (candidates=17281),long
+702,90818,106560,106560,108103,1543,1,0.28586952777777774,0.20573333333333335,15742,lowest,deferred 15742 ticks: chosen carbon=0.2859 kgCO2 vs immediate=0.3044 kgCO2 (candidates=17281),long
+722,92822,106560,106560,108327,1767,1,0.3276890833333333,0.2356,13738,lowest,deferred 13738 ticks: chosen carbon=0.3277 kgCO2 vs immediate=0.4478 kgCO2 (candidates=17281),long
+733,93815,106560,106560,108188,1628,1,0.3017385555555555,0.21706666666666666,12745,lowest,deferred 12745 ticks: chosen carbon=0.3017 kgCO2 vs immediate=0.4118 kgCO2 (candidates=17281),long
+735,93850,106560,106560,108144,1584,1,0.293524,0.21120000000000003,12710,lowest,deferred 12710 ticks: chosen carbon=0.2935 kgCO2 vs immediate=0.4006 kgCO2 (candidates=17281),long
+739,94301,106560,106560,108632,2072,1,0.38463088888888886,0.27626666666666666,12259,lowest,deferred 12259 ticks: chosen carbon=0.3846 kgCO2 vs immediate=0.5265 kgCO2 (candidates=17281),long
+740,94320,106560,106560,108546,1986,1,0.3685751666666667,0.2648,12240,lowest,deferred 12240 ticks: chosen carbon=0.3686 kgCO2 vs immediate=0.5046 kgCO2 (candidates=17281),long
+745,94791,106560,106560,108163,1603,1,0.2970711944444444,0.21373333333333333,11769,lowest,deferred 11769 ticks: chosen carbon=0.2971 kgCO2 vs immediate=0.4084 kgCO2 (candidates=17281),long
+746,94826,106560,106560,108394,1834,1,0.34019761111111113,0.24453333333333332,11734,lowest,deferred 11734 ticks: chosen carbon=0.3402 kgCO2 vs immediate=0.4710 kgCO2 (candidates=17281),long
+762,96333,106560,106560,108102,1542,1,0.28568283333333333,0.2056,10227,lowest,deferred 10227 ticks: chosen carbon=0.2857 kgCO2 vs immediate=0.4302 kgCO2 (candidates=17281),long
+804,99871,106560,106560,108693,2133,1,0.39601924999999993,0.2844,6689,lowest,deferred 6689 ticks: chosen carbon=0.3960 kgCO2 vs immediate=0.5953 kgCO2 (candidates=17281),long
+810,100455,106560,106560,108511,1951,3,1.0861225833333332,0.7804,6105,lowest,deferred 6105 ticks: chosen carbon=1.0861 kgCO2 vs immediate=1.6038 kgCO2 (candidates=17281),long
+814,101263,106560,106560,108593,2033,1,0.37734980555555553,0.2710666666666667,5297,lowest,deferred 5297 ticks: chosen carbon=0.3773 kgCO2 vs immediate=0.5268 kgCO2 (candidates=17281),long
+816,101398,106560,106560,108265,1705,1,0.31611402777777775,0.22733333333333333,5162,lowest,deferred 5162 ticks: chosen carbon=0.3161 kgCO2 vs immediate=0.4450 kgCO2 (candidates=17281),long
+820,102501,106560,106560,106632,72,1,0.013313,0.009600000000000001,4059,lowest,deferred 4059 ticks: chosen carbon=0.0133 kgCO2 vs immediate=0.0185 kgCO2 (candidates=4321),short
+821,102511,106560,106560,106760,200,1,0.03698055555555556,0.02666666666666667,4049,lowest,deferred 4049 ticks: chosen carbon=0.0370 kgCO2 vs immediate=0.0513 kgCO2 (candidates=4321),short
+823,102651,106560,106560,108437,1877,1,0.34822547222222217,0.25026666666666664,3909,lowest,deferred 3909 ticks: chosen carbon=0.3482 kgCO2 vs immediate=0.4173 kgCO2 (candidates=17281),long
+824,102800,106560,106560,106810,250,1,0.04622569444444445,0.03333333333333333,3760,lowest,deferred 3760 ticks: chosen carbon=0.0462 kgCO2 vs immediate=0.0616 kgCO2 (candidates=4321),short
+825,102857,106560,106560,106647,87,1,0.01608654166666667,0.011600000000000001,3703,lowest,deferred 3703 ticks: chosen carbon=0.0161 kgCO2 vs immediate=0.0223 kgCO2 (candidates=4321),short
+826,102886,106560,106560,107078,518,1,0.09577963888888891,0.06906666666666667,3674,lowest,deferred 3674 ticks: chosen carbon=0.0958 kgCO2 vs immediate=0.1207 kgCO2 (candidates=4321),short
+828,102945,106560,106560,106961,401,1,0.07414601388888889,0.05346666666666667,3615,lowest,deferred 3615 ticks: chosen carbon=0.0741 kgCO2 vs immediate=0.0923 kgCO2 (candidates=4321),short
+833,103403,106560,106560,107153,593,1,0.10964734722222222,0.07906666666666666,3157,lowest,deferred 3157 ticks: chosen carbon=0.1096 kgCO2 vs immediate=0.1280 kgCO2 (candidates=4321),short
+834,103502,106560,106560,107242,682,1,0.12610369444444447,0.09093333333333334,3058,lowest,deferred 3058 ticks: chosen carbon=0.1261 kgCO2 vs immediate=0.1438 kgCO2 (candidates=4321),short
+835,103631,106560,106560,106971,411,2,0.15199008333333333,0.1096,2929,lowest,deferred 2929 ticks: chosen carbon=0.1520 kgCO2 vs immediate=0.1704 kgCO2 (candidates=4321),short
+836,103685,106560,106560,107202,642,1,0.11870758333333334,0.08560000000000001,2875,lowest,deferred 2875 ticks: chosen carbon=0.1187 kgCO2 vs immediate=0.1312 kgCO2 (candidates=4321),short
+837,103788,106560,106560,106790,230,2,0.08505527777777777,0.06133333333333333,2772,lowest,deferred 2772 ticks: chosen carbon=0.0851 kgCO2 vs immediate=0.0940 kgCO2 (candidates=4321),short
+838,103830,106560,106560,106683,123,1,0.022743041666666665,0.0164,2730,lowest,deferred 2730 ticks: chosen carbon=0.0227 kgCO2 vs immediate=0.0251 kgCO2 (candidates=4321),short
+839,103934,106560,106560,107482,922,1,0.17058697222222222,0.12293333333333333,2626,lowest,deferred 2626 ticks: chosen carbon=0.1706 kgCO2 vs immediate=0.1877 kgCO2 (candidates=4321),short
+840,103982,106560,106560,106872,312,3,0.173069,0.12480000000000001,2578,lowest,deferred 2578 ticks: chosen carbon=0.1731 kgCO2 vs immediate=0.1913 kgCO2 (candidates=4321),short
+841,104065,106560,106560,106659,99,1,0.018305375,0.013200000000000002,2495,lowest,deferred 2495 ticks: chosen carbon=0.0183 kgCO2 vs immediate=0.0202 kgCO2 (candidates=4321),short
+842,104071,106560,106560,107938,1378,2,0.5102866111111111,0.36746666666666666,2489,lowest,deferred 2489 ticks: chosen carbon=0.5103 kgCO2 vs immediate=0.5553 kgCO2 (candidates=4321),short
+845,104607,106560,106560,108254,1694,1,0.3140603888888889,0.2258666666666667,1953,lowest,deferred 1953 ticks: chosen carbon=0.3141 kgCO2 vs immediate=0.3348 kgCO2 (candidates=17281),long
+846,104607,106560,106560,108098,1538,1,0.28493605555555557,0.20506666666666667,1953,lowest,deferred 1953 ticks: chosen carbon=0.2849 kgCO2 vs immediate=0.3044 kgCO2 (candidates=17281),long
+847,104723,106560,106560,107258,698,1,0.1290621388888889,0.09306666666666667,1837,lowest,deferred 1837 ticks: chosen carbon=0.1291 kgCO2 vs immediate=0.1394 kgCO2 (candidates=4321),short
+850,104872,106560,106560,106637,77,1,0.014237513888888893,0.010266666666666667,1688,lowest,deferred 1688 ticks: chosen carbon=0.0142 kgCO2 vs immediate=0.0156 kgCO2 (candidates=4321),short
+851,105263,106560,106560,106962,402,1,0.07433091666666666,0.0536,1297,lowest,deferred 1297 ticks: chosen carbon=0.0743 kgCO2 vs immediate=0.0786 kgCO2 (candidates=4321),short
+852,105263,106560,106560,106962,402,1,0.07433091666666666,0.0536,1297,lowest,deferred 1297 ticks: chosen carbon=0.0743 kgCO2 vs immediate=0.0786 kgCO2 (candidates=4321),short
+853,105454,106560,106560,106625,65,1,0.012018680555555557,0.008666666666666666,1106,lowest,deferred 1106 ticks: chosen carbon=0.0120 kgCO2 vs immediate=0.0127 kgCO2 (candidates=4321),short
+854,105528,106560,106560,107162,602,2,0.22262294444444444,0.16053333333333333,1032,lowest,deferred 1032 ticks: chosen carbon=0.2226 kgCO2 vs immediate=0.2352 kgCO2 (candidates=4321),short
+855,105541,106560,106560,107357,797,2,0.2948163055555556,0.21253333333333335,1019,lowest,deferred 1019 ticks: chosen carbon=0.2948 kgCO2 vs immediate=0.3113 kgCO2 (candidates=4321),short
+856,105673,106560,106560,106664,104,1,0.01922988888888889,0.013866666666666666,887,lowest,deferred 887 ticks: chosen carbon=0.0192 kgCO2 vs immediate=0.0203 kgCO2 (candidates=4321),short
+857,105850,106560,106560,106645,85,1,0.015716736111111115,0.011333333333333332,710,lowest,deferred 710 ticks: chosen carbon=0.0157 kgCO2 vs immediate=0.0166 kgCO2 (candidates=4321),short
+858,105999,106560,106560,106958,398,1,0.07359130555555556,0.05306666666666667,561,lowest,deferred 561 ticks: chosen carbon=0.0736 kgCO2 vs immediate=0.0777 kgCO2 (candidates=4321),short
+859,106059,106560,106560,106838,278,1,0.05140297222222223,0.03706666666666667,501,lowest,deferred 501 ticks: chosen carbon=0.0514 kgCO2 vs immediate=0.0542 kgCO2 (candidates=4321),short
+860,106185,106560,106560,106650,90,1,0.01664125,0.012,375,lowest,deferred 375 ticks: chosen carbon=0.0166 kgCO2 vs immediate=0.0176 kgCO2 (candidates=4321),short
+861,106198,106560,106560,106677,117,1,0.021633624999999997,0.015600000000000001,362,lowest,deferred 362 ticks: chosen carbon=0.0216 kgCO2 vs immediate=0.0228 kgCO2 (candidates=4321),short
+863,106299,106560,106560,107775,1215,1,0.22491812499999997,0.162,261,lowest,deferred 261 ticks: chosen carbon=0.2249 kgCO2 vs immediate=0.2275 kgCO2 (candidates=4321),short
+864,106369,106560,106560,107557,997,1,0.18449426388888887,0.13293333333333332,191,lowest,deferred 191 ticks: chosen carbon=0.1845 kgCO2 vs immediate=0.1863 kgCO2 (candidates=4321),short
+865,106375,106560,106560,107101,541,1,0.10003240277777778,0.07213333333333334,185,lowest,deferred 185 ticks: chosen carbon=0.1000 kgCO2 vs immediate=0.1019 kgCO2 (candidates=4321),short
+866,106481,106560,106560,107721,1161,1,0.214904875,0.15480000000000002,79,lowest,deferred 79 ticks: chosen carbon=0.2149 kgCO2 vs immediate=0.2157 kgCO2 (candidates=4321),short
+867,106504,106560,106560,106654,94,1,0.017380861111111107,0.012533333333333334,56,lowest,deferred 56 ticks: chosen carbon=0.0174 kgCO2 vs immediate=0.0180 kgCO2 (candidates=4321),short
+868,106720,106720,106720,106797,77,1,0.014237513888888893,0.010266666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0142 kgCO2, candidates=4321)",short
+869,106809,106809,106809,107873,1064,1,0.1970495277777778,0.14186666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1970 kgCO2, candidates=4321)",short
+870,106964,106964,106964,107066,102,1,0.01886008333333333,0.0136,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0189 kgCO2, candidates=4321)",short
+871,107138,107138,107138,107202,64,1,0.011833777777777778,0.008533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0118 kgCO2, candidates=4321)",short
+872,107321,107321,107321,107800,479,1,0.08882123611111109,0.06386666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0888 kgCO2, candidates=4321)",short
+873,107500,107500,107500,107619,119,1,0.022066236111111113,0.015866666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0221 kgCO2, candidates=4321)",short
+874,107593,107593,107593,110225,2632,2,1.074338527777778,0.7018666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=1.0743 kgCO2, candidates=17281)",long
+875,107627,107627,107627,107828,201,1,0.03727154166666666,0.0268,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0373 kgCO2, candidates=4321)",short
+876,107651,107651,107651,108359,708,1,0.1317385694444444,0.0944,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1317 kgCO2, candidates=4321)",short
+877,107933,107933,107933,108636,703,1,0.1311615138888889,0.09373333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1312 kgCO2, candidates=4321)",short
+878,107947,107947,107947,108397,450,1,0.0839455138888889,0.06,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0839 kgCO2, candidates=4321)",short
+879,107963,107963,107963,108747,784,1,0.14685118055555557,0.10453333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1469 kgCO2, candidates=4321)",short
+880,108094,108094,108094,108463,369,1,0.06889024999999999,0.049199999999999994,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0689 kgCO2, candidates=4321)",short
+881,108133,108133,108133,109408,1275,2,0.5030557222222222,0.33999999999999997,0,lowest,"immediate execution cheapest within waiting window (carbon=0.5031 kgCO2, candidates=4321)",short
+882,108157,108157,108157,108232,75,1,0.014002083333333332,0.01,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0140 kgCO2, candidates=4321)",short
+883,108172,108172,108172,108462,290,1,0.054141388888888885,0.03866666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0541 kgCO2, candidates=4321)",short
+884,108215,108215,108215,108310,95,1,0.01773597222222222,0.012666666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0177 kgCO2, candidates=4321)",short
+885,108216,108216,108216,108420,204,1,0.03808566666666667,0.0272,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0381 kgCO2, candidates=4321)",short
+886,108220,108220,108220,108484,264,1,0.049287333333333336,0.035199999999999995,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0493 kgCO2, candidates=4321)",short
+887,108250,108250,108250,109484,1234,2,0.49244733333333324,0.3290666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.4924 kgCO2, candidates=4321)",short
+888,108320,108320,108320,108395,75,1,0.014002083333333332,0.01,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0140 kgCO2, candidates=4321)",short
+889,108373,108373,108373,109771,1398,1,0.28807840277777774,0.1864,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2881 kgCO2, candidates=4321)",short
+890,108435,108435,108435,109177,742,1,0.14748955555555554,0.09893333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1475 kgCO2, candidates=4321)",short
+891,108648,108648,108648,109104,456,1,0.09266333333333332,0.0608,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0927 kgCO2, candidates=4321)",short
+892,108706,108706,108706,110124,1418,1,0.3056332222222222,0.1890666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.3056 kgCO2, candidates=4321)",short
+893,108817,108817,108817,108953,136,1,0.02805755555555555,0.018133333333333335,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0281 kgCO2, candidates=4321)",short
+894,108931,108931,108931,109358,427,1,0.08809247222222222,0.056933333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0881 kgCO2, candidates=4321)",short
+895,108946,108946,108946,109245,299,1,0.0616853611111111,0.03986666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0617 kgCO2, candidates=4321)",short
+896,108951,108951,108951,109513,562,1,0.11737026388888887,0.07493333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1174 kgCO2, candidates=4321)",short
+897,108952,108952,108952,109914,962,1,0.20772869444444447,0.12826666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2077 kgCO2, candidates=4321)",short
+898,108952,108952,108952,109451,499,1,0.10316143055555554,0.06653333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1032 kgCO2, candidates=4321)",short
+899,108952,108952,108952,109766,814,1,0.17430330555555557,0.10853333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1743 kgCO2, candidates=4321)",short
+900,109011,109011,109011,109537,526,1,0.11041226388888886,0.07013333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1104 kgCO2, candidates=4321)",short
+901,109016,109016,109016,109602,586,1,0.12406080555555554,0.07813333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1241 kgCO2, candidates=4321)",short
+902,109119,109119,109119,109210,91,1,0.018773805555555557,0.012133333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0188 kgCO2, candidates=4321)",short
+903,109316,109316,109316,110502,1186,1,0.2730553888888889,0.15813333333333332,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2731 kgCO2, candidates=4321)",short
+904,109316,109316,109316,109395,79,1,0.01629813888888889,0.010533333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0163 kgCO2, candidates=4321)",short
+906,109456,109456,109456,109924,468,1,0.10569650000000003,0.062400000000000004,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1057 kgCO2, candidates=4321)",short
+907,109519,109519,109519,109593,74,1,0.016712694444444447,0.009866666666666666,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0167 kgCO2, candidates=4321)",short
+909,109651,109651,109651,109729,78,1,0.01761608333333333,0.010400000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0176 kgCO2, candidates=4321)",short
+910,109655,109655,109655,109721,66,1,0.014905916666666671,0.008799999999999999,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0149 kgCO2, candidates=4321)",short
+911,109655,109655,109655,109741,86,1,0.01942286111111111,0.011466666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0194 kgCO2, candidates=4321)",short
+913,109785,109785,109785,110712,927,1,0.221665375,0.12360000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2217 kgCO2, candidates=4321)",short
+914,109861,109861,109861,109949,88,1,0.019874555555555562,0.011733333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0199 kgCO2, candidates=4321)",short
+915,109862,109862,109862,110140,278,1,0.06278552777777778,0.03706666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0628 kgCO2, candidates=4321)",short
+916,109884,109884,109884,109971,87,1,0.01964870833333333,0.011600000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0196 kgCO2, candidates=4321)",short
+917,109965,109965,109965,110470,505,1,0.1209632638888889,0.06733333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1210 kgCO2, candidates=4321)",short
+919,110105,110105,110105,110205,100,1,0.023587847222222222,0.013333333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0236 kgCO2, candidates=4321)",short
+920,110182,110182,110182,110265,83,1,0.020595527777777775,0.011066666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0206 kgCO2, candidates=4321)",short
+921,110362,110362,110362,110545,183,1,0.04540941666666666,0.024399999999999998,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0454 kgCO2, candidates=4321)",short
+923,110601,110601,110601,110706,105,1,0.026054583333333332,0.014000000000000002,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0261 kgCO2, candidates=4321)",short
+924,110703,110703,110703,110775,72,1,0.017866,0.009600000000000001,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0179 kgCO2, candidates=4321)",short
+925,111374,111374,111374,111776,402,1,0.10240791666666667,0.0536,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1024 kgCO2, candidates=4321)",short
+928,112349,112349,112349,112899,550,1,0.14566597222222225,0.07333333333333333,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1457 kgCO2, candidates=4321)",short
+929,112639,112639,112639,113909,1270,3,1.058588125,0.508,0,lowest,"immediate execution cheapest within waiting window (carbon=1.0586 kgCO2, candidates=4321)",short
+930,112696,112696,112696,113910,1214,3,1.0141398333333331,0.48560000000000003,0,lowest,"immediate execution cheapest within waiting window (carbon=1.0141 kgCO2, candidates=4321)",short
+931,112702,112702,112702,113816,1114,3,0.9303577499999999,0.4456,0,lowest,"immediate execution cheapest within waiting window (carbon=0.9304 kgCO2, candidates=4321)",short
+933,112811,112811,112811,113531,720,1,0.20038724999999996,0.096,0,lowest,"immediate execution cheapest within waiting window (carbon=0.2004 kgCO2, candidates=4321)",short
+935,112900,112900,112900,113016,116,1,0.030722277777777782,0.015466666666666668,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0307 kgCO2, candidates=4321)",short
+936,113017,113017,113017,113087,70,4,0.07787022222222217,0.037333333333333336,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0779 kgCO2, candidates=4321)",short
+940,113302,113522,113522,114480,958,1,0.26947413888888894,0.12773333333333334,220,lowest,deferred 220 ticks: chosen carbon=0.2695 kgCO2 vs immediate=0.2704 kgCO2 (candidates=4321),short
+948,113564,113603,113603,114480,877,1,0.2464217638888889,0.11693333333333332,39,lowest,deferred 39 ticks: chosen carbon=0.2464 kgCO2 vs immediate=0.2466 kgCO2 (candidates=4321),short
+944,113364,113630,113630,114480,850,1,0.23873763888888888,0.11333333333333334,266,lowest,deferred 266 ticks: chosen carbon=0.2387 kgCO2 vs immediate=0.2399 kgCO2 (candidates=4321),short
+946,113465,113654,113654,114480,826,1,0.23190730555555555,0.11013333333333333,189,lowest,deferred 189 ticks: chosen carbon=0.2319 kgCO2 vs immediate=0.2327 kgCO2 (candidates=4321),short
+945,113465,113726,113726,114480,754,1,0.21141630555555557,0.10053333333333334,261,lowest,deferred 261 ticks: chosen carbon=0.2114 kgCO2 vs immediate=0.2126 kgCO2 (candidates=4321),short
+937,113040,113760,113760,113908,148,2,0.08293755555555556,0.039466666666666664,720,lowest,deferred 720 ticks: chosen carbon=0.0829 kgCO2 vs immediate=0.0842 kgCO2 (candidates=4321),short
+938,113060,113760,113760,113863,103,1,0.028860027777777776,0.013733333333333334,700,lowest,deferred 700 ticks: chosen carbon=0.0289 kgCO2 vs immediate=0.0293 kgCO2 (candidates=4321),short
+939,113238,113760,113760,113843,83,1,0.02325613888888889,0.011066666666666667,522,lowest,deferred 522 ticks: chosen carbon=0.0233 kgCO2 vs immediate=0.0236 kgCO2 (candidates=4321),short
+941,113340,113760,113760,113862,102,1,0.028579833333333332,0.0136,420,lowest,deferred 420 ticks: chosen carbon=0.0286 kgCO2 vs immediate=0.0290 kgCO2 (candidates=4321),short
+942,113354,113760,113760,113925,165,1,0.04623208333333333,0.022,406,lowest,deferred 406 ticks: chosen carbon=0.0462 kgCO2 vs immediate=0.0470 kgCO2 (candidates=4321),short
+943,113357,113760,113760,114080,320,1,0.08966222222222223,0.042666666666666665,403,lowest,deferred 403 ticks: chosen carbon=0.0897 kgCO2 vs immediate=0.0911 kgCO2 (candidates=4321),short
+947,113514,113760,113760,113841,81,1,0.02269575,0.0108,246,lowest,deferred 246 ticks: chosen carbon=0.0227 kgCO2 vs immediate=0.0231 kgCO2 (candidates=4321),short
+949,113700,113760,113760,114211,451,1,0.12636769444444446,0.06013333333333334,60,lowest,deferred 60 ticks: chosen carbon=0.1264 kgCO2 vs immediate=0.1266 kgCO2 (candidates=4321),short
+950,113809,113809,113809,114044,235,1,0.06584569444444445,0.03133333333333334,0,lowest,"immediate execution cheapest within waiting window (carbon=0.0658 kgCO2, candidates=4321)",short
+951,114110,114110,114110,114589,479,1,0.1363386388888889,0.06386666666666667,0,lowest,"immediate execution cheapest within waiting window (carbon=0.1363 kgCO2, candidates=4321)",short
+952,114424,118744,118744,120009,1265,1,0.36217083333333333,0.16866666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.3622 kgCO2 vs immediate=0.3790 kgCO2 (candidates=4321),short
+954,114786,118800,118800,118908,108,1,0.0313065,0.0144,4014,lowest,deferred 4014 ticks: chosen carbon=0.0313 kgCO2 vs immediate=0.0324 kgCO2 (candidates=4321),short
+955,114816,118800,118800,119010,210,1,0.06087375000000001,0.028000000000000004,3984,lowest,deferred 3984 ticks: chosen carbon=0.0609 kgCO2 vs immediate=0.0629 kgCO2 (candidates=4321),short
+918,109971,119145,119145,125280,6135,3,4.356129375,2.454,9174,lowest,deferred 9174 ticks: chosen carbon=4.3561 kgCO2 vs immediate=5.0305 kgCO2 (candidates=17281),long
+956,115124,119444,119444,120049,605,1,0.16982722222222224,0.08066666666666666,4320,lowest,deferred 4320 ticks: chosen carbon=0.1698 kgCO2 vs immediate=0.1823 kgCO2 (candidates=4321),short
+959,115742,120226,120226,125280,5054,1,1.1460914444444446,0.6738666666666667,4484,lowest,deferred 4484 ticks: chosen carbon=1.1461 kgCO2 vs immediate=1.4855 kgCO2 (candidates=17281),long
+905,109421,120240,120240,148782,28542,1,7.401063333333333,3.8056,10819,lowest,deferred 10819 ticks: chosen carbon=7.4011 kgCO2 vs immediate=7.8578 kgCO2 (candidates=17281),long
+961,116179,120240,120240,120347,107,1,0.02672622222222222,0.014266666666666667,4061,lowest,deferred 4061 ticks: chosen carbon=0.0267 kgCO2 vs immediate=0.0334 kgCO2 (candidates=4321),short
+965,116391,120240,120240,120406,166,1,0.04146311111111112,0.022133333333333335,3849,lowest,deferred 3849 ticks: chosen carbon=0.0415 kgCO2 vs immediate=0.0518 kgCO2 (candidates=4321),short
+953,114680,120313,120313,125280,4967,1,1.1239462222222223,0.6622666666666667,5633,lowest,deferred 5633 ticks: chosen carbon=1.1239 kgCO2 vs immediate=1.5002 kgCO2 (candidates=17281),long
+974,118440,120449,120449,125280,4831,1,1.0899764444444444,0.6441333333333333,2009,lowest,deferred 2009 ticks: chosen carbon=1.0900 kgCO2 vs immediate=1.2164 kgCO2 (candidates=17281),long
+962,116366,120686,120686,121108,422,1,0.10304644444444443,0.05626666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.1030 kgCO2 vs immediate=0.1307 kgCO2 (candidates=4321),short
+963,116384,120704,120704,121208,504,1,0.12193377777777775,0.0672,4320,lowest,deferred 4320 ticks: chosen carbon=0.1219 kgCO2 vs immediate=0.1557 kgCO2 (candidates=4321),short
+964,116389,120709,120709,121569,860,1,0.2050987222222222,0.11466666666666667,4320,lowest,deferred 4320 ticks: chosen carbon=0.2051 kgCO2 vs immediate=0.2647 kgCO2 (candidates=4321),short
+966,116396,120716,120716,121245,529,1,0.12758827777777776,0.07053333333333334,4320,lowest,deferred 4320 ticks: chosen carbon=0.1276 kgCO2 vs immediate=0.1633 kgCO2 (candidates=4321),short
+908,109597,120960,120960,124774,3814,1,0.8384754166666667,0.5085333333333334,11363,lowest,deferred 11363 ticks: chosen carbon=0.8385 kgCO2 vs immediate=0.9693 kgCO2 (candidates=17281),long
+927,111967,120960,120960,124879,3919,2,1.7283570833333333,1.0450666666666666,8993,lowest,deferred 8993 ticks: chosen carbon=1.7284 kgCO2 vs immediate=2.2215 kgCO2 (candidates=17281),long
+957,115594,120960,120960,124825,3865,1,0.8509597916666667,0.5153333333333333,5366,lowest,deferred 5366 ticks: chosen carbon=0.8510 kgCO2 vs immediate=1.1724 kgCO2 (candidates=17281),long
+958,115594,120960,120960,124957,3997,1,0.8832722916666667,0.5329333333333334,5366,lowest,deferred 5366 ticks: chosen carbon=0.8833 kgCO2 vs immediate=1.2099 kgCO2 (candidates=17281),long
+960,116147,120960,120960,124881,3921,2,1.7293362499999998,1.0456,4813,lowest,deferred 4813 ticks: chosen carbon=1.7293 kgCO2 vs immediate=2.3481 kgCO2 (candidates=17281),long
+967,116425,120960,120960,124614,3654,1,0.79930875,0.4872,4535,lowest,deferred 4535 ticks: chosen carbon=0.7993 kgCO2 vs immediate=1.0904 kgCO2 (candidates=17281),long
+968,116852,120960,120960,121037,77,1,0.018005166666666662,0.010266666666666667,4108,lowest,deferred 4108 ticks: chosen carbon=0.0180 kgCO2 vs immediate=0.0236 kgCO2 (candidates=4321),short
+969,116940,120960,120960,121042,82,1,0.01917433333333333,0.010933333333333333,4020,lowest,deferred 4020 ticks: chosen carbon=0.0192 kgCO2 vs immediate=0.0251 kgCO2 (candidates=4321),short
+971,118075,120993,120993,124560,3567,1,0.7783734999999999,0.4756,2918,lowest,deferred 2918 ticks: chosen carbon=0.7784 kgCO2 vs immediate=0.9672 kgCO2 (candidates=17281),long
+932,112707,122077,122077,124560,2483,1,0.5262435555555556,0.3310666666666667,9370,lowest,deferred 9370 ticks: chosen carbon=0.5262 kgCO2 vs immediate=0.7076 kgCO2 (candidates=17281),long
+970,117908,122228,122228,122425,197,4,0.17984577777777777,0.10506666666666668,4320,lowest,deferred 4320 ticks: chosen carbon=0.1798 kgCO2 vs immediate=0.2419 kgCO2 (candidates=4321),short
+975,118737,122400,122400,122460,60,1,0.012780000000000001,0.008,3663,lowest,deferred 3663 ticks: chosen carbon=0.0128 kgCO2 vs immediate=0.0180 kgCO2 (candidates=4321),short
+926,111690,122597,122597,124560,1963,1,0.409849,0.2617333333333333,10907,lowest,deferred 10907 ticks: chosen carbon=0.4098 kgCO2 vs immediate=0.5271 kgCO2 (candidates=17281),long
+912,109740,122627,122627,124560,1933,1,0.403459,0.2577333333333333,12887,lowest,deferred 12887 ticks: chosen carbon=0.4035 kgCO2 vs immediate=0.4744 kgCO2 (candidates=17281),long
+972,118415,122735,122735,123259,524,3,0.33100191666666673,0.20959999999999998,4320,lowest,deferred 4320 ticks: chosen carbon=0.3310 kgCO2 vs immediate=0.4682 kgCO2 (candidates=4321),short
+990,120214,122793,122793,124560,1767,1,0.36810099999999996,0.2356,2579,lowest,deferred 2579 ticks: chosen carbon=0.3681 kgCO2 vs immediate=0.4248 kgCO2 (candidates=17281),long
+922,110491,123098,123098,124560,1462,1,0.30313599999999996,0.19493333333333332,12607,lowest,deferred 12607 ticks: chosen carbon=0.3031 kgCO2 vs immediate=0.3694 kgCO2 (candidates=17281),long
+976,119044,123120,123120,123612,492,1,0.10027233333333334,0.0656,4076,lowest,deferred 4076 ticks: chosen carbon=0.1003 kgCO2 vs immediate=0.1425 kgCO2 (candidates=4321),short
+977,119133,123120,123120,124421,1301,1,0.26916154166666667,0.17346666666666669,3987,lowest,deferred 3987 ticks: chosen carbon=0.2692 kgCO2 vs immediate=0.3618 kgCO2 (candidates=4321),short
+980,119164,123120,123120,124515,1395,1,0.288968125,0.186,3956,lowest,deferred 3956 ticks: chosen carbon=0.2890 kgCO2 vs immediate=0.3840 kgCO2 (candidates=4321),short
+981,119416,123120,123120,123920,800,1,0.16359666666666667,0.10666666666666667,3704,lowest,deferred 3704 ticks: chosen carbon=0.1636 kgCO2 vs immediate=0.2246 kgCO2 (candidates=4321),short
+982,119581,123120,123120,123559,439,1,0.08947063888888888,0.05853333333333334,3539,lowest,deferred 3539 ticks: chosen carbon=0.0895 kgCO2 vs immediate=0.1227 kgCO2 (candidates=4321),short
+983,119818,123120,123120,124203,1083,1,0.22322712500000003,0.1444,3302,lowest,deferred 3302 ticks: chosen carbon=0.2232 kgCO2 vs immediate=0.2830 kgCO2 (candidates=4321),short
+984,119826,123120,123120,123555,435,1,0.08865541666666667,0.057999999999999996,3294,lowest,deferred 3294 ticks: chosen carbon=0.0887 kgCO2 vs immediate=0.1209 kgCO2 (candidates=4321),short
+986,119977,123120,123120,123210,90,1,0.018342499999999998,0.012,3143,lowest,deferred 3143 ticks: chosen carbon=0.0183 kgCO2 vs immediate=0.0251 kgCO2 (candidates=4321),short
+987,120082,123120,123120,123526,406,1,0.08274505555555554,0.05413333333333333,3038,lowest,deferred 3038 ticks: chosen carbon=0.0827 kgCO2 vs immediate=0.1061 kgCO2 (candidates=4321),short
+988,120092,123120,123120,123200,80,1,0.016304444444444444,0.010666666666666666,3028,lowest,deferred 3028 ticks: chosen carbon=0.0163 kgCO2 vs immediate=0.0224 kgCO2 (candidates=4321),short
+989,120141,123120,123120,123548,428,1,0.08722877777777778,0.05706666666666667,2979,lowest,deferred 2979 ticks: chosen carbon=0.0872 kgCO2 vs immediate=0.1098 kgCO2 (candidates=4321),short
+991,120215,123120,123120,124457,1337,1,0.27674704166666664,0.17826666666666668,2905,lowest,deferred 2905 ticks: chosen carbon=0.2767 kgCO2 vs immediate=0.3253 kgCO2 (candidates=4321),short
+992,120215,123120,123120,124341,1221,1,0.252304875,0.1628,2905,lowest,deferred 2905 ticks: chosen carbon=0.2523 kgCO2 vs immediate=0.2981 kgCO2 (candidates=4321),short
+993,120305,123120,123120,123218,98,1,0.019972944444444442,0.013066666666666666,2815,lowest,deferred 2815 ticks: chosen carbon=0.0200 kgCO2 vs immediate=0.0245 kgCO2 (candidates=4321),short
+994,120358,123120,123120,123217,97,1,0.019769138888888888,0.012933333333333333,2762,lowest,deferred 2762 ticks: chosen carbon=0.0198 kgCO2 vs immediate=0.0242 kgCO2 (candidates=4321),short
+995,120458,123120,123120,123183,63,1,0.012839750000000004,0.0084,2662,lowest,deferred 2662 ticks: chosen carbon=0.0128 kgCO2 vs immediate=0.0157 kgCO2 (candidates=4321),short
+996,120649,123120,123120,123347,227,1,0.04626386111111111,0.030266666666666667,2471,lowest,deferred 2471 ticks: chosen carbon=0.0463 kgCO2 vs immediate=0.0567 kgCO2 (candidates=4321),short
+997,120665,123120,123120,123187,67,1,0.013654972222222225,0.008933333333333333,2455,lowest,deferred 2455 ticks: chosen carbon=0.0137 kgCO2 vs immediate=0.0167 kgCO2 (candidates=4321),short
+998,120678,123120,123120,123252,132,1,0.026902333333333337,0.017599999999999998,2442,lowest,deferred 2442 ticks: chosen carbon=0.0269 kgCO2 vs immediate=0.0330 kgCO2 (candidates=4321),short
+999,120951,123120,123120,123392,272,1,0.055435111111111116,0.03626666666666667,2169,lowest,deferred 2169 ticks: chosen carbon=0.0554 kgCO2 vs immediate=0.0637 kgCO2 (candidates=4321),short
+934,112813,130093,130093,140516,10423,1,2.744974125,1.3897333333333335,17280,lowest,deferred 17280 ticks: chosen carbon=2.7450 kgCO2 vs immediate=2.8837 kgCO2 (candidates=17281),long
+973,118433,135713,135713,140701,4988,1,1.1243331944444441,0.6650666666666667,17280,lowest,deferred 17280 ticks: chosen carbon=1.1243 kgCO2 vs immediate=1.2491 kgCO2 (candidates=17281),long
+978,119139,136080,136080,155922,19842,2,10.151103166666665,5.2912,16941,lowest,deferred 16941 ticks: chosen carbon=10.1511 kgCO2 vs immediate=10.7022 kgCO2 (candidates=17281),long
+979,119140,136080,136080,155928,19848,2,10.154299333333332,5.2928,16940,lowest,deferred 16940 ticks: chosen carbon=10.1543 kgCO2 vs immediate=10.7047 kgCO2 (candidates=17281),long
+985,119964,136080,136080,143749,7669,1,1.7266273888888888,1.0225333333333333,16116,lowest,deferred 16116 ticks: chosen carbon=1.7266 kgCO2 vs immediate=1.9588 kgCO2 (candidates=17281),long
