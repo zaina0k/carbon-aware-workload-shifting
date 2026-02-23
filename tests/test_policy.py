@@ -267,3 +267,98 @@ def test_lowest_tie_between_two_equal_minima_picks_earliest():
 
     assert decision.start_offset == 1
     assert decision.estimated_carbon == pytest.approx(0.3)
+
+
+# ---------------------------------------------------------------------------
+# LowestIntensityPolicy — bookkeeping fields and reason string
+# ---------------------------------------------------------------------------
+
+
+def test_lowest_candidates_evaluated_matches_window_when_all_fit():
+    # waiting_window=5 → offsets 0..5 = 6 candidates, all fit in a long trace.
+    intensities = np.full(20, 0.3, dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.candidates_evaluated == 6
+
+
+def test_lowest_candidates_evaluated_excludes_overflow_offsets():
+    # Trace length 5, duration 2, current_tick=2, window=5:
+    # only offsets 0 and 1 fit; offsets 2..5 overflow and must not be counted.
+    intensities = np.full(5, 0.3, dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=2, trace=trace)
+
+    assert decision.candidates_evaluated == 2
+
+
+def test_lowest_candidates_evaluated_is_one_when_only_offset_zero_fits():
+    # Trace length 4, duration 4, current_tick=0: only offset 0 fits.
+    intensities = np.full(4, 0.5, dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=10)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.candidates_evaluated == 1
+
+
+def test_lowest_best_alternative_carbon_is_second_lowest():
+    # Offset 0: [1.0, 1.0] = 2.0
+    # Offset 1: [1.0, 0.1] = 1.1  ← second-lowest
+    # Offset 2: [0.1, 0.05] = 0.15 ← lowest
+    # Offset 3: [0.05, 0.5] = 0.55
+    intensities = np.array([1.0, 1.0, 0.1, 0.05, 0.5, 0.5], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=3)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(0.15)
+    assert decision.best_alternative_carbon == pytest.approx(0.55)
+
+
+def test_lowest_best_alternative_carbon_is_none_when_only_one_candidate():
+    # Only offset 0 fits — no alternative exists.
+    intensities = np.full(4, 0.5, dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=10)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.best_alternative_carbon is None
+
+
+def test_lowest_reason_for_immediate_mentions_candidates_and_carbon():
+    # Offset 0 is cheapest.
+    intensities = np.array([0.1, 0.1, 1.0, 1.0, 1.0, 1.0], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=3)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert "immediate" in decision.reason.lower()
+    assert "candidates=4" in decision.reason
+    assert "0.2000" in decision.reason
+
+
+def test_lowest_reason_for_deferred_mentions_offset_and_immediate_carbon():
+    # Offset 3 is cheapest; immediate (offset 0) carbon is 2.0.
+    intensities = np.array([1.0, 1.0, 1.0, 0.1, 0.1, 0.1, 0.1, 0.1], dtype=float)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 3
+    assert "deferred 3 ticks" in decision.reason
+    assert "0.2000" in decision.reason  # chosen carbon
+    assert "immediate=2.0000" in decision.reason
+    assert "candidates=6" in decision.reason
