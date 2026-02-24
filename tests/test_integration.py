@@ -341,3 +341,111 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
             assert int(row["finish_tick"]) == expected, (
                 f"task {row['task_id']}: finish_tick mismatch"
             )
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 4 — LowestIntensityPolicy end-to-end
+#
+# Uses a dedicated 4-hour fixture with a carbon-intensity trough in hour 2
+# (400 / 400 / 50 / 400 gCO2/kWh). A single 30-minute task arrives at tick 0.
+# The waiting window (2000 ticks, ~2h 47m) allows the policy to defer into
+# the trough. Baseline runs the task at tick 0 at 400 gCO2/kWh; Lowest is
+# expected to defer into hour 2 at 50 gCO2/kWh — an ~8x carbon reduction
+# that proves the deferral mechanism works end-to-end.
+# ---------------------------------------------------------------------------
+
+_SMALL_LOWEST_CONFIG = SimulationConfig(
+    carbon_trace_path=Path("data/small-lowest-GB-hourly.csv"),
+    task_trace_path=Path("data/small-lowest-feed-input.csv"),
+    carbon_start_index=0,
+    carbon_window_hours=4,
+    waiting_times=(2000,),
+    policy_name="lowest",
+    reserved_instances=1,
+    allow_spot=False,
+    output_dir=Path("experiments/out"),
+    verbose=False,
+    random_seed=42,
+    tick_seconds=5,
+)
+
+
+def _small_lowest_argv(output_dir: Path, policy: str = "lowest") -> list[str]:
+    return [
+        "--carbon-trace", "data/small-lowest-GB-hourly.csv",
+        "--task-trace", "data/small-lowest-feed-input.csv",
+        "--policy", policy,
+        "--output-dir", str(output_dir),
+        "--waiting-times", "2000",
+        "--carbon-window-hours", "4",
+    ]
+
+
+def _summary_total_carbon(summary_path: Path) -> float:
+    with open(summary_path, newline="") as f:
+        row = next(csv.DictReader(f))
+    return float(row["total_carbon"])
+
+
+def test_e2e_lowest_completes_without_error(tmp_path) -> None:
+    main(_small_lowest_argv(tmp_path))
+
+
+def test_e2e_lowest_summary_policy_name(tmp_path) -> None:
+    main(_small_lowest_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["policy_name"] == "lowest"
+
+
+def test_e2e_lowest_total_carbon_at_most_baseline(tmp_path) -> None:
+    """LowestIntensityPolicy must never produce more carbon than baseline on the same fixture."""
+    baseline_dir = tmp_path / "baseline"
+    lowest_dir = tmp_path / "lowest"
+    baseline_dir.mkdir()
+    lowest_dir.mkdir()
+
+    main(_small_lowest_argv(baseline_dir, policy="baseline"))
+    main(_small_lowest_argv(lowest_dir, policy="lowest"))
+
+    baseline_carbon = _summary_total_carbon(baseline_dir / "summary.csv")
+    lowest_carbon = _summary_total_carbon(lowest_dir / "summary.csv")
+
+    assert lowest_carbon <= baseline_carbon + 1e-9
+
+
+def test_e2e_lowest_achieves_measurable_reduction_over_baseline(tmp_path) -> None:
+    """On the trough fixture Lowest must achieve a strict, sizeable reduction."""
+    baseline_dir = tmp_path / "baseline"
+    lowest_dir = tmp_path / "lowest"
+    baseline_dir.mkdir()
+    lowest_dir.mkdir()
+
+    main(_small_lowest_argv(baseline_dir, policy="baseline"))
+    main(_small_lowest_argv(lowest_dir, policy="lowest"))
+
+    baseline_carbon = _summary_total_carbon(baseline_dir / "summary.csv")
+    lowest_carbon = _summary_total_carbon(lowest_dir / "summary.csv")
+
+    # Trough is 8x cleaner than the surrounding hours; expect at least 4x.
+    assert lowest_carbon * 4 <= baseline_carbon
+
+
+def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
+    """Every task's delay_ticks must be >= 0 and <= its waiting_window_ticks."""
+    main(_small_lowest_argv(tmp_path))
+
+    tasks = load_tasks(_SMALL_LOWEST_CONFIG)
+    window_by_id = {t.task_id: t.waiting_window_ticks for t in tasks}
+
+    with open(tmp_path / "details.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    assert len(rows) >= 1
+    for row in rows:
+        task_id = int(row["task_id"])
+        delay = int(row["delay_ticks"])
+        window = window_by_id[task_id]
+        assert 0 <= delay <= window, (
+            f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
+        )

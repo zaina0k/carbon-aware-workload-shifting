@@ -75,6 +75,80 @@ class BaselinePolicy(SchedulingPolicy):
         )
 
 
+class LowestIntensityPolicy(SchedulingPolicy):
+    """Defer each task to the tick within its waiting window that yields minimum carbon.
+
+    Scans every candidate offset in [0, task.waiting_window_ticks], computes the
+    total carbon cost of running the task at that offset, and selects the offset
+    with the lowest carbon. Ties resolve to the earliest (lowest) offset so the
+    scheduler prefers less delay when two candidates are equally clean.
+    """
+
+    def schedule(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> ScheduleDecision:
+        """Select the offset within the waiting window that minimises carbon.
+
+        Args:
+            task: The task to be scheduled.
+            current_tick: The tick at which the decision is made.
+            trace: The carbon intensity trace for the simulation window.
+
+        Returns:
+            ScheduleDecision whose start_offset is the lowest-carbon candidate
+            within [0, task.waiting_window_ticks]. Offsets that would run past
+            the end of the trace are skipped.
+        """
+        trace_length = len(trace.tick_intensities)
+        best_offset = 0
+        best_carbon: float | None = None
+        second_best_carbon: float | None = None
+        immediate_carbon: float | None = None
+        candidates_evaluated = 0
+
+        for offset in range(task.waiting_window_ticks + 1):
+            start_tick = current_tick + offset
+            if start_tick + task.duration_ticks > trace_length:
+                break
+            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            candidates_evaluated += 1
+            if offset == 0:
+                immediate_carbon = carbon
+            if best_carbon is None or carbon < best_carbon:
+                second_best_carbon = best_carbon
+                best_carbon = carbon
+                best_offset = offset
+            elif second_best_carbon is None or carbon < second_best_carbon:
+                second_best_carbon = carbon
+
+        assert best_carbon is not None
+        if best_offset == 0:
+            reason = (
+                f"immediate execution cheapest within waiting window "
+                f"(carbon={best_carbon:.4f} kgCO2, candidates={candidates_evaluated})"
+            )
+        else:
+            assert immediate_carbon is not None
+            reason = (
+                f"deferred {best_offset} ticks: chosen carbon={best_carbon:.4f} kgCO2 "
+                f"vs immediate={immediate_carbon:.4f} kgCO2 "
+                f"(candidates={candidates_evaluated})"
+            )
+
+        return ScheduleDecision(
+            start_offset=best_offset,
+            estimated_carbon=best_carbon,
+            policy_name="lowest",
+            reason=reason,
+            candidates_evaluated=candidates_evaluated,
+            best_alternative_carbon=second_best_carbon,
+        )
+
+
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
+    "lowest": LowestIntensityPolicy,
 }
