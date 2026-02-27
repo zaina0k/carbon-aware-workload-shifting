@@ -76,12 +76,15 @@ class BaselinePolicy(SchedulingPolicy):
 
 
 class LowestIntensityPolicy(SchedulingPolicy):
-    """Defer each task to the tick within its waiting window that yields minimum carbon.
+    """Defer each task to the tick within its waiting window with the lowest
+    instantaneous carbon intensity, per blueprint §6.2.2.
 
-    Scans every candidate offset in [0, task.waiting_window_ticks], computes the
-    total carbon cost of running the task at that offset, and selects the offset
-    with the lowest carbon. Ties resolve to the earliest (lowest) offset so the
-    scheduler prefers less delay when two candidates are equally clean.
+    Scans every candidate offset in [0, task.waiting_window_ticks] and selects
+    the offset whose start-tick intensity is lowest. This is a greedy heuristic
+    that optimises the starting instant, not integrated carbon over the task's
+    runtime — longer tasks may therefore see degradation once execution passes
+    the chosen start tick. Ties resolve to the earliest (lowest) offset. Offsets
+    whose execution would run past the end of the trace are skipped.
     """
 
     def schedule(
@@ -90,7 +93,7 @@ class LowestIntensityPolicy(SchedulingPolicy):
         current_tick: int,
         trace: CarbonTrace,
     ) -> ScheduleDecision:
-        """Select the offset within the waiting window that minimises carbon.
+        """Select the offset whose start-tick intensity is lowest.
 
         Args:
             task: The task to be scheduled.
@@ -98,42 +101,59 @@ class LowestIntensityPolicy(SchedulingPolicy):
             trace: The carbon intensity trace for the simulation window.
 
         Returns:
-            ScheduleDecision whose start_offset is the lowest-carbon candidate
-            within [0, task.waiting_window_ticks]. Offsets that would run past
-            the end of the trace are skipped.
+            ScheduleDecision whose start_offset is the offset in
+            [0, task.waiting_window_ticks] with minimum instantaneous intensity.
+            Offsets that would run past the end of the trace are skipped.
         """
         trace_length = len(trace.tick_intensities)
         best_offset = 0
-        best_carbon: float | None = None
-        second_best_carbon: float | None = None
-        immediate_carbon: float | None = None
+        best_intensity: float | None = None
+        second_best_intensity: float | None = None
+        second_best_offset: int | None = None
         candidates_evaluated = 0
 
         for offset in range(task.waiting_window_ticks + 1):
             start_tick = current_tick + offset
             if start_tick + task.duration_ticks > trace_length:
                 break
-            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            intensity = trace.intensity_at(start_tick)
             candidates_evaluated += 1
-            if offset == 0:
-                immediate_carbon = carbon
-            if best_carbon is None or carbon < best_carbon:
-                second_best_carbon = best_carbon
-                best_carbon = carbon
+            if best_intensity is None or intensity < best_intensity:
+                if best_intensity is not None:
+                    second_best_intensity = best_intensity
+                    second_best_offset = best_offset
+                best_intensity = intensity
                 best_offset = offset
-            elif second_best_carbon is None or carbon < second_best_carbon:
-                second_best_carbon = carbon
+            elif second_best_intensity is None or intensity < second_best_intensity:
+                second_best_intensity = intensity
+                second_best_offset = offset
 
-        assert best_carbon is not None
+        assert best_intensity is not None
+
+        best_carbon = trace.total_carbon(
+            current_tick + best_offset, task.duration_ticks, task.cpus
+        )
+        immediate_carbon = trace.total_carbon(
+            current_tick, task.duration_ticks, task.cpus
+        )
+        second_best_carbon: float | None = None
+        if second_best_offset is not None:
+            second_best_carbon = trace.total_carbon(
+                current_tick + second_best_offset,
+                task.duration_ticks,
+                task.cpus,
+            )
+
         if best_offset == 0:
             reason = (
-                f"immediate execution cheapest within waiting window "
-                f"(carbon={best_carbon:.4f} kgCO2, candidates={candidates_evaluated})"
+                f"immediate execution has lowest instantaneous intensity within "
+                f"waiting window (intensity={best_intensity:.4f} kgCO2/kWh, "
+                f"carbon={best_carbon:.4f} kgCO2, candidates={candidates_evaluated})"
             )
         else:
-            assert immediate_carbon is not None
             reason = (
-                f"deferred {best_offset} ticks: chosen carbon={best_carbon:.4f} kgCO2 "
+                f"deferred {best_offset} ticks: chosen intensity="
+                f"{best_intensity:.4f} kgCO2/kWh (carbon={best_carbon:.4f} kgCO2) "
                 f"vs immediate={immediate_carbon:.4f} kgCO2 "
                 f"(candidates={candidates_evaluated})"
             )

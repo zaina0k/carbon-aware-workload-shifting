@@ -218,18 +218,17 @@ def test_lowest_skips_offsets_that_overflow_trace_end():
     # Trace length 5, task duration 2, current_tick=2, waiting_window=5:
     # only offsets 0 (start=2, end=4) and 1 (start=3, end=5) fit.
     # Offsets 2..5 would end at 6..9, beyond trace length 5 — must be skipped.
-    # Offset 1 is cheaper, so it must be chosen despite later offsets having
-    # intensity 0 in the trace (which do not exist — they would be out of bounds).
     intensities = np.array([9.0, 9.0, 1.0, 0.1, 1.0], dtype=float)
     trace = _make_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=5)
 
     decision = LowestIntensityPolicy().schedule(task, current_tick=2, trace=trace)
 
-    # Offset 0: ticks 2..3 = 1.0 + 0.1 = 1.1
-    # Offset 1: ticks 3..4 = 0.1 + 1.0 = 1.1
-    # Tie — earliest wins → offset 0.
-    assert decision.start_offset == 0
+    # Offset 0: start tick 2, intensity 1.0.
+    # Offset 1: start tick 3, intensity 0.1 ← minimum instantaneous.
+    # estimated_carbon reports the actual integrated cost of running at the
+    # chosen offset: ticks 3..4 = 0.1 + 1.0 = 1.1.
+    assert decision.start_offset == 1
     assert decision.estimated_carbon == pytest.approx(1.1)
 
 
@@ -309,19 +308,24 @@ def test_lowest_candidates_evaluated_is_one_when_only_offset_zero_fits():
 
 
 def test_lowest_best_alternative_carbon_is_second_lowest():
-    # Offset 0: [1.0, 1.0] = 2.0
-    # Offset 1: [1.0, 0.1] = 1.1  ← second-lowest
-    # Offset 2: [0.1, 0.05] = 0.15 ← lowest
-    # Offset 3: [0.05, 0.5] = 0.55
+    # Instantaneous intensity at each candidate start tick:
+    # Offset 0: tick 0 → 1.0
+    # Offset 1: tick 1 → 1.0 (tie with 0; earliest kept)
+    # Offset 2: tick 2 → 0.1       ← second-lowest instantaneous
+    # Offset 3: tick 3 → 0.05      ← lowest instantaneous
+    # best_alternative_carbon is the integrated cost at the offset with the
+    # second-lowest intensity (offset 2): ticks 2..3 = 0.1 + 0.05 = 0.15.
+    # estimated_carbon is the integrated cost at the chosen offset 3:
+    # ticks 3..4 = 0.05 + 0.5 = 0.55.
     intensities = np.array([1.0, 1.0, 0.1, 0.05, 0.5, 0.5], dtype=float)
     trace = _make_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=3)
 
     decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
 
-    assert decision.start_offset == 2
-    assert decision.estimated_carbon == pytest.approx(0.15)
-    assert decision.best_alternative_carbon == pytest.approx(0.55)
+    assert decision.start_offset == 3
+    assert decision.estimated_carbon == pytest.approx(0.55)
+    assert decision.best_alternative_carbon == pytest.approx(0.15)
 
 
 def test_lowest_best_alternative_carbon_is_none_when_only_one_candidate():
