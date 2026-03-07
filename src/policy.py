@@ -203,15 +203,21 @@ class WindowOptimalPolicy(SchedulingPolicy):
         trace_length = len(trace.tick_intensities)
         best_offset = 0
         best_carbon: float | None = None
+        second_best_carbon: float | None = None
+        candidates_evaluated = 0
 
         for offset in range(0, task.waiting_window_ticks + 1, trace.ticks_per_hour):
             start_tick = current_tick + offset
             if start_tick + task.duration_ticks > trace_length:
                 break
             carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            candidates_evaluated += 1
             if best_carbon is None or carbon < best_carbon:
+                second_best_carbon = best_carbon
                 best_carbon = carbon
                 best_offset = offset
+            elif second_best_carbon is None or carbon < second_best_carbon:
+                second_best_carbon = carbon
 
         assert best_carbon is not None
 
@@ -220,8 +226,8 @@ class WindowOptimalPolicy(SchedulingPolicy):
             estimated_carbon=best_carbon,
             policy_name="window",
             reason="window-optimal hourly-offset integrated-carbon scan",
-            candidates_evaluated=1,
-            best_alternative_carbon=None,
+            candidates_evaluated=candidates_evaluated,
+            best_alternative_carbon=second_best_carbon,
         )
 
 
