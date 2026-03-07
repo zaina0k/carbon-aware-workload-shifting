@@ -252,4 +252,5 @@ class WindowOptimalPolicy(SchedulingPolicy):
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
     "lowest": LowestIntensityPolicy,
+    "window": WindowOptimalPolicy,
 }
