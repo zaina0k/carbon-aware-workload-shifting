@@ -469,3 +469,93 @@ def test_window_skips_sub_hourly_minima_that_lowest_would_catch():
 
     assert decision.start_offset == 2
     assert decision.estimated_carbon == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# WindowOptimalPolicy — edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_window_skips_hourly_offsets_that_overflow_trace_end():
+    # Trace length 8, ticks_per_hour=2, duration=4, current_tick=2, window=6.
+    # Hourly offsets would be {0, 2, 4, 6}:
+    #   0: start=2, end=6, fits.
+    #   2: start=4, end=8, fits (end == trace length is in-bounds per slicing).
+    #   4: start=6, end=10, overflow — break.
+    #   6: never evaluated (monotonic overflow).
+    # Carbons:
+    #   offset 0: ticks 2..5 = 1.0+1.0+0.1+0.1 = 2.2
+    #   offset 2: ticks 4..7 = 0.1+0.1+0.5+0.5 = 1.2   ← minimum
+    intensities = np.array(
+        [0.3, 0.3, 1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=2, trace=trace)
+
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(1.2)
+
+
+def test_window_with_waiting_window_less_than_ticks_per_hour_returns_offset_zero():
+    # ticks_per_hour=4, waiting_window=3. range(0, 4, 4) yields only {0} —
+    # the next hourly offset (4) exceeds the inclusive upper bound (3).
+    # Later ticks may be far cheaper, but Window cannot reach them at this
+    # resolution within the given window.
+    intensities = np.array(
+        [1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float
+    )
+    trace = _make_window_trace(intensities, ticks_per_hour=4)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=3)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+
+
+def test_window_with_waiting_window_exactly_ticks_per_hour_evaluates_two_candidates():
+    # waiting_window=2 == ticks_per_hour. range(0, 3, 2) yields {0, 2} —
+    # the inclusive upper bound lands exactly on the second hourly tick.
+    # Confirms the off-by-one at the window boundary: a hour-2 offset IS
+    # reachable with waiting_window == ticks_per_hour, not cut off.
+    intensities = np.array([1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=2)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    # offset 0: 2.0, offset 2: 0.2 → offset 2 wins.
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.candidates_evaluated == 2
+
+
+def test_window_tie_breaks_to_earliest_offset():
+    # Flat trace: every hourly-aligned offset yields identical integrated
+    # carbon. Strict `<` comparison means the first (earliest) candidate
+    # is never displaced, so offset 0 must win.
+    intensities = np.full(10, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+
+
+def test_window_when_only_offset_zero_fits():
+    # Trace length 4, duration=4, current_tick=0, window=6, ticks_per_hour=2.
+    # Offset 0: start=0, end=4, fits. Offset 2: start=2, end=6, overflows (6 > 4).
+    # Only one hourly-aligned candidate; the loop breaks at offset 2.
+    intensities = np.full(4, 0.5, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+    assert decision.candidates_evaluated == 1
+    assert decision.best_alternative_carbon is None
