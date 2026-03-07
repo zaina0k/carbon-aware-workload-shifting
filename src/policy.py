@@ -221,11 +221,29 @@ class WindowOptimalPolicy(SchedulingPolicy):
 
         assert best_carbon is not None
 
+        if best_offset == 0:
+            reason = (
+                f"immediate execution has lowest integrated carbon within "
+                f"waiting window under hourly-step scan "
+                f"(carbon={best_carbon:.4f} kgCO2, "
+                f"candidates={candidates_evaluated})"
+            )
+        else:
+            immediate_carbon = trace.total_carbon(
+                current_tick, task.duration_ticks, task.cpus
+            )
+            reason = (
+                f"deferred {best_offset} ticks: chosen carbon="
+                f"{best_carbon:.4f} kgCO2 vs immediate="
+                f"{immediate_carbon:.4f} kgCO2 under hourly-step scan "
+                f"(candidates={candidates_evaluated})"
+            )
+
         return ScheduleDecision(
             start_offset=best_offset,
             estimated_carbon=best_carbon,
             policy_name="window",
-            reason="window-optimal hourly-offset integrated-carbon scan",
+            reason=reason,
             candidates_evaluated=candidates_evaluated,
             best_alternative_carbon=second_best_carbon,
         )
