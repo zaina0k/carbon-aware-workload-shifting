@@ -168,6 +168,63 @@ class LowestIntensityPolicy(SchedulingPolicy):
         )
 
 
+class WindowOptimalPolicy(SchedulingPolicy):
+    """Evaluate integrated carbon cost at hourly-aligned offsets within the
+    waiting window, per blueprint §6.2.3.
+
+    Scans offsets in range(0, task.waiting_window_ticks + 1, trace.ticks_per_hour)
+    and selects the offset whose trace.total_carbon() over the task's full
+    runtime is lowest. Hourly stepping trades resolution for computation: sub-hour
+    local minima may be missed, but the integrated objective captures cost across
+    the entire execution window rather than just the starting instant, which is
+    expected to beat LowestIntensityPolicy on tasks long enough to span
+    meaningful intensity variation. Ties resolve to the earliest (lowest) offset.
+    Offsets whose execution would run past the end of the trace are skipped.
+    """
+
+    def schedule(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> ScheduleDecision:
+        """Select the hourly-aligned offset that minimises integrated carbon.
+
+        Args:
+            task: The task to be scheduled.
+            current_tick: The tick at which the decision is made.
+            trace: The carbon intensity trace for the simulation window.
+
+        Returns:
+            ScheduleDecision whose start_offset is an hourly-aligned offset in
+            [0, task.waiting_window_ticks] minimising trace.total_carbon().
+            Offsets that would run past the end of the trace are skipped.
+        """
+        trace_length = len(trace.tick_intensities)
+        best_offset = 0
+        best_carbon: float | None = None
+
+        for offset in range(0, task.waiting_window_ticks + 1, trace.ticks_per_hour):
+            start_tick = current_tick + offset
+            if start_tick + task.duration_ticks > trace_length:
+                break
+            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            if best_carbon is None or carbon < best_carbon:
+                best_carbon = carbon
+                best_offset = offset
+
+        assert best_carbon is not None
+
+        return ScheduleDecision(
+            start_offset=best_offset,
+            estimated_carbon=best_carbon,
+            policy_name="window",
+            reason="window-optimal hourly-offset integrated-carbon scan",
+            candidates_evaluated=1,
+            best_alternative_carbon=None,
+        )
+
+
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
     "lowest": LowestIntensityPolicy,
