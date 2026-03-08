@@ -559,3 +559,105 @@ def test_window_when_only_offset_zero_fits():
     assert decision.estimated_carbon == pytest.approx(2.0)
     assert decision.candidates_evaluated == 1
     assert decision.best_alternative_carbon is None
+
+
+# ---------------------------------------------------------------------------
+# WindowOptimalPolicy — bookkeeping fields and reason string
+# ---------------------------------------------------------------------------
+
+
+def test_window_candidates_evaluated_matches_hourly_offsets_when_all_fit():
+    # waiting_window=6, ticks_per_hour=2 → hourly offsets {0, 2, 4, 6} = 4
+    # candidates. The trace is long enough that none overflow, so the count
+    # must reflect the full hourly grid within the window.
+    intensities = np.full(20, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.candidates_evaluated == 4
+
+
+def test_window_best_alternative_carbon_is_second_lowest_integrated_carbon():
+    # Hourly offsets {0, 2, 4, 6} evaluate to carbons {2.0, 0.6, 0.2, 1.0}.
+    # Ordered: 0.2 (offset 4) < 0.6 (offset 2) < 1.0 (offset 6) < 2.0 (offset 0).
+    # best_alternative_carbon must be 0.6 — the second-lowest integrated
+    # carbon — NOT the immediate (offset 0) nor a second-lowest instantaneous
+    # intensity. This contrasts deliberately with LowestIntensityPolicy's
+    # semantics, where best_alternative_carbon is the integrated cost at the
+    # offset with the second-lowest *intensity*.
+    intensities = np.array(
+        [1.0, 1.0, 0.3, 0.3, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 4
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.best_alternative_carbon == pytest.approx(0.6)
+
+
+def test_window_reason_for_immediate_mentions_candidates_and_carbon():
+    # Offset 0 is cheapest. Immediate branch must surface the integrated
+    # carbon at the chosen offset, the candidates count, and the hourly-step
+    # discriminator that distinguishes the reason from Lowest's.
+    intensities = np.array(
+        [0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert "immediate" in decision.reason.lower()
+    assert "hourly-step" in decision.reason
+    assert "candidates=4" in decision.reason
+    assert "0.2000" in decision.reason  # integrated carbon at offset 0
+
+
+def test_window_reason_for_deferred_mentions_offset_and_immediate_carbon():
+    # Offset 4 is cheapest; immediate (offset 0) integrated carbon is 2.0.
+    # Deferred branch must surface offset, chosen carbon, immediate carbon
+    # comparator, and the hourly-step discriminator.
+    intensities = np.array(
+        [1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 4
+    assert "deferred 4 ticks" in decision.reason
+    assert "0.2000" in decision.reason  # chosen carbon
+    assert "immediate=2.0000" in decision.reason
+    assert "hourly-step" in decision.reason
+    assert "candidates=4" in decision.reason
+
+
+def test_window_reason_is_distinct_from_lowest_by_hourly_step_signature():
+    # The "hourly-step" substring is the defining algorithmic discriminator
+    # in the reason string. Lowest's reason mentions "instantaneous intensity"
+    # and omits "hourly-step"; Window's mentions "hourly-step" and omits
+    # instantaneous-intensity wording. Locking this contract ensures that
+    # a reviewer filtering details.csv reasons by policy-specific keyword
+    # always succeeds, even if future wording tweaks rearrange other tokens.
+    intensities = np.full(10, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=4)
+
+    window_decision = WindowOptimalPolicy().schedule(
+        task, current_tick=0, trace=trace
+    )
+    lowest_decision = LowestIntensityPolicy().schedule(
+        task, current_tick=0, trace=trace
+    )
+
+    assert "hourly-step" in window_decision.reason
+    assert "hourly-step" not in lowest_decision.reason
+    assert "instantaneous intensity" in lowest_decision.reason.lower()
+    assert "instantaneous intensity" not in window_decision.reason.lower()
