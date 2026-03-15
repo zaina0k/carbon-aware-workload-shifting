@@ -1,0 +1,9 @@
+Datetime (UTC),Country,Zone name,Zone id,carbon_intensity_avg,Carbon intensity gCO₂eq/kWh (Life cycle),Carbon-free energy percentage (CFE%),Renewable energy percentage (RE%),Data source,Data estimated,Data estimation method
+2024-01-01T00:00:00.000000,Great Britain,Great Britain,GB,500.00,600.00,10.00,5.00,test,false,""
+2024-01-01T01:00:00.000000,Great Britain,Great Britain,GB,10.00,20.00,95.00,90.00,test,false,""
+2024-01-01T02:00:00.000000,Great Britain,Great Britain,GB,400.00,500.00,20.00,10.00,test,false,""
+2024-01-01T03:00:00.000000,Great Britain,Great Britain,GB,100.00,150.00,60.00,45.00,test,false,""
+2024-01-01T04:00:00.000000,Great Britain,Great Britain,GB,100.00,150.00,60.00,45.00,test,false,""
+2024-01-01T05:00:00.000000,Great Britain,Great Britain,GB,400.00,500.00,20.00,10.00,test,false,""
+2024-01-01T06:00:00.000000,Great Britain,Great Britain,GB,400.00,500.00,20.00,10.00,test,false,""
+2024-01-01T07:00:00.000000,Great Britain,Great Britain,GB,400.00,500.00,20.00,10.00,test,false,""

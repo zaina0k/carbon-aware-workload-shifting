@@ -449,3 +449,133 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
         assert 0 <= delay <= window, (
             f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
         )
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 5 — WindowOptimalPolicy end-to-end
+#
+# Uses a dedicated 8-hour fixture designed to differentiate Window from
+# Lowest. Intensity pattern (gCO2/kWh per hour):
+#   h0=500, h1=10, h2=400, h3=100, h4=100, h5=400, h6=400, h7=400
+#
+# A single 2-hour task arrives at tick 0. At 720 ticks/hour that's exactly
+# SHORT_QUEUE_THRESHOLD (1440 ticks), so the task routes to the long queue
+# and receives a 24h waiting window — plenty of room for all hourly-aligned
+# Window offsets to fit within the 8-hour trace.
+#
+# Hand-computed expectations (kg CO2, cpus=1, duration=1440 ticks):
+#   Baseline picks offset 0:     h0+h1 = 0.50 + 0.01 = 0.51
+#   Lowest picks offset 720:     h1+h2 = 0.01 + 0.40 = 0.41
+#     — Lowest locks onto the single-tick intensity trap at hour 1 but the
+#       task's second hour then runs at intensity 400, swamping the saving.
+#   Window picks offset 2160:    h3+h4 = 0.10 + 0.10 = 0.20
+#     — Window ignores the narrow trough and finds the flat 2-hour plateau,
+#       which is the dissertation-relevant advantage of integrated search
+#       per blueprint §6.2.3.
+#
+# Expected strict ordering: window (0.20) < lowest (0.41) < baseline (0.51).
+# ---------------------------------------------------------------------------
+
+_SMALL_WINDOW_CONFIG = SimulationConfig(
+    carbon_trace_path=Path("data/small-window-GB-hourly.csv"),
+    task_trace_path=Path("data/small-window-feed-input.csv"),
+    carbon_start_index=0,
+    carbon_window_hours=8,
+    # 17280 ticks = 24h * 720 ticks/h, matching the `--waiting-times 24`
+    # hours→ticks conversion the CLI performs. SimulationConfig stores ticks
+    # directly; the unit mismatch (config=ticks, CLI arg=hours) is a known
+    # quirk of the config pipeline — see CP4 _SMALL_LOWEST_CONFIG for the
+    # same pattern where the two happen to coincide numerically.
+    waiting_times=(17280,),
+    policy_name="window",
+    reserved_instances=1,
+    allow_spot=False,
+    output_dir=Path("experiments/out"),
+    verbose=False,
+    random_seed=42,
+    tick_seconds=5,
+)
+
+
+def _small_window_argv(output_dir: Path, policy: str = "window") -> list[str]:
+    return [
+        "--carbon-trace", "data/small-window-GB-hourly.csv",
+        "--task-trace", "data/small-window-feed-input.csv",
+        "--policy", policy,
+        "--output-dir", str(output_dir),
+        "--waiting-times", "24",
+        "--carbon-window-hours", "8",
+    ]
+
+
+def test_e2e_window_completes_without_error(tmp_path) -> None:
+    main(_small_window_argv(tmp_path))
+
+
+def test_e2e_window_summary_policy_name(tmp_path) -> None:
+    main(_small_window_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["policy_name"] == "window"
+
+
+def test_e2e_window_total_carbon_at_most_lowest_on_long_task_fixture(tmp_path) -> None:
+    """Window's integrated search must not produce more carbon than Lowest's
+    greedy start-tick heuristic on a fixture where Window's advantage exists."""
+    lowest_dir = tmp_path / "lowest"
+    window_dir = tmp_path / "window"
+    lowest_dir.mkdir()
+    window_dir.mkdir()
+
+    main(_small_window_argv(lowest_dir, policy="lowest"))
+    main(_small_window_argv(window_dir, policy="window"))
+
+    lowest_carbon = _summary_total_carbon(lowest_dir / "summary.csv")
+    window_carbon = _summary_total_carbon(window_dir / "summary.csv")
+
+    assert window_carbon <= lowest_carbon + 1e-9
+
+
+def test_e2e_window_beats_lowest_by_margin_on_long_task_fixture(tmp_path) -> None:
+    """On a fixture designed to expose Lowest's instantaneous-intensity trap,
+    Window must achieve a strict, sizeable reduction — this is the CP5
+    dissertation-relevant empirical claim per blueprint §15 validation.
+
+    Hand-computed: lowest 0.41 kg, window 0.20 kg (~51% reduction).
+    Assertion tolerates future fixture tweaks but rejects any regression
+    that collapses the margin to less than 25%.
+    """
+    lowest_dir = tmp_path / "lowest"
+    window_dir = tmp_path / "window"
+    lowest_dir.mkdir()
+    window_dir.mkdir()
+
+    main(_small_window_argv(lowest_dir, policy="lowest"))
+    main(_small_window_argv(window_dir, policy="window"))
+
+    lowest_carbon = _summary_total_carbon(lowest_dir / "summary.csv")
+    window_carbon = _summary_total_carbon(window_dir / "summary.csv")
+
+    # Window must beat Lowest by at least 25% on this purpose-built fixture.
+    assert window_carbon <= lowest_carbon * 0.75
+
+
+def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
+    """Every task's delay_ticks must be >= 0 and <= its waiting_window_ticks.
+    The Window policy's hourly-step search must never overshoot the window."""
+    main(_small_window_argv(tmp_path))
+
+    tasks = load_tasks(_SMALL_WINDOW_CONFIG)
+    window_by_id = {t.task_id: t.waiting_window_ticks for t in tasks}
+
+    with open(tmp_path / "details.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    assert len(rows) >= 1
+    for row in rows:
+        task_id = int(row["task_id"])
+        delay = int(row["delay_ticks"])
+        window = window_by_id[task_id]
+        assert 0 <= delay <= window, (
+            f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
+        )

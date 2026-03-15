@@ -4,7 +4,12 @@ import numpy as np
 import pytest
 
 from src.models import CarbonTrace, ScheduleDecision, Task
-from src.policy import BaselinePolicy, LowestIntensityPolicy, SchedulingPolicy
+from src.policy import (
+    BaselinePolicy,
+    LowestIntensityPolicy,
+    SchedulingPolicy,
+    WindowOptimalPolicy,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -218,18 +223,17 @@ def test_lowest_skips_offsets_that_overflow_trace_end():
     # Trace length 5, task duration 2, current_tick=2, waiting_window=5:
     # only offsets 0 (start=2, end=4) and 1 (start=3, end=5) fit.
     # Offsets 2..5 would end at 6..9, beyond trace length 5 — must be skipped.
-    # Offset 1 is cheaper, so it must be chosen despite later offsets having
-    # intensity 0 in the trace (which do not exist — they would be out of bounds).
     intensities = np.array([9.0, 9.0, 1.0, 0.1, 1.0], dtype=float)
     trace = _make_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=5)
 
     decision = LowestIntensityPolicy().schedule(task, current_tick=2, trace=trace)
 
-    # Offset 0: ticks 2..3 = 1.0 + 0.1 = 1.1
-    # Offset 1: ticks 3..4 = 0.1 + 1.0 = 1.1
-    # Tie — earliest wins → offset 0.
-    assert decision.start_offset == 0
+    # Offset 0: start tick 2, intensity 1.0.
+    # Offset 1: start tick 3, intensity 0.1 ← minimum instantaneous.
+    # estimated_carbon reports the actual integrated cost of running at the
+    # chosen offset: ticks 3..4 = 0.1 + 1.0 = 1.1.
+    assert decision.start_offset == 1
     assert decision.estimated_carbon == pytest.approx(1.1)
 
 
@@ -309,19 +313,24 @@ def test_lowest_candidates_evaluated_is_one_when_only_offset_zero_fits():
 
 
 def test_lowest_best_alternative_carbon_is_second_lowest():
-    # Offset 0: [1.0, 1.0] = 2.0
-    # Offset 1: [1.0, 0.1] = 1.1  ← second-lowest
-    # Offset 2: [0.1, 0.05] = 0.15 ← lowest
-    # Offset 3: [0.05, 0.5] = 0.55
+    # Instantaneous intensity at each candidate start tick:
+    # Offset 0: tick 0 → 1.0
+    # Offset 1: tick 1 → 1.0 (tie with 0; earliest kept)
+    # Offset 2: tick 2 → 0.1       ← second-lowest instantaneous
+    # Offset 3: tick 3 → 0.05      ← lowest instantaneous
+    # best_alternative_carbon is the integrated cost at the offset with the
+    # second-lowest intensity (offset 2): ticks 2..3 = 0.1 + 0.05 = 0.15.
+    # estimated_carbon is the integrated cost at the chosen offset 3:
+    # ticks 3..4 = 0.05 + 0.5 = 0.55.
     intensities = np.array([1.0, 1.0, 0.1, 0.05, 0.5, 0.5], dtype=float)
     trace = _make_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=3)
 
     decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
 
-    assert decision.start_offset == 2
-    assert decision.estimated_carbon == pytest.approx(0.15)
-    assert decision.best_alternative_carbon == pytest.approx(0.55)
+    assert decision.start_offset == 3
+    assert decision.estimated_carbon == pytest.approx(0.55)
+    assert decision.best_alternative_carbon == pytest.approx(0.15)
 
 
 def test_lowest_best_alternative_carbon_is_none_when_only_one_candidate():
@@ -362,3 +371,293 @@ def test_lowest_reason_for_deferred_mentions_offset_and_immediate_carbon():
     assert "0.2000" in decision.reason  # chosen carbon
     assert "immediate=2.0000" in decision.reason
     assert "candidates=6" in decision.reason
+
+
+# ---------------------------------------------------------------------------
+# WindowOptimalPolicy — happy path
+# ---------------------------------------------------------------------------
+
+
+def _make_window_trace(
+    tick_intensities: np.ndarray, ticks_per_hour: int = 2
+) -> CarbonTrace:
+    """Build a CarbonTrace with a small ticks_per_hour so hourly offsets are
+    tractable at the fixture sizes used in unit tests (the default 720 would
+    collapse the search space to a single candidate for any realistic trace
+    length in a test)."""
+    return CarbonTrace(
+        name="test-window-trace",
+        hourly_intensities=tick_intensities,
+        tick_intensities=tick_intensities,
+        start_index=0,
+        ticks_per_hour=ticks_per_hour,
+    )
+
+
+def test_window_selects_deferred_hourly_offset_when_later_is_cheaper():
+    # ticks_per_hour=2; hourly-aligned offsets within waiting_window=6 are
+    # {0, 2, 4, 6}. duration=2 → integrated carbon per offset:
+    #   0: ticks 0..1 = 1.0+1.0 = 2.0
+    #   2: ticks 2..3 = 0.5+0.5 = 1.0
+    #   4: ticks 4..5 = 0.1+0.1 = 0.2   ← minimum
+    #   6: ticks 6..7 = 0.5+0.5 = 1.0
+    intensities = np.array(
+        [1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 4
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.policy_name == "window"
+
+
+def test_window_selects_immediate_when_current_hour_is_cheapest():
+    # Hourly offsets {0, 2, 4, 6}. Integrated carbon:
+    #   0: 0.1+0.1 = 0.2   ← minimum
+    #   2: 0.5+0.5 = 1.0
+    #   4: 1.0+1.0 = 2.0
+    #   6: 1.0+1.0 = 2.0
+    intensities = np.array(
+        [0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.policy_name == "window"
+
+
+def test_window_with_zero_waiting_window_returns_offset_zero():
+    # waiting_window_ticks=0 → range(0, 1, ticks_per_hour) yields only offset 0
+    # regardless of how cheap later ticks are.
+    intensities = np.array([1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=0)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+    assert decision.policy_name == "window"
+
+
+def test_window_skips_sub_hourly_minima_that_lowest_would_catch():
+    # Deep sub-hour trough at offset 5 (single-tick spike down). Lowest
+    # (instantaneous) would lock onto it; Window (hourly-step) cannot see it
+    # because 5 is not divisible by ticks_per_hour=2. This is the defining
+    # resolution trade-off stated in blueprint §6.2.3.
+    # Hourly offsets {0, 2, 4, 6}; duration=2:
+    #   0: 1.0+1.0 = 2.0
+    #   2: 0.5+0.5 = 1.0   ← Window minimum
+    #   4: 1.0+0.1 = 1.1
+    #   6: 0.1+1.0 = 1.1
+    # Lowest (instantaneous at start tick) would inspect offsets 0..6 and
+    # pick the intensity=0.1 at tick 5 (offset 5) — unreachable for Window.
+    intensities = np.array(
+        [1.0, 1.0, 0.5, 0.5, 1.0, 0.1, 1.0, 1.0], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# WindowOptimalPolicy — edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_window_skips_hourly_offsets_that_overflow_trace_end():
+    # Trace length 8, ticks_per_hour=2, duration=4, current_tick=2, window=6.
+    # Hourly offsets would be {0, 2, 4, 6}:
+    #   0: start=2, end=6, fits.
+    #   2: start=4, end=8, fits (end == trace length is in-bounds per slicing).
+    #   4: start=6, end=10, overflow — break.
+    #   6: never evaluated (monotonic overflow).
+    # Carbons:
+    #   offset 0: ticks 2..5 = 1.0+1.0+0.1+0.1 = 2.2
+    #   offset 2: ticks 4..7 = 0.1+0.1+0.5+0.5 = 1.2   ← minimum
+    intensities = np.array(
+        [0.3, 0.3, 1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=2, trace=trace)
+
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(1.2)
+
+
+def test_window_with_waiting_window_less_than_ticks_per_hour_returns_offset_zero():
+    # ticks_per_hour=4, waiting_window=3. range(0, 4, 4) yields only {0} —
+    # the next hourly offset (4) exceeds the inclusive upper bound (3).
+    # Later ticks may be far cheaper, but Window cannot reach them at this
+    # resolution within the given window.
+    intensities = np.array(
+        [1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float
+    )
+    trace = _make_window_trace(intensities, ticks_per_hour=4)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=3)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+
+
+def test_window_with_waiting_window_exactly_ticks_per_hour_evaluates_two_candidates():
+    # waiting_window=2 == ticks_per_hour. range(0, 3, 2) yields {0, 2} —
+    # the inclusive upper bound lands exactly on the second hourly tick.
+    # Confirms the off-by-one at the window boundary: a hour-2 offset IS
+    # reachable with waiting_window == ticks_per_hour, not cut off.
+    intensities = np.array([1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=2)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    # offset 0: 2.0, offset 2: 0.2 → offset 2 wins.
+    assert decision.start_offset == 2
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.candidates_evaluated == 2
+
+
+def test_window_tie_breaks_to_earliest_offset():
+    # Flat trace: every hourly-aligned offset yields identical integrated
+    # carbon. Strict `<` comparison means the first (earliest) candidate
+    # is never displaced, so offset 0 must win.
+    intensities = np.full(10, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+
+
+def test_window_when_only_offset_zero_fits():
+    # Trace length 4, duration=4, current_tick=0, window=6, ticks_per_hour=2.
+    # Offset 0: start=0, end=4, fits. Offset 2: start=2, end=6, overflows (6 > 4).
+    # Only one hourly-aligned candidate; the loop breaks at offset 2.
+    intensities = np.full(4, 0.5, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=4, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert decision.estimated_carbon == pytest.approx(2.0)
+    assert decision.candidates_evaluated == 1
+    assert decision.best_alternative_carbon is None
+
+
+# ---------------------------------------------------------------------------
+# WindowOptimalPolicy — bookkeeping fields and reason string
+# ---------------------------------------------------------------------------
+
+
+def test_window_candidates_evaluated_matches_hourly_offsets_when_all_fit():
+    # waiting_window=6, ticks_per_hour=2 → hourly offsets {0, 2, 4, 6} = 4
+    # candidates. The trace is long enough that none overflow, so the count
+    # must reflect the full hourly grid within the window.
+    intensities = np.full(20, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.candidates_evaluated == 4
+
+
+def test_window_best_alternative_carbon_is_second_lowest_integrated_carbon():
+    # Hourly offsets {0, 2, 4, 6} evaluate to carbons {2.0, 0.6, 0.2, 1.0}.
+    # Ordered: 0.2 (offset 4) < 0.6 (offset 2) < 1.0 (offset 6) < 2.0 (offset 0).
+    # best_alternative_carbon must be 0.6 — the second-lowest integrated
+    # carbon — NOT the immediate (offset 0) nor a second-lowest instantaneous
+    # intensity. This contrasts deliberately with LowestIntensityPolicy's
+    # semantics, where best_alternative_carbon is the integrated cost at the
+    # offset with the second-lowest *intensity*.
+    intensities = np.array(
+        [1.0, 1.0, 0.3, 0.3, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 4
+    assert decision.estimated_carbon == pytest.approx(0.2)
+    assert decision.best_alternative_carbon == pytest.approx(0.6)
+
+
+def test_window_reason_for_immediate_mentions_candidates_and_carbon():
+    # Offset 0 is cheapest. Immediate branch must surface the integrated
+    # carbon at the chosen offset, the candidates count, and the hourly-step
+    # discriminator that distinguishes the reason from Lowest's.
+    intensities = np.array(
+        [0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 0
+    assert "immediate" in decision.reason.lower()
+    assert "hourly-step" in decision.reason
+    assert "candidates=4" in decision.reason
+    assert "0.2000" in decision.reason  # integrated carbon at offset 0
+
+
+def test_window_reason_for_deferred_mentions_offset_and_immediate_carbon():
+    # Offset 4 is cheapest; immediate (offset 0) integrated carbon is 2.0.
+    # Deferred branch must surface offset, chosen carbon, immediate carbon
+    # comparator, and the hourly-step discriminator.
+    intensities = np.array(
+        [1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float
+    )
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=6)
+
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+
+    assert decision.start_offset == 4
+    assert "deferred 4 ticks" in decision.reason
+    assert "0.2000" in decision.reason  # chosen carbon
+    assert "immediate=2.0000" in decision.reason
+    assert "hourly-step" in decision.reason
+    assert "candidates=4" in decision.reason
+
+
+def test_window_reason_is_distinct_from_lowest_by_hourly_step_signature():
+    # The "hourly-step" substring is the defining algorithmic discriminator
+    # in the reason string. Lowest's reason mentions "instantaneous intensity"
+    # and omits "hourly-step"; Window's mentions "hourly-step" and omits
+    # instantaneous-intensity wording. Locking this contract ensures that
+    # a reviewer filtering details.csv reasons by policy-specific keyword
+    # always succeeds, even if future wording tweaks rearrange other tokens.
+    intensities = np.full(10, 0.3, dtype=float)
+    trace = _make_window_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=4)
+
+    window_decision = WindowOptimalPolicy().schedule(
+        task, current_tick=0, trace=trace
+    )
+    lowest_decision = LowestIntensityPolicy().schedule(
+        task, current_tick=0, trace=trace
+    )
+
+    assert "hourly-step" in window_decision.reason
+    assert "hourly-step" not in lowest_decision.reason
+    assert "instantaneous intensity" in lowest_decision.reason.lower()
+    assert "instantaneous intensity" not in window_decision.reason.lower()
