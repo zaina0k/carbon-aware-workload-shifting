@@ -326,6 +326,22 @@ def test_simulation_config_allow_spot_true():
     assert cfg.reserved_instances == 2
 
 
+def test_simulation_config_source_resolution_minutes_default():
+    cfg = _make_config()
+    assert cfg.source_resolution_minutes == 5
+
+
+def test_simulation_config_source_resolution_minutes_explicit_five():
+    cfg = _make_config(source_resolution_minutes=5)
+    assert cfg.source_resolution_minutes == 5
+
+
+@pytest.mark.parametrize("bad_value", [0, 1, 4, 6, 15, 30, 60])
+def test_simulation_config_rejects_non_five_resolution(bad_value):
+    with pytest.raises(ValueError, match="source_resolution_minutes must be 5"):
+        _make_config(source_resolution_minutes=bad_value)
+
+
 # ---------------------------------------------------------------------------
 # TaskResult
 # ---------------------------------------------------------------------------

@@ -205,6 +205,9 @@ class SimulationConfig:
         verbose: Whether to emit per-tick progress output.
         random_seed: Seed for any non-deterministic behaviour.
         tick_seconds: Seconds per tick (default 5).
+        source_resolution_minutes: Resolution of the source carbon trace in
+            minutes. Only 5 is supported at present; any other value is
+            rejected at construction time.
     """
 
     carbon_trace_path: Path
@@ -219,6 +222,14 @@ class SimulationConfig:
     verbose: bool
     random_seed: int
     tick_seconds: int
+    source_resolution_minutes: int = 5
+
+    def __post_init__(self) -> None:
+        if self.source_resolution_minutes != 5:
+            raise ValueError(
+                "source_resolution_minutes must be 5 "
+                f"(got {self.source_resolution_minutes})"
+            )
 
 
 @dataclass(frozen=True)
