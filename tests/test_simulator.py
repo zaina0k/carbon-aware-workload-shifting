@@ -43,7 +43,7 @@ def make_trace(intensities: list[float]) -> CarbonTrace:
     arr = np.array(intensities, dtype=float)
     return CarbonTrace(
         name="test",
-        hourly_intensities=arr,
+        source_intensities=arr,
         tick_intensities=arr,
         start_index=0,
         ticks_per_hour=TICKS_PER_HOUR,
@@ -52,7 +52,7 @@ def make_trace(intensities: list[float]) -> CarbonTrace:
 
 def make_config(policy_name: str = "baseline") -> SimulationConfig:
     return SimulationConfig(
-        carbon_trace_path=Path("data/GB-hourly-2024.csv"),
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
         task_trace_path=Path("data/feed-input.csv"),
         carbon_start_index=0,
         carbon_window_hours=720,

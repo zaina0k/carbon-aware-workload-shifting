@@ -133,17 +133,17 @@ def test_task_large_duration():
 
 
 def _make_carbon_trace(**overrides) -> CarbonTrace:
-    hourly = np.array([0.1, 0.2, 0.3, 0.4], dtype=float)
-    # Expand: each hourly value replicated across ticks_per_hour ticks,
-    # divided by ticks_per_hour so the sum over each hour is preserved.
-    tph = 4
-    tick_intensities = np.repeat(hourly / tph, tph)
+    source = np.array([0.1, 0.2, 0.3, 0.4], dtype=float)
+    # Expand: each source value replicated across `reps` ticks and divided
+    # by `reps` so the sum across each block recovers the original.
+    reps = 4
+    tick_intensities = np.repeat(source / reps, reps)
     defaults = dict(
         name="test-trace",
-        hourly_intensities=hourly,
+        source_intensities=source,
         tick_intensities=tick_intensities,
         start_index=0,
-        ticks_per_hour=tph,
+        ticks_per_hour=reps,
     )
     defaults.update(overrides)
     return CarbonTrace(**defaults)
@@ -154,8 +154,8 @@ def test_carbon_trace_construction():
     assert ct.name == "test-trace"
     assert ct.start_index == 0
     assert ct.ticks_per_hour == 4
-    assert len(ct.hourly_intensities) == 4
-    assert len(ct.tick_intensities) == 16  # 4 hours * 4 ticks/hour
+    assert len(ct.source_intensities) == 4
+    assert len(ct.tick_intensities) == 16  # 4 blocks * 4 ticks/block
 
 
 def test_carbon_trace_is_not_frozen():

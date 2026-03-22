@@ -94,20 +94,24 @@ class CarbonTrace:
     immutable after construction — do not modify fields.
 
     Attributes:
-        name: Human-readable identifier for the trace (e.g. "GB-hourly-2024").
-        hourly_intensities: Raw hourly gCO2/kWh values as loaded from CSV,
-            after unit conversion to kgCO2/kWh (divided by 1000).
-        tick_intensities: Per-tick intensities expanded from hourly values.
-            Each hourly value is replicated across TICKS_PER_HOUR ticks and
-            divided by TICKS_PER_HOUR to preserve the integrated total.
-        start_index: The hour index within the original CSV where this window
-            begins.
-        ticks_per_hour: Ticks per hour used during expansion (should equal
-            TICKS_PER_HOUR = 720).
+        name: Human-readable identifier for the trace.
+        source_intensities: Raw per-sample gCO2/kWh values as loaded from
+            CSV, after unit conversion to kgCO2/kWh (divided by 1000). Each
+            element represents one sample at the source resolution
+            (5 minutes as of CP6).
+        tick_intensities: Per-tick intensities expanded from source_intensities.
+            Each source value is replicated across the tick count it covers
+            (60 ticks for a 5-minute sample) and divided by that count, so the
+            sum of ticks within a source sample recovers the original value.
+        start_index: The source-sample index within the original CSV where
+            this window begins.
+        ticks_per_hour: Ticks per hour (should equal TICKS_PER_HOUR = 720).
+            Retained as a natural unit of time; independent of the source
+            resolution.
     """
 
     name: str
-    hourly_intensities: np.ndarray
+    source_intensities: np.ndarray
     tick_intensities: np.ndarray
     start_index: int
     ticks_per_hour: int

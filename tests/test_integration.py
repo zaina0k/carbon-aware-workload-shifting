@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from src.carbon_data import load_carbon_trace
+from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
 from src.main import main
 from src.models import TICKS_PER_HOUR, SimulationConfig
 from src.workload import load_tasks
@@ -25,8 +25,11 @@ from src.workload import load_tasks
 # Shared config fixtures
 # ---------------------------------------------------------------------------
 
+# Full 2025 trace at 5-minute resolution: 365 days × 24 h × 12 samples/h = 105 120.
+_FULL_TRACE_SAMPLES = 105_120
+
 _FULL_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/GB-hourly-2024.csv"),
+    carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
     task_trace_path=Path("data/feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=720,
@@ -41,7 +44,7 @@ _FULL_CONFIG = SimulationConfig(
 )
 
 _SMALL_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-GB-hourly-2024.csv"),
+    carbon_trace_path=Path("data/small-GB-5min.csv"),
     task_trace_path=Path("data/small-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=720,
@@ -61,45 +64,45 @@ _SMALL_CONFIG = SimulationConfig(
 # ---------------------------------------------------------------------------
 
 
-def test_full_carbon_trace_hourly_count() -> None:
-    """GB-hourly-2024.csv covers all 8784 hours of leap year 2024."""
+def test_full_carbon_trace_sample_count() -> None:
+    """5-minute CSV covers all 365 days of 2025 = 105 120 samples."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert trace.hourly_intensities.shape == (8784,)
+    assert trace.source_intensities.shape == (_FULL_TRACE_SAMPLES,)
 
 
 def test_full_carbon_trace_tick_count() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert trace.tick_intensities.shape == (8784 * TICKS_PER_HOUR,)
+    assert trace.tick_intensities.shape == (_FULL_TRACE_SAMPLES * TICKS_PER_5MIN,)
 
 
 def test_full_carbon_trace_first_value() -> None:
-    """Row 0: 61.44 gCO2/kWh -> 0.06144 kgCO2/kWh."""
+    """Row 0 of the 2025 5-min trace: 45.04 gCO2/kWh -> 0.04504 kgCO2/kWh."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[0], 61.44 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[0], 45.04 / 1000.0)
 
 
 def test_full_carbon_trace_last_value() -> None:
-    """Last row: 51.51 gCO2/kWh -> 0.05151 kgCO2/kWh."""
+    """Last row of the 2025 5-min trace: 89.00 gCO2/kWh -> 0.08900 kgCO2/kWh."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[-1], 51.51 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[-1], 89.00 / 1000.0)
 
 
-def test_full_carbon_trace_tick_integral_first_hour() -> None:
-    """Sum of 720 ticks for hour 0 must equal its hourly intensity."""
+def test_full_carbon_trace_tick_integral_first_5min_block() -> None:
+    """Sum of 60 ticks for sample 0 must equal its 5-min intensity."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    tick_sum = trace.tick_intensities[:TICKS_PER_HOUR].sum()
-    np.testing.assert_allclose(tick_sum, trace.hourly_intensities[0], rtol=1e-10)
+    tick_sum = trace.tick_intensities[:TICKS_PER_5MIN].sum()
+    np.testing.assert_allclose(tick_sum, trace.source_intensities[0], rtol=1e-10)
 
 
-def test_full_carbon_trace_tick_integral_last_hour() -> None:
+def test_full_carbon_trace_tick_integral_last_5min_block() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    tick_sum = trace.tick_intensities[-TICKS_PER_HOUR:].sum()
-    np.testing.assert_allclose(tick_sum, trace.hourly_intensities[-1], rtol=1e-10)
+    tick_sum = trace.tick_intensities[-TICKS_PER_5MIN:].sum()
+    np.testing.assert_allclose(tick_sum, trace.source_intensities[-1], rtol=1e-10)
 
 
 def test_full_carbon_trace_all_values_non_negative() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert np.all(trace.hourly_intensities >= 0)
+    assert np.all(trace.source_intensities >= 0)
     assert np.all(trace.tick_intensities >= 0)
 
 
@@ -179,13 +182,14 @@ def test_trace_covers_all_task_ticks() -> None:
 def test_small_fixtures_load_without_error() -> None:
     trace = load_carbon_trace(_SMALL_CONFIG)
     tasks = load_tasks(_SMALL_CONFIG)
-    assert trace.hourly_intensities.shape == (1,)
+    # Small 5-min fixture covers one hour = 12 source samples.
+    assert trace.source_intensities.shape == (12,)
     assert len(tasks) == 1
 
 
 def test_small_fixture_carbon_value() -> None:
     trace = load_carbon_trace(_SMALL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[0], 61.44 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[0], 45.04 / 1000.0)
 
 
 def test_small_fixture_task_fields() -> None:
@@ -232,7 +236,7 @@ _DETAILS_REQUIRED_COLUMNS = {
 
 def _small_argv(output_dir: Path) -> list[str]:
     return [
-        "--carbon-trace", "data/small-GB-hourly-2024.csv",
+        "--carbon-trace", "data/small-GB-5min.csv",
         "--task-trace", "data/small-feed-input.csv",
         "--policy", "baseline",
         "--output-dir", str(output_dir),
