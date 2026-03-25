@@ -463,9 +463,14 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 # Checkpoint 5 — WindowOptimalPolicy end-to-end
 #
-# Uses a dedicated 8-hour fixture designed to differentiate Window from
-# Lowest. Intensity pattern (gCO2/kWh per hour):
+# Uses a dedicated 8-hour fixture at 5-minute resolution (96 samples)
+# designed to differentiate Window from Lowest. Intensity pattern held
+# flat across each hour's 12 five-minute samples (gCO2/kWh per hour):
 #   h0=500, h1=10, h2=400, h3=100, h4=100, h5=400, h6=400, h7=400
+#
+# Migrated from the retired hourly equivalent at CP6 increment #4; the
+# per-hour intensities and hand-computed totals are preserved by
+# construction.
 #
 # A single 2-hour task arrives at tick 0. At 720 ticks/hour that's exactly
 # SHORT_QUEUE_THRESHOLD (1440 ticks), so the task routes to the long queue
@@ -475,8 +480,9 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # Hand-computed expectations (kg CO2, cpus=1, duration=1440 ticks):
 #   Baseline picks offset 0:     h0+h1 = 0.50 + 0.01 = 0.51
 #   Lowest picks offset 720:     h1+h2 = 0.01 + 0.40 = 0.41
-#     — Lowest locks onto the single-tick intensity trap at hour 1 but the
-#       task's second hour then runs at intensity 400, swamping the saving.
+#     — Lowest locks onto the instantaneous-intensity trap at hour 1 but
+#       the task's second hour then runs at intensity 400, swamping the
+#       saving.
 #   Window picks offset 2160:    h3+h4 = 0.10 + 0.10 = 0.20
 #     — Window ignores the narrow trough and finds the flat 2-hour plateau,
 #       which is the dissertation-relevant advantage of integrated search
@@ -486,7 +492,7 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 
 _SMALL_WINDOW_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-window-GB-hourly.csv"),
+    carbon_trace_path=Path("data/small-window-GB-5min.csv"),
     task_trace_path=Path("data/small-window-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=8,
@@ -508,7 +514,7 @@ _SMALL_WINDOW_CONFIG = SimulationConfig(
 
 def _small_window_argv(output_dir: Path, policy: str = "window") -> list[str]:
     return [
-        "--carbon-trace", "data/small-window-GB-hourly.csv",
+        "--carbon-trace", "data/small-window-GB-5min.csv",
         "--task-trace", "data/small-window-feed-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
