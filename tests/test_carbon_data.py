@@ -136,12 +136,22 @@ def test_expand_to_ticks_output_length() -> None:
     assert len(result) == 3 * TICKS_PER_5MIN
 
 
-def test_expand_to_ticks_integral_preserved_per_5min_block() -> None:
-    """Sum of ticks within each 5-minute block must equal the original sample."""
-    source = np.array([60.0, 120.0])
+def test_expand_to_ticks_integral_preserved_per_hour() -> None:
+    """Sum over 720 ticks (1 hour = 12 blocks) at sustained intensity equals
+    the intensity itself — i.e. 1 CPU-hour at that intensity in kgCO2."""
+    # 12 consecutive 5-minute samples all at 0.4 kgCO2/kWh; sum over one
+    # hour of ticks must equal 0.4, matching the hourly loader's semantic.
+    source = np.full(12, 0.4)
     result = _expand_to_ticks(source)
-    np.testing.assert_allclose(result[:TICKS_PER_5MIN].sum(), 60.0)
-    np.testing.assert_allclose(result[TICKS_PER_5MIN:].sum(), 120.0)
+    np.testing.assert_allclose(result[:TICKS_PER_HOUR].sum(), 0.4)
+
+
+def test_expand_to_ticks_per_block_sum_is_source_over_twelve() -> None:
+    """Sum over a single 5-minute block = source value / 12 (five minutes
+    of a 1 CPU-hour-per-kWh integration)."""
+    source = np.array([0.6])
+    result = _expand_to_ticks(source)
+    np.testing.assert_allclose(result.sum(), 0.6 / 12.0)
 
 
 def test_expand_to_ticks_uniform_within_block() -> None:
@@ -181,20 +191,26 @@ def test_load_carbon_trace_unit_conversion(tmp_path: Path) -> None:
 
 
 def test_load_carbon_trace_tick_integral_preserved_per_5min_block(tmp_path: Path) -> None:
+    """Sum over a 5-min block = sample value / 12 (5 min of 1 CPU-hour-per-kWh)."""
     path = _write_csv(tmp_path, _VALID_CSV)
     trace = load_carbon_trace(_make_config(path))
     for i, expected in enumerate(_EXPECTED_SAMPLE_KG):
         tick_sum = trace.tick_intensities[i * TICKS_PER_5MIN : (i + 1) * TICKS_PER_5MIN].sum()
-        np.testing.assert_allclose(tick_sum, expected, rtol=1e-10)
+        np.testing.assert_allclose(tick_sum, expected / 12.0, rtol=1e-10)
 
 
-def test_load_carbon_trace_total_integral_matches_sum_of_samples(tmp_path: Path) -> None:
-    """Hand-computed: sum over all ticks = sum of per-sample kg values."""
+def test_load_carbon_trace_total_integral_matches_source_average(tmp_path: Path) -> None:
+    """Sum over all ticks = sum of per-sample kg values / 12.
+
+    Four 5-min samples span 20 min = 1/3 hour. At 1 CPU for 1 CPU-hour-per-kWh,
+    total carbon over that span equals the mean intensity × 1/3 hour =
+    sum(samples) / 4 × 1/3 = sum(samples) / 12.
+    """
     path = _write_csv(tmp_path, _VALID_CSV)
     trace = load_carbon_trace(_make_config(path))
     np.testing.assert_allclose(
         trace.tick_intensities.sum(),
-        _EXPECTED_SAMPLE_KG.sum(),
+        _EXPECTED_SAMPLE_KG.sum() / 12.0,
         rtol=1e-10,
     )
 

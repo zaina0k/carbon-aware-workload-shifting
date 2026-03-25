@@ -111,10 +111,13 @@ def _load_raw_carbon(path: Path) -> np.ndarray:
 def _expand_to_ticks(source_kg: np.ndarray) -> np.ndarray:
     """Expand 5-minute carbon intensities to per-tick resolution.
 
-    Each 5-minute value is replicated across TICKS_PER_5MIN ticks and divided
-    by TICKS_PER_5MIN so that summing over a full 5-minute block of ticks
-    recovers the original sample value. This preserves the integrated carbon
-    total used by the accounting formulae.
+    Each 5-minute sample is replicated across TICKS_PER_5MIN ticks and the
+    whole array is divided by TICKS_PER_HOUR so that a 1 CPU-hour workload
+    (720 ticks) at a sustained intensity produces exactly that intensity in
+    kgCO2 — the same semantic the hourly loader preserved. Under variable
+    intensities, the sum over 720 ticks equals the arithmetic mean of the
+    12 underlying 5-minute samples (in kgCO2/kWh), which is the physically
+    correct integration of intensity over one kWh of energy.
 
     Args:
         source_kg: 1-D array of 5-minute carbon intensities in kgCO2/kWh.
@@ -122,4 +125,4 @@ def _expand_to_ticks(source_kg: np.ndarray) -> np.ndarray:
     Returns:
         1-D float64 array of length len(source_kg) * TICKS_PER_5MIN.
     """
-    return np.repeat(source_kg, TICKS_PER_5MIN) / TICKS_PER_5MIN
+    return np.repeat(source_kg, TICKS_PER_5MIN) / TICKS_PER_HOUR

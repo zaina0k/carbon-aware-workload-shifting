@@ -87,17 +87,19 @@ def test_full_carbon_trace_last_value() -> None:
     np.testing.assert_allclose(trace.source_intensities[-1], 89.00 / 1000.0)
 
 
-def test_full_carbon_trace_tick_integral_first_5min_block() -> None:
-    """Sum of 60 ticks for sample 0 must equal its 5-min intensity."""
+def test_full_carbon_trace_tick_integral_first_hour() -> None:
+    """Sum of 720 ticks for hour 0 must equal the mean of its 12 source samples."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    tick_sum = trace.tick_intensities[:TICKS_PER_5MIN].sum()
-    np.testing.assert_allclose(tick_sum, trace.source_intensities[0], rtol=1e-10)
+    tick_sum = trace.tick_intensities[:TICKS_PER_HOUR].sum()
+    expected = trace.source_intensities[:12].mean()
+    np.testing.assert_allclose(tick_sum, expected, rtol=1e-10)
 
 
-def test_full_carbon_trace_tick_integral_last_5min_block() -> None:
+def test_full_carbon_trace_tick_integral_last_hour() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    tick_sum = trace.tick_intensities[-TICKS_PER_5MIN:].sum()
-    np.testing.assert_allclose(tick_sum, trace.source_intensities[-1], rtol=1e-10)
+    tick_sum = trace.tick_intensities[-TICKS_PER_HOUR:].sum()
+    expected = trace.source_intensities[-12:].mean()
+    np.testing.assert_allclose(tick_sum, expected, rtol=1e-10)
 
 
 def test_full_carbon_trace_all_values_non_negative() -> None:
