@@ -352,16 +352,19 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 # Checkpoint 4 — LowestIntensityPolicy end-to-end
 #
-# Uses a dedicated 4-hour fixture with a carbon-intensity trough in hour 2
-# (400 / 400 / 50 / 400 gCO2/kWh). A single 30-minute task arrives at tick 0.
-# The waiting window (2000 ticks, ~2h 47m) allows the policy to defer into
-# the trough. Baseline runs the task at tick 0 at 400 gCO2/kWh; Lowest is
-# expected to defer into hour 2 at 50 gCO2/kWh — an ~8x carbon reduction
-# that proves the deferral mechanism works end-to-end.
+# Uses a dedicated 4-hour fixture at 5-minute resolution (48 samples). The
+# intensity pattern holds 400 gCO2/kWh across hours 0, 1, and 3, with a
+# flat trough of 50 gCO2/kWh across the 12 samples of hour 2 — migrated
+# from the retired hourly equivalent at CP6 increment #3. A single
+# 30-minute task arrives at tick 0. The waiting window (2000 ticks,
+# ~2h 47m) allows the policy to defer into the trough. Baseline runs the
+# task at tick 0 at 400 gCO2/kWh (0.200 kgCO2); Lowest defers into hour 2
+# at 50 gCO2/kWh (0.025 kgCO2) — an 8x carbon reduction that proves the
+# deferral mechanism works end-to-end.
 # ---------------------------------------------------------------------------
 
 _SMALL_LOWEST_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-lowest-GB-hourly.csv"),
+    carbon_trace_path=Path("data/small-lowest-GB-5min.csv"),
     task_trace_path=Path("data/small-lowest-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=4,
@@ -378,7 +381,7 @@ _SMALL_LOWEST_CONFIG = SimulationConfig(
 
 def _small_lowest_argv(output_dir: Path, policy: str = "lowest") -> list[str]:
     return [
-        "--carbon-trace", "data/small-lowest-GB-hourly.csv",
+        "--carbon-trace", "data/small-lowest-GB-5min.csv",
         "--task-trace", "data/small-lowest-feed-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
