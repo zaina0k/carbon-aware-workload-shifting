@@ -106,3 +106,64 @@ class EvaluationReport:
                 Counter(_resource_class(tr.cpus) for tr in task_results)
             ),
         )
+
+
+@dataclass(frozen=True)
+class PolicyComparison:
+    """Cross-policy comparison over a set of EvaluationReports.
+
+    Holds a list of per-policy EvaluationReports plus the name of the
+    policy designated as the baseline, and exposes lookup methods that
+    compute per-policy deltas against that baseline.
+
+    Sign convention (``pct_vs_baseline``):
+        ``pct = (policy.total_carbon - baseline.total_carbon)
+                / baseline.total_carbon * 100``
+        meaning reductions are **negative** (e.g. lowest = -8.4%) and
+        regressions are positive. This matches the sign convention used
+        in the git-history commit bodies for the 5-minute reference
+        regenerations (CP6 increments #5-#7).
+
+    Attributes:
+        reports: One EvaluationReport per policy under comparison.
+        baseline_policy_name: The ``summary.policy_name`` of the report
+            that all deltas are measured against.
+    """
+
+    reports: list[EvaluationReport]
+    baseline_policy_name: str
+
+    def _find(self, policy_name: str) -> EvaluationReport:
+        """Return the EvaluationReport for ``policy_name`` or raise."""
+        for report in self.reports:
+            if report.summary.policy_name == policy_name:
+                return report
+        raise ValueError(
+            f"policy_name {policy_name!r} not found in comparison; "
+            f"available: {[r.summary.policy_name for r in self.reports]}"
+        )
+
+    def carbon_delta_vs_baseline(
+        self, policy_name: str
+    ) -> tuple[float, float]:
+        """Return the (absolute, percentage) carbon delta for a policy.
+
+        Args:
+            policy_name: The name of the policy whose delta is requested.
+                If it equals ``baseline_policy_name``, returns (0.0, 0.0).
+
+        Returns:
+            A ``(abs_kg, pct)`` tuple where ``abs_kg`` is
+            ``policy.total_carbon - baseline.total_carbon`` and ``pct``
+            is that difference normalised by ``baseline.total_carbon``
+            and scaled to percent. Reductions are negative.
+
+        Raises:
+            ValueError: If ``policy_name`` or ``baseline_policy_name`` is
+                not present in ``reports``.
+        """
+        baseline = self._find(self.baseline_policy_name)
+        policy = self._find(policy_name)
+        abs_kg = policy.summary.total_carbon - baseline.summary.total_carbon
+        pct = abs_kg / baseline.summary.total_carbon * 100
+        return abs_kg, pct

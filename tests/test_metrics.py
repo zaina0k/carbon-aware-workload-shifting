@@ -4,18 +4,21 @@ from pathlib import Path
 
 import pytest
 
-from src.metrics import EvaluationReport
+from src.metrics import EvaluationReport, PolicyComparison
 from src.models import SimulationConfig, SimulationSummary, TaskResult
 
 
-def _make_summary() -> SimulationSummary:
+def _make_summary(
+    policy_name: str = "test_policy",
+    total_carbon: float = 0.0,
+) -> SimulationSummary:
     config = SimulationConfig(
         carbon_trace_path=Path("data/stub.csv"),
         task_trace_path=Path("data/stub.csv"),
         carbon_start_index=0,
         carbon_window_hours=24,
         waiting_times=(720,),
-        policy_name="test_policy",
+        policy_name=policy_name,
         reserved_instances=10,
         allow_spot=False,
         output_dir=Path("experiments/stub"),
@@ -24,7 +27,7 @@ def _make_summary() -> SimulationSummary:
         tick_seconds=5,
     )
     return SimulationSummary(
-        total_carbon=0.0,
+        total_carbon=total_carbon,
         total_cost=0.0,
         tasks_executed=5,
         tasks_filtered=0,
@@ -32,8 +35,17 @@ def _make_summary() -> SimulationSummary:
         simulation_end_tick=1000,
         mean_delay_ticks=300.0,
         max_delay_ticks=500,
-        policy_name="test_policy",
+        policy_name=policy_name,
         config=config,
+    )
+
+
+def _empty_report(policy_name: str, total_carbon: float) -> EvaluationReport:
+    return EvaluationReport(
+        summary=_make_summary(policy_name, total_carbon),
+        delay_p50=0.0,
+        delay_p95=0.0,
+        delay_p99=0.0,
     )
 
 
@@ -127,3 +139,52 @@ def test_from_run_per_resource_class_breakdown():
     report = EvaluationReport.from_run(summary, task_results)
 
     assert report.per_resource_class == {"small": 2, "medium": 2, "large": 2}
+
+
+# ---------------------------------------------------------------------------
+# PolicyComparison — carbon delta vs baseline
+# ---------------------------------------------------------------------------
+
+
+def test_carbon_delta_vs_baseline_two_policy():
+    # Baseline 400 kgCO2, policy 300 kgCO2 -> abs = -100, pct = -25.0
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", 400.0),
+            _empty_report("lowest", 300.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    abs_kg, pct = comparison.carbon_delta_vs_baseline("lowest")
+
+    assert abs_kg == pytest.approx(-100.0, abs=1e-9)
+    assert pct == pytest.approx(-25.0, abs=1e-9)
+
+
+def test_carbon_delta_vs_baseline_policy_equals_baseline():
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", 400.0),
+            _empty_report("lowest", 300.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    abs_kg, pct = comparison.carbon_delta_vs_baseline("baseline")
+
+    assert abs_kg == 0.0
+    assert pct == 0.0
+
+
+def test_carbon_delta_vs_baseline_missing_policy_raises():
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", 400.0),
+            _empty_report("lowest", 300.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    with pytest.raises(ValueError, match="not found in comparison"):
+        comparison.carbon_delta_vs_baseline("nonexistent")
