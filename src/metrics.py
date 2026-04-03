@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from src.models import SimulationSummary
+import numpy as np
+
+from src.models import SimulationSummary, TaskResult
 
 
 @dataclass(frozen=True)
@@ -49,3 +51,34 @@ class EvaluationReport:
     per_queue_class: dict[str, int] = field(default_factory=dict)
     per_decision_reason: dict[str, int] = field(default_factory=dict)
     per_resource_class: dict[str, int] = field(default_factory=dict)
+
+    @classmethod
+    def from_run(
+        cls,
+        summary: SimulationSummary,
+        task_results: list[TaskResult],
+    ) -> EvaluationReport:
+        """Build an EvaluationReport from a completed simulation run.
+
+        This increment populates delay percentiles only; the categorical
+        breakdowns (``per_queue_class`` / ``per_decision_reason`` /
+        ``per_resource_class``) remain at their empty-dict defaults and
+        are filled in by a later increment.
+
+        Args:
+            summary: The aggregate SimulationSummary from the run.
+            task_results: The per-task TaskResult records from the run.
+
+        Returns:
+            An EvaluationReport whose summary is the passed SimulationSummary
+            and whose delay_p50 / delay_p95 / delay_p99 fields are computed
+            from ``task_results[*].delay_ticks`` via numpy.percentile using
+            the default linear-interpolation method.
+        """
+        delays = np.array([tr.delay_ticks for tr in task_results])
+        return cls(
+            summary=summary,
+            delay_p50=float(np.percentile(delays, 50)),
+            delay_p95=float(np.percentile(delays, 95)),
+            delay_p99=float(np.percentile(delays, 99)),
+        )
