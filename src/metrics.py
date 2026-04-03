@@ -8,11 +8,28 @@ policies, and generates summary tables and statistical comparisons.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from src.models import SimulationSummary, TaskResult
+
+# Resource-class bucket thresholds. These mirror workload._classify_resource;
+# kept local here because TaskResult persists cpus but not resource_class, and
+# a cross-module import of a private helper would couple metrics.py to
+# workload.py's internal surface. Keep the two definitions in sync.
+_RESOURCE_SMALL_MAX: int = 4
+_RESOURCE_MEDIUM_MAX: int = 16
+
+
+def _resource_class(cpus: int) -> str:
+    """Classify a task's CPU count into small / medium / large buckets."""
+    if cpus <= _RESOURCE_SMALL_MAX:
+        return "small"
+    if cpus <= _RESOURCE_MEDIUM_MAX:
+        return "medium"
+    return "large"
 
 
 @dataclass(frozen=True)
@@ -60,20 +77,20 @@ class EvaluationReport:
     ) -> EvaluationReport:
         """Build an EvaluationReport from a completed simulation run.
 
-        This increment populates delay percentiles only; the categorical
-        breakdowns (``per_queue_class`` / ``per_decision_reason`` /
-        ``per_resource_class``) remain at their empty-dict defaults and
-        are filled in by a later increment.
+        Populates delay percentiles and all three categorical breakdowns
+        (queue class, decision reason, resource class) from the per-task
+        records.
 
         Args:
             summary: The aggregate SimulationSummary from the run.
             task_results: The per-task TaskResult records from the run.
 
         Returns:
-            An EvaluationReport whose summary is the passed SimulationSummary
-            and whose delay_p50 / delay_p95 / delay_p99 fields are computed
-            from ``task_results[*].delay_ticks`` via numpy.percentile using
-            the default linear-interpolation method.
+            A fully populated EvaluationReport. Delay quantiles use
+            numpy.percentile's default linear-interpolation method.
+            Categorical breakdowns use collections.Counter keyed by the
+            relevant TaskResult field; resource class is re-derived from
+            TaskResult.cpus via _resource_class().
         """
         delays = np.array([tr.delay_ticks for tr in task_results])
         return cls(
@@ -81,4 +98,11 @@ class EvaluationReport:
             delay_p50=float(np.percentile(delays, 50)),
             delay_p95=float(np.percentile(delays, 95)),
             delay_p99=float(np.percentile(delays, 99)),
+            per_queue_class=dict(Counter(tr.queue_class for tr in task_results)),
+            per_decision_reason=dict(
+                Counter(tr.decision_reason for tr in task_results)
+            ),
+            per_resource_class=dict(
+                Counter(_resource_class(tr.cpus) for tr in task_results)
+            ),
         )
