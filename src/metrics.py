@@ -209,3 +209,15 @@ class PolicyComparison:
             return abs_ticks, float("inf") if abs_ticks > 0 else float("-inf")
         pct = abs_ticks / baseline.summary.mean_delay_ticks * 100
         return abs_ticks, pct
+
+    def ranking_by_carbon(self) -> list[str]:
+        """Return policy names sorted ascending by total_carbon.
+
+        Ties are broken by insertion order (Python's ``sorted`` is stable),
+        meaning the report that appears earlier in ``reports`` wins.
+
+        Returns:
+            A list of ``summary.policy_name`` values, lowest-carbon first.
+        """
+        ordered = sorted(self.reports, key=lambda r: r.summary.total_carbon)
+        return [r.summary.policy_name for r in ordered]

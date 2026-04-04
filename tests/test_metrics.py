@@ -246,3 +246,29 @@ def test_delay_delta_vs_baseline_zero_baseline_returns_inf():
 
     assert abs_ticks == pytest.approx(3229.6, abs=1e-9)
     assert pct == float("inf")
+
+
+# ---------------------------------------------------------------------------
+# PolicyComparison — ranking by carbon
+# ---------------------------------------------------------------------------
+
+
+def test_ranking_by_carbon_three_policy_with_tie():
+    # Window (250) < Lowest_a (300) = Lowest_b (300) < Baseline (400).
+    # Tie-break: insertion order — Lowest_a precedes Lowest_b in reports.
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", total_carbon=400.0),
+            _empty_report("lowest_a", total_carbon=300.0),
+            _empty_report("lowest_b", total_carbon=300.0),
+            _empty_report("window", total_carbon=250.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    assert comparison.ranking_by_carbon() == [
+        "window",
+        "lowest_a",
+        "lowest_b",
+        "baseline",
+    ]
