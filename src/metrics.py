@@ -167,3 +167,45 @@ class PolicyComparison:
         abs_kg = policy.summary.total_carbon - baseline.summary.total_carbon
         pct = abs_kg / baseline.summary.total_carbon * 100
         return abs_kg, pct
+
+    def delay_delta_vs_baseline(
+        self, policy_name: str
+    ) -> tuple[float, float]:
+        """Return the (absolute, percentage) delay delta for a policy.
+
+        Uses ``summary.mean_delay_ticks``. Same sign convention as
+        ``carbon_delta_vs_baseline``: ``pct`` is positive when the policy
+        incurs more delay than the baseline.
+
+        The Baseline policy has ``mean_delay_ticks == 0`` by construction
+        (it never defers a task), so the denominator is zero whenever the
+        reference is the Baseline policy — which is the normal case. When
+        ``abs_ticks`` is non-zero and the baseline delay is zero, ``pct``
+        is returned as ``+inf`` or ``-inf`` rather than raising: percent
+        change relative to zero is mathematically undefined, and
+        propagating a sentinel lets downstream formatters render it as
+        "n/a" or similar while the absolute-tick figure stays usable. If
+        both ``abs_ticks`` and the baseline delay are zero, ``pct`` is
+        0.0 (policy equals baseline).
+
+        Args:
+            policy_name: The name of the policy whose delay delta is
+                requested. If it equals ``baseline_policy_name``, returns
+                (0.0, 0.0).
+
+        Returns:
+            A ``(abs_ticks, pct)`` tuple.
+
+        Raises:
+            ValueError: If ``policy_name`` or ``baseline_policy_name`` is
+                not present in ``reports``.
+        """
+        baseline = self._find(self.baseline_policy_name)
+        policy = self._find(policy_name)
+        abs_ticks = policy.summary.mean_delay_ticks - baseline.summary.mean_delay_ticks
+        if abs_ticks == 0.0:
+            return 0.0, 0.0
+        if baseline.summary.mean_delay_ticks == 0.0:
+            return abs_ticks, float("inf") if abs_ticks > 0 else float("-inf")
+        pct = abs_ticks / baseline.summary.mean_delay_ticks * 100
+        return abs_ticks, pct

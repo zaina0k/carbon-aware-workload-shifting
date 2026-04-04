@@ -11,6 +11,7 @@ from src.models import SimulationConfig, SimulationSummary, TaskResult
 def _make_summary(
     policy_name: str = "test_policy",
     total_carbon: float = 0.0,
+    mean_delay_ticks: float = 300.0,
 ) -> SimulationSummary:
     config = SimulationConfig(
         carbon_trace_path=Path("data/stub.csv"),
@@ -33,16 +34,20 @@ def _make_summary(
         tasks_filtered=0,
         simulation_start_tick=0,
         simulation_end_tick=1000,
-        mean_delay_ticks=300.0,
+        mean_delay_ticks=mean_delay_ticks,
         max_delay_ticks=500,
         policy_name=policy_name,
         config=config,
     )
 
 
-def _empty_report(policy_name: str, total_carbon: float) -> EvaluationReport:
+def _empty_report(
+    policy_name: str,
+    total_carbon: float = 0.0,
+    mean_delay_ticks: float = 0.0,
+) -> EvaluationReport:
     return EvaluationReport(
-        summary=_make_summary(policy_name, total_carbon),
+        summary=_make_summary(policy_name, total_carbon, mean_delay_ticks),
         delay_p50=0.0,
         delay_p95=0.0,
         delay_p99=0.0,
@@ -188,3 +193,56 @@ def test_carbon_delta_vs_baseline_missing_policy_raises():
 
     with pytest.raises(ValueError, match="not found in comparison"):
         comparison.carbon_delta_vs_baseline("nonexistent")
+
+
+# ---------------------------------------------------------------------------
+# PolicyComparison — delay delta vs baseline
+# ---------------------------------------------------------------------------
+
+
+def test_delay_delta_vs_baseline_non_zero_baseline():
+    # Baseline mean_delay=100, policy mean_delay=175 -> abs=75, pct=75.0
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", mean_delay_ticks=100.0),
+            _empty_report("window", mean_delay_ticks=175.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    abs_ticks, pct = comparison.delay_delta_vs_baseline("window")
+
+    assert abs_ticks == pytest.approx(75.0, abs=1e-9)
+    assert pct == pytest.approx(75.0, abs=1e-9)
+
+
+def test_delay_delta_vs_baseline_policy_equals_baseline():
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", mean_delay_ticks=0.0),
+            _empty_report("lowest", mean_delay_ticks=3229.6),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    abs_ticks, pct = comparison.delay_delta_vs_baseline("baseline")
+
+    assert abs_ticks == 0.0
+    assert pct == 0.0
+
+
+def test_delay_delta_vs_baseline_zero_baseline_returns_inf():
+    # Baseline policy has mean_delay=0 by construction; any deferring
+    # policy yields an infinite percent change against it.
+    comparison = PolicyComparison(
+        reports=[
+            _empty_report("baseline", mean_delay_ticks=0.0),
+            _empty_report("lowest", mean_delay_ticks=3229.6),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    abs_ticks, pct = comparison.delay_delta_vs_baseline("lowest")
+
+    assert abs_ticks == pytest.approx(3229.6, abs=1e-9)
+    assert pct == float("inf")
