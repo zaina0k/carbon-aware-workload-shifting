@@ -292,3 +292,46 @@ class PolicyComparison:
                 }
             )
         return rows
+
+    def format_ranking_terminal(self) -> str:
+        """Return a compact, aligned table suitable for terminal display.
+
+        Rows are ordered by carbon rank (lowest total_carbon first) so that
+        the best-performing policy appears at the top of the table.
+        Columns: ``policy``, ``total_carbon``, ``pct_vs_baseline``,
+        ``on_frontier``. The policy and on_frontier columns are left-
+        aligned; the two numeric columns are right-aligned. Column widths
+        are computed from the maximum of header width and data width in
+        that column, and adjacent columns are separated by two spaces.
+
+        Returns:
+            A single newline-joined string. One header line followed by
+            one line per policy.
+        """
+        rank_order = self.ranking_by_carbon()
+        frontier = set(self.pareto_frontier())
+        headers = ["policy", "total_carbon", "pct_vs_baseline", "on_frontier"]
+        data_rows: list[list[str]] = []
+        for name in rank_order:
+            report = self._find(name)
+            _, pct = self.carbon_delta_vs_baseline(name)
+            data_rows.append(
+                [
+                    name,
+                    f"{report.summary.total_carbon:.3f}",
+                    f"{pct:+.2f}%",
+                    "yes" if name in frontier else "no",
+                ]
+            )
+        widths = [
+            max(len(headers[i]), *(len(row[i]) for row in data_rows))
+            for i in range(len(headers))
+        ]
+
+        def _fmt(cells: list[str]) -> str:
+            return "  ".join(
+                cell.ljust(widths[i]) if i in (0, 3) else cell.rjust(widths[i])
+                for i, cell in enumerate(cells)
+            )
+
+        return "\n".join([_fmt(headers), *(_fmt(row) for row in data_rows)])

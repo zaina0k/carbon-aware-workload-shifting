@@ -361,3 +361,34 @@ def test_write_comparison_csv_header_and_row_count(tmp_path):
         "delay_p95,carbon_rank,on_pareto_frontier"
     )
     assert len(lines) == 4  # header + 3 policies
+
+
+# ---------------------------------------------------------------------------
+# format_ranking_terminal — row count, header, alignment
+# ---------------------------------------------------------------------------
+
+
+def test_format_ranking_terminal_shape_and_alignment():
+    comparison = PolicyComparison(
+        reports=[
+            _report("baseline", carbon=400.0, delay=0.0),
+            _report("lowest", carbon=300.0, delay=200.0),
+            _report("window", carbon=250.0, delay=250.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    out = comparison.format_ranking_terminal()
+    lines = out.splitlines()
+
+    # 1 header + 3 policy rows
+    assert len(lines) == 4
+    # Header carries all expected column names.
+    for column in ("policy", "total_carbon", "pct_vs_baseline", "on_frontier"):
+        assert column in lines[0]
+    # Rows are in ascending carbon-rank order: window (250) < lowest (300) < baseline (400).
+    assert lines[1].startswith("window")
+    assert lines[2].startswith("lowest")
+    assert lines[3].startswith("baseline")
+    # Alignment: every line has the same rendered width.
+    assert len({len(line) for line in lines}) == 1
