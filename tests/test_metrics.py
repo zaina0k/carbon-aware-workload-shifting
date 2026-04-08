@@ -6,6 +6,7 @@ import pytest
 
 from src.metrics import EvaluationReport, PolicyComparison
 from src.models import SimulationConfig, SimulationSummary, TaskResult
+from src.output import write_comparison_csv
 
 
 def _make_summary(
@@ -334,3 +335,29 @@ def test_pareto_frontier_single_policy_degenerate():
     )
 
     assert comparison.pareto_frontier() == ["solo"]
+
+
+# ---------------------------------------------------------------------------
+# write_comparison_csv — header + row shape
+# ---------------------------------------------------------------------------
+
+
+def test_write_comparison_csv_header_and_row_count(tmp_path):
+    comparison = PolicyComparison(
+        reports=[
+            _report("baseline", carbon=400.0, delay=0.0),
+            _report("lowest", carbon=300.0, delay=200.0),
+            _report("window", carbon=250.0, delay=250.0),
+        ],
+        baseline_policy_name="baseline",
+    )
+
+    path = write_comparison_csv(comparison, tmp_path)
+
+    assert path == tmp_path / "comparison.csv"
+    lines = path.read_text().splitlines()
+    assert lines[0] == (
+        "policy_name,total_carbon,pct_vs_baseline,mean_delay_ticks,"
+        "delay_p95,carbon_rank,on_pareto_frontier"
+    )
+    assert len(lines) == 4  # header + 3 policies

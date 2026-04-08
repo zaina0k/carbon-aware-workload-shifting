@@ -258,3 +258,37 @@ class PolicyComparison:
             if not dominated:
                 frontier.append(candidate.summary.policy_name)
         return frontier
+
+    def to_rows(self) -> list[dict[str, object]]:
+        """Return per-policy rows suitable for comparison.csv.
+
+        One dict per report in the comparison, emitted in the insertion
+        order of ``reports``. Each row carries the columns consumed by
+        ``src.output.write_comparison_csv``: ``policy_name``,
+        ``total_carbon``, ``pct_vs_baseline``, ``mean_delay_ticks``,
+        ``delay_p95``, ``carbon_rank`` (1-indexed), and
+        ``on_pareto_frontier`` (bool).
+
+        Returns:
+            A list of row dictionaries in insertion order.
+        """
+        rank_by_name = {
+            name: idx + 1 for idx, name in enumerate(self.ranking_by_carbon())
+        }
+        frontier = set(self.pareto_frontier())
+        rows: list[dict[str, object]] = []
+        for report in self.reports:
+            name = report.summary.policy_name
+            _, pct = self.carbon_delta_vs_baseline(name)
+            rows.append(
+                {
+                    "policy_name": name,
+                    "total_carbon": report.summary.total_carbon,
+                    "pct_vs_baseline": pct,
+                    "mean_delay_ticks": report.summary.mean_delay_ticks,
+                    "delay_p95": report.delay_p95,
+                    "carbon_rank": rank_by_name[name],
+                    "on_pareto_frontier": name in frontier,
+                }
+            )
+        return rows
