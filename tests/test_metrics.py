@@ -272,3 +272,65 @@ def test_ranking_by_carbon_three_policy_with_tie():
         "lowest_b",
         "baseline",
     ]
+
+
+# ---------------------------------------------------------------------------
+# PolicyComparison — Pareto frontier
+# ---------------------------------------------------------------------------
+
+
+def _report(policy_name: str, carbon: float, delay: float) -> EvaluationReport:
+    """Shorthand for Pareto tests where only (carbon, delay) matter."""
+    return _empty_report(policy_name, total_carbon=carbon, mean_delay_ticks=delay)
+
+
+def test_pareto_frontier_clear_dominance():
+    # A (400, 100) is dominated by B (300, 50).
+    # B (300, 50) and C (200, 200) are mutually non-dominating.
+    comparison = PolicyComparison(
+        reports=[
+            _report("A", carbon=400.0, delay=100.0),
+            _report("B", carbon=300.0, delay=50.0),
+            _report("C", carbon=200.0, delay=200.0),
+        ],
+        baseline_policy_name="A",
+    )
+
+    assert comparison.pareto_frontier() == ["B", "C"]
+
+
+def test_pareto_frontier_two_policy_tie():
+    # Identical (carbon, delay) -> neither strictly dominates the other;
+    # both stay on the frontier.
+    comparison = PolicyComparison(
+        reports=[
+            _report("A", carbon=300.0, delay=100.0),
+            _report("B", carbon=300.0, delay=100.0),
+        ],
+        baseline_policy_name="A",
+    )
+
+    assert comparison.pareto_frontier() == ["A", "B"]
+
+
+def test_pareto_frontier_three_policy_triangle():
+    # Each dominates on one axis, loses on the other -> all survive.
+    comparison = PolicyComparison(
+        reports=[
+            _report("A", carbon=100.0, delay=300.0),
+            _report("B", carbon=200.0, delay=200.0),
+            _report("C", carbon=300.0, delay=100.0),
+        ],
+        baseline_policy_name="A",
+    )
+
+    assert comparison.pareto_frontier() == ["A", "B", "C"]
+
+
+def test_pareto_frontier_single_policy_degenerate():
+    comparison = PolicyComparison(
+        reports=[_report("solo", carbon=100.0, delay=50.0)],
+        baseline_policy_name="solo",
+    )
+
+    assert comparison.pareto_frontier() == ["solo"]

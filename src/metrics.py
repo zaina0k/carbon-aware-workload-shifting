@@ -221,3 +221,40 @@ class PolicyComparison:
         """
         ordered = sorted(self.reports, key=lambda r: r.summary.total_carbon)
         return [r.summary.policy_name for r in ordered]
+
+    def pareto_frontier(self) -> list[str]:
+        """Return names of policies not dominated on (carbon, delay).
+
+        Uses strict Pareto dominance on (total_carbon, mean_delay_ticks),
+        both minimised: policy A dominates policy B iff A is no worse
+        than B on both axes AND strictly better on at least one. A policy
+        is on the frontier iff no other policy dominates it. Policies
+        with identical (carbon, delay) therefore both remain on the
+        frontier, as neither strictly dominates the other.
+
+        The returned ordering is the insertion order of the reports list,
+        making output deterministic across runs for the same input.
+
+        Returns:
+            A list of ``summary.policy_name`` values on the frontier.
+        """
+        frontier: list[str] = []
+        for candidate in self.reports:
+            c_carbon = candidate.summary.total_carbon
+            c_delay = candidate.summary.mean_delay_ticks
+            dominated = False
+            for other in self.reports:
+                if other is candidate:
+                    continue
+                o_carbon = other.summary.total_carbon
+                o_delay = other.summary.mean_delay_ticks
+                if (
+                    o_carbon <= c_carbon
+                    and o_delay <= c_delay
+                    and (o_carbon < c_carbon or o_delay < c_delay)
+                ):
+                    dominated = True
+                    break
+            if not dominated:
+                frontier.append(candidate.summary.policy_name)
+        return frontier
