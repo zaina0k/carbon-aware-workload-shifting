@@ -594,3 +594,59 @@ def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
         assert 0 <= delay <= window, (
             f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
         )
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 6 — --compare mode end-to-end on the three 5-min references
+# ---------------------------------------------------------------------------
+
+
+def test_e2e_compare_mode_three_way_on_refreshed_references(tmp_path) -> None:
+    """Invoke main() in --compare mode against the three CP6 reference
+    directories and assert the shape and key values of comparison.csv.
+
+    CP6 capstone validation: exercises every module added in
+    Workstream B (metrics.py, output.write_comparison_csv,
+    main._run_compare, config --compare/--baseline wiring) end-to-end
+    against the 5-minute reference data produced in Workstream A.
+    """
+    main(
+        [
+            "--compare",
+            "experiments/baseline-full",
+            "experiments/lowest-full",
+            "experiments/window-full",
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+
+    with open(tmp_path / "comparison.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    # Three rows (one per policy), seven columns.
+    assert len(rows) == 3
+    assert set(rows[0].keys()) == {
+        "policy_name",
+        "total_carbon",
+        "pct_vs_baseline",
+        "mean_delay_ticks",
+        "delay_p95",
+        "carbon_rank",
+        "on_pareto_frontier",
+    }
+
+    by_policy = {r["policy_name"]: r for r in rows}
+    assert set(by_policy) == {"baseline", "lowest", "window"}
+
+    # Baseline's pct_vs_baseline is exactly zero (policy-equals-baseline).
+    assert float(by_policy["baseline"]["pct_vs_baseline"]) == 0.0
+
+    # Window has the minimum total_carbon across the three policies.
+    totals = {name: float(r["total_carbon"]) for name, r in by_policy.items()}
+    assert min(totals, key=totals.get) == "window"
+
+    # Pareto frontier is non-empty. csv.DictWriter encodes bool as
+    # "True"/"False" strings; read verbatim.
+    frontier_flags = [r["on_pareto_frontier"] for r in rows]
+    assert "True" in frontier_flags
