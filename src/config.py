@@ -87,17 +87,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "--carbon-trace",
         dest="carbon_trace_path",
         type=_existing_path,
-        required=True,
+        default=None,
         metavar="PATH",
-        help="Path to the carbon intensity CSV file.",
+        help="Path to the carbon intensity CSV file (required in simulation mode).",
     )
     parser.add_argument(
         "--task-trace",
         dest="task_trace_path",
         type=_existing_path,
-        required=True,
+        default=None,
         metavar="PATH",
-        help="Path to the task trace CSV file.",
+        help="Path to the task trace CSV file (required in simulation mode).",
     )
 
     # Carbon window
@@ -193,6 +193,32 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Seconds per simulation tick (default: 5).",
     )
 
+    # Comparison mode — bypasses simulation.
+    parser.add_argument(
+        "--compare",
+        dest="compare_dirs",
+        nargs="+",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help=(
+            "Load experiment output directories and produce a cross-policy "
+            "comparison (comparison.csv + terminal table). Bypasses "
+            "simulation mode; simulation arguments are ignored when set."
+        ),
+    )
+    parser.add_argument(
+        "--baseline",
+        dest="baseline_override",
+        type=str,
+        default=None,
+        metavar="NAME",
+        help=(
+            "Policy name to treat as baseline in --compare mode "
+            "(default: the policy name of the first --compare directory)."
+        ),
+    )
+
     return parser
 
 
@@ -207,28 +233,64 @@ def _validate(args: argparse.Namespace) -> None:
     """
     errors: list[str] = []
 
-    if args.carbon_window_hours <= 0:
-        errors.append("--carbon-window-hours must be positive.")
+    if args.compare_dirs is not None:
+        if len(args.compare_dirs) < 2:
+            errors.append("--compare requires at least 2 directories.")
+        for d in args.compare_dirs:
+            if not d.is_dir():
+                errors.append(f"--compare directory does not exist: {d}")
+    else:
+        if args.carbon_trace_path is None:
+            errors.append("--carbon-trace is required (or use --compare).")
+        if args.task_trace_path is None:
+            errors.append("--task-trace is required (or use --compare).")
 
-    if args.carbon_start_index < 0:
-        errors.append("--carbon-start-index must be non-negative.")
+        if args.carbon_window_hours <= 0:
+            errors.append("--carbon-window-hours must be positive.")
 
-    if args.reserved_instances < 0:
-        errors.append("--reserved-instances must be non-negative.")
+        if args.carbon_start_index < 0:
+            errors.append("--carbon-start-index must be non-negative.")
 
-    if args.random_seed < 0:
-        errors.append("--seed must be non-negative.")
+        if args.reserved_instances < 0:
+            errors.append("--reserved-instances must be non-negative.")
 
-    if args.tick_seconds <= 0:
-        errors.append("--tick-seconds must be positive.")
+        if args.random_seed < 0:
+            errors.append("--seed must be non-negative.")
+
+        if args.tick_seconds <= 0:
+            errors.append("--tick-seconds must be positive.")
 
     if errors:
         print("error: " + "; ".join(errors), file=sys.stderr)
         sys.exit(2)
 
 
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI arguments into a validated raw Namespace.
+
+    Used by the CLI entry point to dispatch between simulation mode and
+    --compare mode before committing to a SimulationConfig.
+
+    Args:
+        argv: Argument list to parse. Defaults to sys.argv[1:] when None.
+
+    Returns:
+        The parsed and validated argparse Namespace.
+
+    Raises:
+        SystemExit: If argparse rejects the input or validation fails.
+    """
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    _validate(args)
+    return args
+
+
 def parse_config(argv: list[str] | None = None) -> SimulationConfig:
     """Parse CLI arguments and return a validated SimulationConfig.
+
+    Simulation mode only. Raises in --compare mode — callers should use
+    ``parse_args`` and dispatch at the CLI layer.
 
     Args:
         argv: Argument list to parse. Defaults to sys.argv[1:] when None.
@@ -240,10 +302,14 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
     Raises:
         SystemExit: If required arguments are missing, values are invalid, or
             file paths do not exist.
+        ValueError: If invoked with --compare set.
     """
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-    _validate(args)
+    args = parse_args(argv)
+    if args.compare_dirs is not None:
+        raise ValueError(
+            "parse_config() does not support --compare mode; "
+            "use parse_args() and dispatch at the CLI layer."
+        )
 
     # _parse_waiting_times already returns ticks; default string needs parsing
     # if argparse used the default without calling the type function.
