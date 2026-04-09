@@ -23,7 +23,7 @@ def carbon_trace() -> CarbonTrace:
     intensities = np.full(10, 0.1)
     return CarbonTrace(
         name="test-trace",
-        hourly_intensities=intensities,
+        source_intensities=intensities,
         tick_intensities=intensities,
         start_index=0,
         ticks_per_hour=720,
@@ -171,7 +171,7 @@ def _make_task(duration_ticks: int = 2, cpus: int = 1, waiting_window_ticks: int
 def _make_trace(tick_intensities: np.ndarray) -> CarbonTrace:
     return CarbonTrace(
         name="test-trace",
-        hourly_intensities=tick_intensities,
+        source_intensities=tick_intensities,
         tick_intensities=tick_intensities,
         start_index=0,
         ticks_per_hour=720,
@@ -387,7 +387,7 @@ def _make_window_trace(
     length in a test)."""
     return CarbonTrace(
         name="test-window-trace",
-        hourly_intensities=tick_intensities,
+        source_intensities=tick_intensities,
         tick_intensities=tick_intensities,
         start_index=0,
         ticks_per_hour=ticks_per_hour,

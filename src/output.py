@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from src.metrics import PolicyComparison
 from src.models import SimulationSummary, TaskResult
 
 # Column order for details.csv — matches TaskResult field declaration order.
@@ -41,6 +42,17 @@ _SUMMARY_FIELDS = [
     "simulation_end_tick",
     "mean_delay_ticks",
     "max_delay_ticks",
+]
+
+# Column order for comparison.csv — one row per policy in a PolicyComparison.
+_COMPARISON_FIELDS = [
+    "policy_name",
+    "total_carbon",
+    "pct_vs_baseline",
+    "mean_delay_ticks",
+    "delay_p95",
+    "carbon_rank",
+    "on_pareto_frontier",
 ]
 
 
@@ -109,4 +121,31 @@ def write_details(results: list[TaskResult], output_dir: Path) -> Path:
                 "decision_reason": r.decision_reason,
                 "queue_class": r.queue_class,
             })
+    return path
+
+
+def write_comparison_csv(
+    comparison: PolicyComparison, output_dir: Path
+) -> Path:
+    """Write a cross-policy comparison to comparison.csv.
+
+    Creates output_dir (and any missing parents) if it does not exist.
+    Row order matches the insertion order of comparison.reports;
+    carbon_rank is a 1-indexed column computed from
+    PolicyComparison.ranking_by_carbon().
+
+    Args:
+        comparison: The PolicyComparison to serialise.
+        output_dir: Directory in which to write comparison.csv.
+
+    Returns:
+        Path to the written file.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "comparison.csv"
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=_COMPARISON_FIELDS)
+        writer.writeheader()
+        for row in comparison.to_rows():
+            writer.writerow(row)
     return path

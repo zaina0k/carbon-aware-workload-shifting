@@ -1,9 +1,12 @@
 """Carbon trace loading and processing.
 
-Loads carbon-intensity CSV data, validates schema (required columns,
-numeric types, non-negative values), slices the requested time window,
-and expands hourly values to per-tick resolution. Provides efficient
-subtrace access for policy evaluation.
+Loads a 5-minute-resolution carbon-intensity CSV (Electricity Maps format),
+validates the required column, converts units, and expands each 5-minute
+sample across its per-tick ticks so that the integrated total is preserved.
+
+CP6 retired the earlier hourly loader in favour of 5-minute input as the
+sole supported resolution; the source CSV column name follows the
+Electricity Maps "direct" carbon-intensity convention.
 """
 
 from pathlib import Path
@@ -11,33 +14,45 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.models import TICKS_PER_HOUR, CarbonTrace, SimulationConfig
+from src.models import CarbonTrace, SimulationConfig, TICKS_PER_HOUR
+
+TICKS_PER_5MIN: int = 60
+"""Number of ticks covered by a single 5-minute source sample.
+
+Derived: 5 minutes × 60 s/min ÷ TICK_SECONDS(5) = 60 ticks. Also equal to
+TICKS_PER_HOUR (720) ÷ 12 samples-per-hour.
+"""
+
+CARBON_COLUMN: str = "Carbon intensity gCO₂eq/kWh (direct)"
+"""Source column expected in the 5-minute carbon CSV (Electricity Maps)."""
 
 
 def load_carbon_trace(config: SimulationConfig) -> CarbonTrace:
-    """Load, validate, and expand a carbon intensity CSV into a CarbonTrace.
+    """Load, validate, and expand a 5-minute carbon intensity CSV into a CarbonTrace.
 
-    Reads the National Grid ESO hourly CSV, validates that the required
-    column exists and contains non-negative numeric values, converts units
-    from gCO2eq/kWh to kgCO2/kWh, and expands to per-tick resolution.
+    Reads the Electricity Maps 5-minute CSV, validates that the required
+    direct-intensity column exists and contains non-negative numeric values,
+    converts units from gCO2eq/kWh to kgCO2/kWh, and expands each 5-minute
+    sample across TICKS_PER_5MIN ticks.
 
     Args:
         config: Simulation configuration supplying the path to the CSV.
 
     Returns:
-        A CarbonTrace with hourly_intensities in kgCO2/kWh and
-        tick_intensities expanded to TICKS_PER_HOUR ticks per hour.
+        A CarbonTrace with source_intensities in kgCO2/kWh (one element per
+        5-minute sample) and tick_intensities expanded to TICKS_PER_5MIN
+        ticks per sample.
 
     Raises:
         ValueError: If the file cannot be read, the required column is
             missing, values are non-numeric, or any value is negative.
     """
     raw_gco2 = _load_raw_carbon(config.carbon_trace_path)
-    hourly_kg = raw_gco2 / 1000.0
-    tick_intensities = _expand_to_ticks(hourly_kg)
+    source_kg = raw_gco2 / 1000.0
+    tick_intensities = _expand_to_ticks(source_kg)
     return CarbonTrace(
         name=config.carbon_trace_path.stem,
-        hourly_intensities=hourly_kg,
+        source_intensities=source_kg,
         tick_intensities=tick_intensities,
         start_index=0,
         ticks_per_hour=TICKS_PER_HOUR,
@@ -45,17 +60,17 @@ def load_carbon_trace(config: SimulationConfig) -> CarbonTrace:
 
 
 def _load_raw_carbon(path: Path) -> np.ndarray:
-    """Read and validate a carbon intensity CSV, returning raw hourly values.
+    """Read and validate a 5-minute carbon intensity CSV.
 
     Validates that the required column exists, contains only numeric values,
     and has no negative entries. Returns values in the original gCO2eq/kWh
     units; unit conversion is the caller's responsibility.
 
     Args:
-        path: Path to the carbon intensity CSV file.
+        path: Path to the 5-minute carbon intensity CSV file.
 
     Returns:
-        1-D NumPy float64 array of hourly carbon intensities in gCO2eq/kWh.
+        1-D NumPy float64 array of per-sample carbon intensities in gCO2eq/kWh.
 
     Raises:
         ValueError: If the file cannot be read, the column is missing,
@@ -68,44 +83,46 @@ def _load_raw_carbon(path: Path) -> np.ndarray:
             f"carbon_data: could not read '{path}': {exc}"
         ) from exc
 
-    column = "carbon_intensity_avg"
-    if column not in df.columns:
+    if CARBON_COLUMN not in df.columns:
         raise ValueError(
-            f"carbon_data: required column '{column}' not found in '{path}'. "
-            f"Found columns: {list(df.columns)}"
+            f"carbon_data: required column '{CARBON_COLUMN}' not found in "
+            f"'{path}'. Found columns: {list(df.columns)}"
         )
 
-    series = pd.to_numeric(df[column], errors="coerce")
+    series = pd.to_numeric(df[CARBON_COLUMN], errors="coerce")
     n_bad = int(series.isna().sum())
     if n_bad > 0:
         raise ValueError(
-            f"carbon_data: column '{column}' contains {n_bad} non-numeric "
-            f"value(s) in '{path}'."
+            f"carbon_data: column '{CARBON_COLUMN}' contains {n_bad} "
+            f"non-numeric value(s) in '{path}'."
         )
 
     values = series.to_numpy(dtype=np.float64)
     n_neg = int((values < 0).sum())
     if n_neg > 0:
         raise ValueError(
-            f"carbon_data: column '{column}' contains {n_neg} negative "
-            f"value(s) in '{path}'."
+            f"carbon_data: column '{CARBON_COLUMN}' contains {n_neg} "
+            f"negative value(s) in '{path}'."
         )
 
     return values
 
 
-def _expand_to_ticks(hourly_kg: np.ndarray) -> np.ndarray:
-    """Expand hourly carbon intensities to per-tick resolution.
+def _expand_to_ticks(source_kg: np.ndarray) -> np.ndarray:
+    """Expand 5-minute carbon intensities to per-tick resolution.
 
-    Each hourly value is replicated across TICKS_PER_HOUR ticks and divided
-    by TICKS_PER_HOUR so that summing over a full hour of ticks recovers the
-    original hourly intensity. This preserves the integrated carbon total
-    used by the accounting formulae.
+    Each 5-minute sample is replicated across TICKS_PER_5MIN ticks and the
+    whole array is divided by TICKS_PER_HOUR so that a 1 CPU-hour workload
+    (720 ticks) at a sustained intensity produces exactly that intensity in
+    kgCO2 — the same semantic the hourly loader preserved. Under variable
+    intensities, the sum over 720 ticks equals the arithmetic mean of the
+    12 underlying 5-minute samples (in kgCO2/kWh), which is the physically
+    correct integration of intensity over one kWh of energy.
 
     Args:
-        hourly_kg: 1-D array of hourly intensities in kgCO2/kWh.
+        source_kg: 1-D array of 5-minute carbon intensities in kgCO2/kWh.
 
     Returns:
-        1-D float64 array of length len(hourly_kg) * TICKS_PER_HOUR.
+        1-D float64 array of length len(source_kg) * TICKS_PER_5MIN.
     """
-    return np.repeat(hourly_kg, TICKS_PER_HOUR) / TICKS_PER_HOUR
+    return np.repeat(source_kg, TICKS_PER_5MIN) / TICKS_PER_HOUR

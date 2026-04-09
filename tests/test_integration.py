@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from src.carbon_data import load_carbon_trace
+from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
 from src.main import main
 from src.models import TICKS_PER_HOUR, SimulationConfig
 from src.workload import load_tasks
@@ -25,8 +25,11 @@ from src.workload import load_tasks
 # Shared config fixtures
 # ---------------------------------------------------------------------------
 
+# Full 2025 trace at 5-minute resolution: 365 days × 24 h × 12 samples/h = 105 120.
+_FULL_TRACE_SAMPLES = 105_120
+
 _FULL_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/GB-hourly-2024.csv"),
+    carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
     task_trace_path=Path("data/feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=720,
@@ -41,7 +44,7 @@ _FULL_CONFIG = SimulationConfig(
 )
 
 _SMALL_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-GB-hourly-2024.csv"),
+    carbon_trace_path=Path("data/small-GB-5min.csv"),
     task_trace_path=Path("data/small-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=720,
@@ -61,45 +64,47 @@ _SMALL_CONFIG = SimulationConfig(
 # ---------------------------------------------------------------------------
 
 
-def test_full_carbon_trace_hourly_count() -> None:
-    """GB-hourly-2024.csv covers all 8784 hours of leap year 2024."""
+def test_full_carbon_trace_sample_count() -> None:
+    """5-minute CSV covers all 365 days of 2025 = 105 120 samples."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert trace.hourly_intensities.shape == (8784,)
+    assert trace.source_intensities.shape == (_FULL_TRACE_SAMPLES,)
 
 
 def test_full_carbon_trace_tick_count() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert trace.tick_intensities.shape == (8784 * TICKS_PER_HOUR,)
+    assert trace.tick_intensities.shape == (_FULL_TRACE_SAMPLES * TICKS_PER_5MIN,)
 
 
 def test_full_carbon_trace_first_value() -> None:
-    """Row 0: 61.44 gCO2/kWh -> 0.06144 kgCO2/kWh."""
+    """Row 0 of the 2025 5-min trace: 45.04 gCO2/kWh -> 0.04504 kgCO2/kWh."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[0], 61.44 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[0], 45.04 / 1000.0)
 
 
 def test_full_carbon_trace_last_value() -> None:
-    """Last row: 51.51 gCO2/kWh -> 0.05151 kgCO2/kWh."""
+    """Last row of the 2025 5-min trace: 89.00 gCO2/kWh -> 0.08900 kgCO2/kWh."""
     trace = load_carbon_trace(_FULL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[-1], 51.51 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[-1], 89.00 / 1000.0)
 
 
 def test_full_carbon_trace_tick_integral_first_hour() -> None:
-    """Sum of 720 ticks for hour 0 must equal its hourly intensity."""
+    """Sum of 720 ticks for hour 0 must equal the mean of its 12 source samples."""
     trace = load_carbon_trace(_FULL_CONFIG)
     tick_sum = trace.tick_intensities[:TICKS_PER_HOUR].sum()
-    np.testing.assert_allclose(tick_sum, trace.hourly_intensities[0], rtol=1e-10)
+    expected = trace.source_intensities[:12].mean()
+    np.testing.assert_allclose(tick_sum, expected, rtol=1e-10)
 
 
 def test_full_carbon_trace_tick_integral_last_hour() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
     tick_sum = trace.tick_intensities[-TICKS_PER_HOUR:].sum()
-    np.testing.assert_allclose(tick_sum, trace.hourly_intensities[-1], rtol=1e-10)
+    expected = trace.source_intensities[-12:].mean()
+    np.testing.assert_allclose(tick_sum, expected, rtol=1e-10)
 
 
 def test_full_carbon_trace_all_values_non_negative() -> None:
     trace = load_carbon_trace(_FULL_CONFIG)
-    assert np.all(trace.hourly_intensities >= 0)
+    assert np.all(trace.source_intensities >= 0)
     assert np.all(trace.tick_intensities >= 0)
 
 
@@ -179,13 +184,14 @@ def test_trace_covers_all_task_ticks() -> None:
 def test_small_fixtures_load_without_error() -> None:
     trace = load_carbon_trace(_SMALL_CONFIG)
     tasks = load_tasks(_SMALL_CONFIG)
-    assert trace.hourly_intensities.shape == (1,)
+    # Small 5-min fixture covers one hour = 12 source samples.
+    assert trace.source_intensities.shape == (12,)
     assert len(tasks) == 1
 
 
 def test_small_fixture_carbon_value() -> None:
     trace = load_carbon_trace(_SMALL_CONFIG)
-    np.testing.assert_allclose(trace.hourly_intensities[0], 61.44 / 1000.0)
+    np.testing.assert_allclose(trace.source_intensities[0], 45.04 / 1000.0)
 
 
 def test_small_fixture_task_fields() -> None:
@@ -232,7 +238,7 @@ _DETAILS_REQUIRED_COLUMNS = {
 
 def _small_argv(output_dir: Path) -> list[str]:
     return [
-        "--carbon-trace", "data/small-GB-hourly-2024.csv",
+        "--carbon-trace", "data/small-GB-5min.csv",
         "--task-trace", "data/small-feed-input.csv",
         "--policy", "baseline",
         "--output-dir", str(output_dir),
@@ -346,16 +352,19 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 # Checkpoint 4 — LowestIntensityPolicy end-to-end
 #
-# Uses a dedicated 4-hour fixture with a carbon-intensity trough in hour 2
-# (400 / 400 / 50 / 400 gCO2/kWh). A single 30-minute task arrives at tick 0.
-# The waiting window (2000 ticks, ~2h 47m) allows the policy to defer into
-# the trough. Baseline runs the task at tick 0 at 400 gCO2/kWh; Lowest is
-# expected to defer into hour 2 at 50 gCO2/kWh — an ~8x carbon reduction
-# that proves the deferral mechanism works end-to-end.
+# Uses a dedicated 4-hour fixture at 5-minute resolution (48 samples). The
+# intensity pattern holds 400 gCO2/kWh across hours 0, 1, and 3, with a
+# flat trough of 50 gCO2/kWh across the 12 samples of hour 2 — migrated
+# from the retired hourly equivalent at CP6 increment #3. A single
+# 30-minute task arrives at tick 0. The waiting window (2000 ticks,
+# ~2h 47m) allows the policy to defer into the trough. Baseline runs the
+# task at tick 0 at 400 gCO2/kWh (0.200 kgCO2); Lowest defers into hour 2
+# at 50 gCO2/kWh (0.025 kgCO2) — an 8x carbon reduction that proves the
+# deferral mechanism works end-to-end.
 # ---------------------------------------------------------------------------
 
 _SMALL_LOWEST_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-lowest-GB-hourly.csv"),
+    carbon_trace_path=Path("data/small-lowest-GB-5min.csv"),
     task_trace_path=Path("data/small-lowest-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=4,
@@ -372,7 +381,7 @@ _SMALL_LOWEST_CONFIG = SimulationConfig(
 
 def _small_lowest_argv(output_dir: Path, policy: str = "lowest") -> list[str]:
     return [
-        "--carbon-trace", "data/small-lowest-GB-hourly.csv",
+        "--carbon-trace", "data/small-lowest-GB-5min.csv",
         "--task-trace", "data/small-lowest-feed-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
@@ -454,9 +463,14 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 # Checkpoint 5 — WindowOptimalPolicy end-to-end
 #
-# Uses a dedicated 8-hour fixture designed to differentiate Window from
-# Lowest. Intensity pattern (gCO2/kWh per hour):
+# Uses a dedicated 8-hour fixture at 5-minute resolution (96 samples)
+# designed to differentiate Window from Lowest. Intensity pattern held
+# flat across each hour's 12 five-minute samples (gCO2/kWh per hour):
 #   h0=500, h1=10, h2=400, h3=100, h4=100, h5=400, h6=400, h7=400
+#
+# Migrated from the retired hourly equivalent at CP6 increment #4; the
+# per-hour intensities and hand-computed totals are preserved by
+# construction.
 #
 # A single 2-hour task arrives at tick 0. At 720 ticks/hour that's exactly
 # SHORT_QUEUE_THRESHOLD (1440 ticks), so the task routes to the long queue
@@ -466,8 +480,9 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # Hand-computed expectations (kg CO2, cpus=1, duration=1440 ticks):
 #   Baseline picks offset 0:     h0+h1 = 0.50 + 0.01 = 0.51
 #   Lowest picks offset 720:     h1+h2 = 0.01 + 0.40 = 0.41
-#     — Lowest locks onto the single-tick intensity trap at hour 1 but the
-#       task's second hour then runs at intensity 400, swamping the saving.
+#     — Lowest locks onto the instantaneous-intensity trap at hour 1 but
+#       the task's second hour then runs at intensity 400, swamping the
+#       saving.
 #   Window picks offset 2160:    h3+h4 = 0.10 + 0.10 = 0.20
 #     — Window ignores the narrow trough and finds the flat 2-hour plateau,
 #       which is the dissertation-relevant advantage of integrated search
@@ -477,7 +492,7 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 
 _SMALL_WINDOW_CONFIG = SimulationConfig(
-    carbon_trace_path=Path("data/small-window-GB-hourly.csv"),
+    carbon_trace_path=Path("data/small-window-GB-5min.csv"),
     task_trace_path=Path("data/small-window-feed-input.csv"),
     carbon_start_index=0,
     carbon_window_hours=8,
@@ -499,7 +514,7 @@ _SMALL_WINDOW_CONFIG = SimulationConfig(
 
 def _small_window_argv(output_dir: Path, policy: str = "window") -> list[str]:
     return [
-        "--carbon-trace", "data/small-window-GB-hourly.csv",
+        "--carbon-trace", "data/small-window-GB-5min.csv",
         "--task-trace", "data/small-window-feed-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
@@ -579,3 +594,59 @@ def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
         assert 0 <= delay <= window, (
             f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
         )
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 6 — --compare mode end-to-end on the three 5-min references
+# ---------------------------------------------------------------------------
+
+
+def test_e2e_compare_mode_three_way_on_refreshed_references(tmp_path) -> None:
+    """Invoke main() in --compare mode against the three CP6 reference
+    directories and assert the shape and key values of comparison.csv.
+
+    CP6 capstone validation: exercises every module added in
+    Workstream B (metrics.py, output.write_comparison_csv,
+    main._run_compare, config --compare/--baseline wiring) end-to-end
+    against the 5-minute reference data produced in Workstream A.
+    """
+    main(
+        [
+            "--compare",
+            "experiments/baseline-full",
+            "experiments/lowest-full",
+            "experiments/window-full",
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+
+    with open(tmp_path / "comparison.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    # Three rows (one per policy), seven columns.
+    assert len(rows) == 3
+    assert set(rows[0].keys()) == {
+        "policy_name",
+        "total_carbon",
+        "pct_vs_baseline",
+        "mean_delay_ticks",
+        "delay_p95",
+        "carbon_rank",
+        "on_pareto_frontier",
+    }
+
+    by_policy = {r["policy_name"]: r for r in rows}
+    assert set(by_policy) == {"baseline", "lowest", "window"}
+
+    # Baseline's pct_vs_baseline is exactly zero (policy-equals-baseline).
+    assert float(by_policy["baseline"]["pct_vs_baseline"]) == 0.0
+
+    # Window has the minimum total_carbon across the three policies.
+    totals = {name: float(r["total_carbon"]) for name, r in by_policy.items()}
+    assert min(totals, key=totals.get) == "window"
+
+    # Pareto frontier is non-empty. csv.DictWriter encodes bool as
+    # "True"/"False" strings; read verbatim.
+    frontier_flags = [r["on_pareto_frontier"] for r in rows]
+    assert "True" in frontier_flags

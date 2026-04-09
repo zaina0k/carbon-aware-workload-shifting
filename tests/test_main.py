@@ -9,7 +9,7 @@ from src.main import main
 
 
 # Small fixture paths (relative to mza16/ working directory).
-_CARBON = "data/small-GB-hourly-2024.csv"
+_CARBON = "data/small-GB-5min.csv"
 _TASKS = "data/small-feed-input.csv"
 
 

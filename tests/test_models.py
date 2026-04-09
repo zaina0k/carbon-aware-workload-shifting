@@ -133,17 +133,17 @@ def test_task_large_duration():
 
 
 def _make_carbon_trace(**overrides) -> CarbonTrace:
-    hourly = np.array([0.1, 0.2, 0.3, 0.4], dtype=float)
-    # Expand: each hourly value replicated across ticks_per_hour ticks,
-    # divided by ticks_per_hour so the sum over each hour is preserved.
-    tph = 4
-    tick_intensities = np.repeat(hourly / tph, tph)
+    source = np.array([0.1, 0.2, 0.3, 0.4], dtype=float)
+    # Expand: each source value replicated across `reps` ticks and divided
+    # by `reps` so the sum across each block recovers the original.
+    reps = 4
+    tick_intensities = np.repeat(source / reps, reps)
     defaults = dict(
         name="test-trace",
-        hourly_intensities=hourly,
+        source_intensities=source,
         tick_intensities=tick_intensities,
         start_index=0,
-        ticks_per_hour=tph,
+        ticks_per_hour=reps,
     )
     defaults.update(overrides)
     return CarbonTrace(**defaults)
@@ -154,8 +154,8 @@ def test_carbon_trace_construction():
     assert ct.name == "test-trace"
     assert ct.start_index == 0
     assert ct.ticks_per_hour == 4
-    assert len(ct.hourly_intensities) == 4
-    assert len(ct.tick_intensities) == 16  # 4 hours * 4 ticks/hour
+    assert len(ct.source_intensities) == 4
+    assert len(ct.tick_intensities) == 16  # 4 blocks * 4 ticks/block
 
 
 def test_carbon_trace_is_not_frozen():
@@ -324,6 +324,22 @@ def test_simulation_config_allow_spot_true():
     cfg = _make_config(allow_spot=True, reserved_instances=2)
     assert cfg.allow_spot is True
     assert cfg.reserved_instances == 2
+
+
+def test_simulation_config_source_resolution_minutes_default():
+    cfg = _make_config()
+    assert cfg.source_resolution_minutes == 5
+
+
+def test_simulation_config_source_resolution_minutes_explicit_five():
+    cfg = _make_config(source_resolution_minutes=5)
+    assert cfg.source_resolution_minutes == 5
+
+
+@pytest.mark.parametrize("bad_value", [0, 1, 4, 6, 15, 30, 60])
+def test_simulation_config_rejects_non_five_resolution(bad_value):
+    with pytest.raises(ValueError, match="source_resolution_minutes must be 5"):
+        _make_config(source_resolution_minutes=bad_value)
 
 
 # ---------------------------------------------------------------------------
