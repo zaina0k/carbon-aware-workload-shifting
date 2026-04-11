@@ -1,6 +1,7 @@
 """Tests for src/output.py — write_summary() and write_details()."""
 
 import csv
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -157,6 +158,55 @@ def test_write_summary_policy_name_value(tmp_path):
     with open(path, newline="") as f:
         row = next(csv.DictReader(f))
     assert row["policy_name"] == "baseline"
+
+
+def test_write_summary_records_carbon_trace_path(tmp_path):
+    trace = tmp_path / "fake-trace.csv"
+    trace.write_bytes(b"some,csv,bytes\n1,2,3\n")
+    config = make_config(tmp_path)
+    config = SimulationConfig(
+        carbon_trace_path=trace,
+        task_trace_path=config.task_trace_path,
+        carbon_start_index=config.carbon_start_index,
+        carbon_window_hours=config.carbon_window_hours,
+        waiting_times=config.waiting_times,
+        policy_name=config.policy_name,
+        reserved_instances=config.reserved_instances,
+        allow_spot=config.allow_spot,
+        output_dir=config.output_dir,
+        verbose=config.verbose,
+        random_seed=config.random_seed,
+        tick_seconds=config.tick_seconds,
+    )
+    path = write_summary(make_summary(config), tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert Path(row["carbon_trace_path"]) == trace
+
+
+def test_write_summary_carbon_trace_hash_matches_sha256(tmp_path):
+    trace = tmp_path / "fake-trace.csv"
+    payload = b"timestamp,Carbon intensity gCO2eq/kWh (direct)\n0,45.04\n"
+    trace.write_bytes(payload)
+    expected = hashlib.sha256(payload).hexdigest()
+    config = SimulationConfig(
+        carbon_trace_path=trace,
+        task_trace_path=Path("data/feed-input.csv"),
+        carbon_start_index=0,
+        carbon_window_hours=720,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        reserved_instances=4,
+        allow_spot=False,
+        output_dir=tmp_path,
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+    )
+    path = write_summary(make_summary(config), tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["carbon_trace_hash"] == expected
 
 
 def test_write_summary_contains_delay_stats(tmp_path):
