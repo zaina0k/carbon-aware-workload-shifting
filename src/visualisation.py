@@ -5,3 +5,142 @@ scheduling decision overlays, cross-policy comparison bar charts,
 carbon savings waterfalls, delay distributions, and carbon-vs-delay
 scatter plots. Applies consistent dissertation-quality styling.
 """
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+
+# ---------------------------------------------------------------------------
+# Style configuration
+# ---------------------------------------------------------------------------
+
+STYLE_CONFIG: dict[str, object] = {
+    "font.family": "serif",
+    "font.serif": ["Times New Roman", "DejaVu Serif"],
+    "font.size": 10,
+    "axes.titlesize": 11,
+    "axes.labelsize": 10,
+    "axes.grid": True,
+    "grid.alpha": 0.3,
+    "grid.linestyle": "--",
+    "legend.fontsize": 9,
+    "xtick.labelsize": 9,
+    "ytick.labelsize": 9,
+    "figure.dpi": 300,
+    "savefig.dpi": 300,
+    "savefig.bbox": "tight",
+}
+"""Matplotlib rcParams applied by VisualisationEngine at construction.
+
+The serif font fallback list lets charts render on machines without Times New
+Roman (e.g. Linux lab boxes) by falling through to DejaVu Serif, which ships
+with matplotlib. Font selection is silent — matplotlib warns on stderr if no
+entry is found, but rendering does not fail.
+"""
+
+# ---------------------------------------------------------------------------
+# Colourblind-safe palette
+#
+# Policy colours are drawn from ColorBrewer's Dark2 qualitative set, which is
+# safe for deuteranopia, protanopia, and tritanopia. Queue-class colours use
+# three well-separated hues from Tableau 10. Both palettes are deterministic:
+# policy_color / queue_class_color always return the same hex for the same
+# key, and an unknown key raises KeyError rather than silently cycling.
+# ---------------------------------------------------------------------------
+
+POLICY_COLORS: dict[str, str] = {
+    "Baseline": "#7570b3",
+    "Lowest": "#1b9e77",
+    "Window": "#d95f02",
+    "Threshold": "#e7298a",
+    "Hybrid": "#66a61e",
+}
+
+QUEUE_CLASS_COLORS: dict[str, str] = {
+    "short": "#4e79a7",
+    "long": "#f28e2b",
+    "uniform": "#59a14f",
+}
+
+
+def policy_color(policy_name: str) -> str:
+    """Return the deterministic hex colour for a policy.
+
+    Args:
+        policy_name: Canonical policy name as recorded on
+            ``SimulationSummary.policy_name``.
+
+    Returns:
+        A ``#rrggbb`` hex string from the colourblind-safe palette.
+
+    Raises:
+        KeyError: If ``policy_name`` is not registered in ``POLICY_COLORS``.
+    """
+    return POLICY_COLORS[policy_name]
+
+
+def queue_class_color(queue_class: str) -> str:
+    """Return the deterministic hex colour for a queue class.
+
+    Args:
+        queue_class: One of ``"short"``, ``"long"``, ``"uniform"``.
+
+    Returns:
+        A ``#rrggbb`` hex string.
+
+    Raises:
+        KeyError: If ``queue_class`` is not registered.
+    """
+    return QUEUE_CLASS_COLORS[queue_class]
+
+
+# ---------------------------------------------------------------------------
+# Engine
+# ---------------------------------------------------------------------------
+
+
+class VisualisationEngine:
+    """Generates chart files under a configured output directory.
+
+    Applies ``STYLE_CONFIG`` to matplotlib rcParams on construction and
+    exposes ``_finalise()`` as the single save path used by every chart
+    method added in later increments. Chart methods themselves land in
+    increments 5-10; this scaffold provides only the shared plumbing.
+
+    Attributes:
+        output_dir: Directory under which chart PNGs are written. Created
+            if it does not exist.
+    """
+
+    def __init__(self, output_dir: Path) -> None:
+        """Construct an engine rooted at ``output_dir`` and apply rcParams.
+
+        Args:
+            output_dir: Destination directory for generated charts. Missing
+                parents are created.
+        """
+        self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        mpl.rcParams.update(STYLE_CONFIG)
+
+    def _finalise(self, fig: plt.Figure, name: str) -> Path:
+        """Save ``fig`` as ``<output_dir>/<name>.png`` and close it.
+
+        Uses the rcParams DPI and bbox configured in ``STYLE_CONFIG``. The
+        figure is closed after saving to release memory; callers should
+        not reuse it.
+
+        Args:
+            fig: The matplotlib Figure to save.
+            name: Filename stem without extension.
+
+        Returns:
+            The absolute path to the written PNG.
+        """
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
