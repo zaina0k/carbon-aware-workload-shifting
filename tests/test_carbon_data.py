@@ -42,8 +42,8 @@ def _make_config(carbon_path: Path, task_path: Path | None = None) -> Simulation
     return SimulationConfig(
         carbon_trace_path=carbon_path,
         task_trace_path=task_path or Path("data/feed-input.csv"),
-        carbon_start_index=0,
-        carbon_window_hours=720,
+        carbon_start_hour=0,
+        carbon_window_hours=0,
         waiting_times=(4320,),
         policy_name="baseline",
         reserved_instances=1,
@@ -251,3 +251,92 @@ def test_load_carbon_trace_small_fixture_first_value() -> None:
     path = Path("data/small-GB-5min.csv")
     trace = load_carbon_trace(_make_config(path))
     np.testing.assert_allclose(trace.source_intensities[0], 45.04 / 1000.0)
+
+
+# ---------------------------------------------------------------------------
+# load_carbon_trace — windowing
+# ---------------------------------------------------------------------------
+
+
+def test_load_carbon_trace_window_slices_samples(tmp_path: Path) -> None:
+    """carbon_window_hours=0 (two 5-min samples) returns 2-sample source array."""
+    # Write 4 samples (20 minutes); request a 0-hour window from row 0 ≡ all 4.
+    # For an explicit window, use carbon_window_hours matching whole hours —
+    # the _VALID_CSV has 4 samples which is < 1 hour, so we write a 24-sample CSV.
+    csv_content = "Datetime (UTC),Country,Zone id," + CARBON_COLUMN + "\n"
+    for i in range(24):
+        csv_content += f"2025-01-01T{i*5:02d}:00:00,GB,GB,{float(10 + i)}\n"
+    path = _write_csv(tmp_path, csv_content, "24sample.csv")
+    # Request 1-hour window (12 samples at 5-min resolution).
+    config = SimulationConfig(
+        carbon_trace_path=path,
+        task_trace_path=Path("data/feed-input.csv"),
+        carbon_start_hour=0,
+        carbon_window_hours=1,
+        waiting_times=(720,),
+        policy_name="baseline",
+        reserved_instances=0,
+        allow_spot=False,
+        output_dir=Path("."),
+        verbose=False,
+        random_seed=0,
+        tick_seconds=5,
+    )
+    trace = load_carbon_trace(config)
+    assert trace.source_intensities.shape == (12,)
+    assert trace.tick_intensities.shape == (12 * TICKS_PER_5MIN,)
+
+
+def test_load_carbon_trace_window_start_hour_offsets_correctly(tmp_path: Path) -> None:
+    """carbon_start_hour=1 skips the first 12 samples and start_index is set."""
+    csv_content = "Datetime (UTC),Country,Zone id," + CARBON_COLUMN + "\n"
+    for i in range(24):
+        csv_content += f"2025-01-01T{i*5:02d}:00:00,GB,GB,{float(i + 1)}\n"
+    path = _write_csv(tmp_path, csv_content, "24sample.csv")
+    config = SimulationConfig(
+        carbon_trace_path=path,
+        task_trace_path=Path("data/feed-input.csv"),
+        carbon_start_hour=1,
+        carbon_window_hours=1,
+        waiting_times=(720,),
+        policy_name="baseline",
+        reserved_instances=0,
+        allow_spot=False,
+        output_dir=Path("."),
+        verbose=False,
+        random_seed=0,
+        tick_seconds=5,
+    )
+    trace = load_carbon_trace(config)
+    # Samples 12–23 (values 13–24 gCO2/kWh → 0.013–0.024 kgCO2/kWh).
+    assert trace.start_index == 12
+    assert trace.source_intensities.shape == (12,)
+    np.testing.assert_allclose(trace.source_intensities[0], 13.0 / 1000.0)
+
+
+def test_load_carbon_trace_zero_window_loads_all(tmp_path: Path) -> None:
+    """carbon_window_hours=0 (default) loads the entire file from start."""
+    path = _write_csv(tmp_path, _VALID_CSV)
+    trace = load_carbon_trace(_make_config(path))
+    assert trace.source_intensities.shape == (4,)
+
+
+def test_load_carbon_trace_beyond_end_raises(tmp_path: Path) -> None:
+    """carbon_start_hour beyond file length raises ValueError."""
+    path = _write_csv(tmp_path, _VALID_CSV)
+    config = SimulationConfig(
+        carbon_trace_path=path,
+        task_trace_path=Path("data/feed-input.csv"),
+        carbon_start_hour=100,
+        carbon_window_hours=0,
+        waiting_times=(720,),
+        policy_name="baseline",
+        reserved_instances=0,
+        allow_spot=False,
+        output_dir=Path("."),
+        verbose=False,
+        random_seed=0,
+        tick_seconds=5,
+    )
+    with pytest.raises(ValueError, match="carbon_start_hour"):
+        load_carbon_trace(config)

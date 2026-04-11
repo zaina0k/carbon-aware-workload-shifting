@@ -102,20 +102,39 @@ def _build_parser() -> argparse.ArgumentParser:
 
     # Carbon window
     parser.add_argument(
-        "--carbon-start-index",
-        dest="carbon_start_index",
+        "--carbon-start-hour",
+        dest="carbon_start_hour",
         type=int,
         default=0,
         metavar="N",
-        help="Hour index in the carbon CSV at which the simulation window starts (default: 0).",
+        help="Hour offset into the carbon CSV at which the window starts (default: 0).",
     )
     parser.add_argument(
         "--carbon-window-hours",
         dest="carbon_window_hours",
         type=int,
-        default=720,
+        default=0,
         metavar="N",
-        help="Length of the carbon trace window in hours (default: 720).",
+        help="Length of the carbon trace window in hours; 0 = full trace (default: 0).",
+    )
+    parser.add_argument(
+        "--task-start-tick",
+        dest="task_start_tick",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Load only tasks with arrival_tick >= N (default: 0, no filter).",
+    )
+    parser.add_argument(
+        "--task-window-ticks",
+        dest="task_window_ticks",
+        type=int,
+        default=0,
+        metavar="N",
+        help=(
+            "Load only tasks with arrival_tick < task-start-tick + N; "
+            "0 = no upper limit (default: 0)."
+        ),
     )
 
     # Waiting times
@@ -245,11 +264,17 @@ def _validate(args: argparse.Namespace) -> None:
         if args.task_trace_path is None:
             errors.append("--task-trace is required (or use --compare).")
 
-        if args.carbon_window_hours <= 0:
-            errors.append("--carbon-window-hours must be positive.")
+        if args.carbon_window_hours < 0:
+            errors.append("--carbon-window-hours must be non-negative (0 = full trace).")
 
-        if args.carbon_start_index < 0:
-            errors.append("--carbon-start-index must be non-negative.")
+        if args.carbon_start_hour < 0:
+            errors.append("--carbon-start-hour must be non-negative.")
+
+        if args.task_start_tick < 0:
+            errors.append("--task-start-tick must be non-negative.")
+
+        if args.task_window_ticks < 0:
+            errors.append("--task-window-ticks must be non-negative.")
 
         if args.reserved_instances < 0:
             errors.append("--reserved-instances must be non-negative.")
@@ -320,7 +345,7 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
     return SimulationConfig(
         carbon_trace_path=args.carbon_trace_path,
         task_trace_path=args.task_trace_path,
-        carbon_start_index=args.carbon_start_index,
+        carbon_start_hour=args.carbon_start_hour,
         carbon_window_hours=args.carbon_window_hours,
         waiting_times=waiting_times,
         policy_name=args.policy_name,
@@ -330,6 +355,8 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         verbose=args.verbose,
         random_seed=args.random_seed,
         tick_seconds=args.tick_seconds,
+        task_start_tick=args.task_start_tick,
+        task_window_ticks=args.task_window_ticks,
     )
 
 

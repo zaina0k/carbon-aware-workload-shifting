@@ -46,8 +46,8 @@ def _make_config(
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
         task_trace_path=task_path,
-        carbon_start_index=0,
-        carbon_window_hours=720,
+        carbon_start_hour=0,
+        carbon_window_hours=0,
         waiting_times=waiting_times,
         policy_name="baseline",
         reserved_instances=1,
@@ -300,3 +300,70 @@ def test_load_tasks_small_fixture(tmp_path: Path) -> None:
     # arrival_time=0.0 → arrival_tick=0; length=6302.0 → duration_ticks=1260
     assert t.arrival_tick == 0
     assert t.duration_ticks == int(6302.0 / TICK_SECONDS)
+
+
+# ---------------------------------------------------------------------------
+# load_tasks — task windowing
+# ---------------------------------------------------------------------------
+
+
+def _make_windowed_config(
+    task_path: Path,
+    task_start_tick: int = 0,
+    task_window_ticks: int = 0,
+) -> SimulationConfig:
+    return SimulationConfig(
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
+        task_trace_path=task_path,
+        carbon_start_hour=0,
+        carbon_window_hours=0,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        reserved_instances=0,
+        allow_spot=False,
+        output_dir=Path("."),
+        verbose=False,
+        random_seed=0,
+        tick_seconds=5,
+        task_start_tick=task_start_tick,
+        task_window_ticks=task_window_ticks,
+    )
+
+
+def test_load_tasks_default_window_loads_all(tmp_path: Path) -> None:
+    """task_start_tick=0, task_window_ticks=0 (defaults) loads all tasks."""
+    path = _write_csv(tmp_path, _VALID_CSV)
+    # _VALID_CSV has 4 rows; row 3 (295 s → 59 ticks) is filtered by MIN_DURATION_TICKS.
+    tasks = load_tasks(_make_windowed_config(path))
+    assert len(tasks) == 3
+
+
+def test_load_tasks_start_tick_filters_early_arrivals(tmp_path: Path) -> None:
+    """task_start_tick=100 excludes tasks arriving before tick 100."""
+    # First row has arrival_time=0.0 → arrival_tick=0 (excluded).
+    # Second row: 100.0 s → 20 ticks (excluded, arrival_tick=20 < 100).
+    # Third row: 200.0 s → 40 ticks (excluded).
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks = load_tasks(_make_windowed_config(path, task_start_tick=100))
+    assert len(tasks) == 0
+
+
+def test_load_tasks_window_ticks_excludes_late_arrivals(tmp_path: Path) -> None:
+    """task_window_ticks=25 with start=0 keeps only tasks arriving < tick 25."""
+    # Row 0: arrival_tick=0 (kept); Row 1: 20 ticks (kept); Row 2: 40 ticks (excluded).
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks = load_tasks(_make_windowed_config(path, task_start_tick=0, task_window_ticks=25))
+    # Row 0 (arrival=0, duration=1260 ticks ≥ 60) → kept.
+    # Row 1 (arrival=20, duration=60 ticks = MIN_DURATION) → kept.
+    # Row 2 (arrival=40) → excluded by window.
+    # Row 3 (arrival=60, 59 ticks) → excluded by MIN_DURATION and window.
+    assert len(tasks) == 2
+
+
+def test_load_tasks_regression_no_flags_unchanged(tmp_path: Path) -> None:
+    """Default config (no window flags) produces same result as before windowing."""
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks_default = load_tasks(_make_config(path))
+    tasks_windowed = load_tasks(_make_windowed_config(path))
+    assert len(tasks_default) == len(tasks_windowed)
+    assert all(d.task_id == w.task_id for d, w in zip(tasks_default, tasks_windowed))

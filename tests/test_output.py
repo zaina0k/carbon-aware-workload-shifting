@@ -24,7 +24,7 @@ def make_config(output_dir: Path = Path("experiments/out")) -> SimulationConfig:
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
         task_trace_path=Path("data/feed-input.csv"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),
         policy_name="baseline",
@@ -167,7 +167,7 @@ def test_write_summary_records_carbon_trace_path(tmp_path):
     config = SimulationConfig(
         carbon_trace_path=trace,
         task_trace_path=config.task_trace_path,
-        carbon_start_index=config.carbon_start_index,
+        carbon_start_hour=config.carbon_start_hour,
         carbon_window_hours=config.carbon_window_hours,
         waiting_times=config.waiting_times,
         policy_name=config.policy_name,
@@ -192,7 +192,7 @@ def test_write_summary_carbon_trace_hash_matches_sha256(tmp_path):
     config = SimulationConfig(
         carbon_trace_path=trace,
         task_trace_path=Path("data/feed-input.csv"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),
         policy_name="baseline",

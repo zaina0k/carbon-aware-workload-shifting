@@ -275,7 +275,7 @@ def _make_config(**overrides) -> SimulationConfig:
     defaults = dict(
         carbon_trace_path=Path("/data/carbon.csv"),
         task_trace_path=Path("/data/tasks.csv"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320, 17280),
         policy_name="baseline",

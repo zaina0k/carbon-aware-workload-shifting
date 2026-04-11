@@ -31,8 +31,8 @@ _FULL_TRACE_SAMPLES = 105_120
 _FULL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
     task_trace_path=Path("data/feed-input.csv"),
-    carbon_start_index=0,
-    carbon_window_hours=720,
+    carbon_start_hour=0,
+    carbon_window_hours=0,
     waiting_times=(4320, 8640),
     policy_name="baseline",
     reserved_instances=1,
@@ -46,7 +46,7 @@ _FULL_CONFIG = SimulationConfig(
 _SMALL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-GB-5min.csv"),
     task_trace_path=Path("data/small-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=720,
     waiting_times=(4320,),
     policy_name="baseline",
@@ -366,7 +366,7 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
 _SMALL_LOWEST_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-lowest-GB-5min.csv"),
     task_trace_path=Path("data/small-lowest-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=4,
     waiting_times=(2000,),
     policy_name="lowest",
@@ -494,7 +494,7 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 _SMALL_WINDOW_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-window-GB-5min.csv"),
     task_trace_path=Path("data/small-window-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=8,
     # 17280 ticks = 24h * 720 ticks/h, matching the `--waiting-times 24`
     # hours→ticks conversion the CLI performs. SimulationConfig stores ticks

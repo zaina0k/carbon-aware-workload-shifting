@@ -39,7 +39,7 @@ def _load_summary(path: Path) -> tuple[SimulationSummary, CarbonTrace]:
     config = SimulationConfig(
         carbon_trace_path=trace_path,
         task_trace_path=Path("unknown"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(720,),
         policy_name=str(row["policy_name"]),

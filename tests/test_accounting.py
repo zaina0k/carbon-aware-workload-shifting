@@ -57,7 +57,7 @@ def make_config(reserved_instances: int = 4, allow_spot: bool = False) -> Simula
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
         task_trace_path=Path("data/feed-input.csv"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),
         policy_name="baseline",
