@@ -367,3 +367,16 @@ def test_load_tasks_regression_no_flags_unchanged(tmp_path: Path) -> None:
     tasks_windowed = load_tasks(_make_windowed_config(path))
     assert len(tasks_default) == len(tasks_windowed)
     assert all(d.task_id == w.task_id for d, w in zip(tasks_default, tasks_windowed))
+
+
+def test_load_tasks_start_tick_normalises_arrival_ticks(tmp_path: Path) -> None:
+    """task_start_tick > 0 shifts arrival_ticks so the window starts at tick 0."""
+    # _VALID_CSV rows surviving task_start_tick=20 and MIN_DURATION_TICKS:
+    #   Row 1: arrival_time=100 s → tick=20 (≥20, kept) → normalised to 0
+    #   Row 2: arrival_time=200 s → tick=40 (≥20, kept) → normalised to 20
+    #   Row 3: tick=60, duration=59 ticks — filtered by MIN_DURATION_TICKS
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks = load_tasks(_make_windowed_config(path, task_start_tick=20))
+    assert len(tasks) == 2
+    assert tasks[0].arrival_tick == 0
+    assert tasks[1].arrival_tick == 20

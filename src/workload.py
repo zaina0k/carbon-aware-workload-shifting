@@ -193,24 +193,34 @@ def _assign_queue_and_window(
 
 
 def _apply_task_window(df: pd.DataFrame, config: SimulationConfig) -> pd.DataFrame:
-    """Restrict task rows to the configured arrival-tick window.
+    """Restrict task rows to the configured arrival-tick window and normalise.
 
     Applies config.task_start_tick (lower bound, inclusive) and
     config.task_window_ticks (span above the start; 0 = no upper limit).
     Either bound is a no-op when zero (the defaults), preserving existing
     behaviour when the flags are omitted.
 
+    When task_start_tick > 0, filtered arrival_ticks are shifted down by
+    task_start_tick so that tick 0 in the returned DataFrame corresponds to
+    the first tick of the task window. This aligns task arrival_ticks with
+    the carbon trace, whose tick_intensities always start at index 0.
+
     Args:
         df: DataFrame produced by _load_raw_tasks.
         config: Simulation configuration supplying the window parameters.
 
     Returns:
-        Filtered DataFrame, reset-indexed.
+        Filtered DataFrame, reset-indexed, with arrival_ticks normalised to
+        the task window start.
     """
     mask = df["arrival_tick"] >= config.task_start_tick
     if config.task_window_ticks > 0:
         mask &= df["arrival_tick"] < config.task_start_tick + config.task_window_ticks
-    return df[mask].reset_index(drop=True)
+    filtered = df[mask].reset_index(drop=True)
+    if config.task_start_tick > 0:
+        filtered = filtered.copy()
+        filtered["arrival_tick"] = filtered["arrival_tick"] - config.task_start_tick
+    return filtered
 
 
 def load_tasks(config: SimulationConfig) -> list[Task]:
