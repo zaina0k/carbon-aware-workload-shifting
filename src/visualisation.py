@@ -12,6 +12,9 @@ from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import numpy as np
+
+from src.models import TICKS_PER_HOUR, CarbonTrace
 
 # ---------------------------------------------------------------------------
 # Style configuration
@@ -144,3 +147,44 @@ class VisualisationEngine:
         fig.savefig(path)
         plt.close(fig)
         return path
+
+    def plot_carbon_timeline(
+        self,
+        trace: CarbonTrace,
+        title: str,
+        tick_range: tuple[int, int] | None = None,
+        name: str = "carbon_timeline",
+    ) -> Path:
+        """Render a line plot of carbon intensity over time.
+
+        Tick intensities are converted back to per-hour gCO2/kWh for display:
+        each tick stores a 1/ticks-per-sample fraction of the source sample
+        (see CarbonTrace docstring), so multiplying by ``ticks_per_hour`` and
+        by 1000 recovers the original gCO2/kWh reading at hourly resolution.
+        The x-axis is labelled in hours from the start of the window.
+
+        Args:
+            trace: CarbonTrace to plot.
+            title: Chart title shown above the axes.
+            tick_range: Optional ``(start_tick, end_tick)`` window over
+                ``trace.tick_intensities``; defaults to the full trace.
+            name: Output filename stem (no extension).
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        intensities = trace.tick_intensities
+        if tick_range is None:
+            start, end = 0, len(intensities)
+        else:
+            start, end = tick_range
+        window = intensities[start:end]
+        hours = (np.arange(len(window)) + start) / trace.ticks_per_hour
+        g_per_kwh = window * trace.ticks_per_hour * 1000.0
+
+        fig, ax = plt.subplots(figsize=(8, 3.5))
+        ax.plot(hours, g_per_kwh, color="#333333", linewidth=1.0)
+        ax.set_title(title)
+        ax.set_xlabel("Time (hours)")
+        ax.set_ylabel("Carbon intensity (gCO2/kWh)")
+        return self._finalise(fig, name)

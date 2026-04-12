@@ -12,7 +12,9 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import pytest
+from PIL import Image
 
+from src.models import CarbonTrace
 from src.visualisation import (
     POLICY_COLORS,
     QUEUE_CLASS_COLORS,
@@ -90,3 +92,54 @@ def test_finalise_writes_png_and_closes_figure(tmp_path: Path) -> None:
 def test_autouse_fixture_drops_dpi_during_tests() -> None:
     assert mpl.rcParams["figure.dpi"] == 72
     assert mpl.rcParams["savefig.dpi"] == 72
+
+
+def test_plot_carbon_timeline_writes_valid_png(
+    tmp_path: Path, small_carbon_trace: CarbonTrace
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    path = engine.plot_carbon_timeline(small_carbon_trace, "Synthetic 24h")
+    assert path.is_file()
+    with Image.open(path) as img:
+        img.verify()
+
+
+def test_plot_carbon_timeline_axis_labels_include_units(
+    tmp_path: Path, small_carbon_trace: CarbonTrace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, str] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        ax = fig.axes[0]
+        captured["xlabel"] = ax.get_xlabel()
+        captured["ylabel"] = ax.get_ylabel()
+        captured["title"] = ax.get_title()
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_carbon_timeline(small_carbon_trace, "Synthetic 24h")
+    assert "hours" in captured["xlabel"].lower()
+    assert "gCO2/kWh" in captured["ylabel"]
+    assert captured["title"] == "Synthetic 24h"
+
+
+def test_plot_carbon_timeline_respects_tick_range(
+    tmp_path: Path, small_carbon_trace: CarbonTrace
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    full = engine.plot_carbon_timeline(small_carbon_trace, "full", name="full")
+    ticks_per_hour = small_carbon_trace.ticks_per_hour
+    windowed = engine.plot_carbon_timeline(
+        small_carbon_trace,
+        "windowed",
+        tick_range=(0, 6 * ticks_per_hour),
+        name="windowed",
+    )
+    assert full.is_file() and windowed.is_file()
+    assert full.stat().st_size != windowed.stat().st_size
+
+
