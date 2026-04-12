@@ -14,6 +14,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
+from src.metrics import PolicyComparison
 from src.models import TICKS_PER_HOUR, CarbonTrace
 
 # ---------------------------------------------------------------------------
@@ -187,4 +188,45 @@ class VisualisationEngine:
         ax.set_title(title)
         ax.set_xlabel("Time (hours)")
         ax.set_ylabel("Carbon intensity (gCO2/kWh)")
+        return self._finalise(fig, name)
+
+    def plot_policy_comparison(
+        self,
+        comparison: PolicyComparison,
+        name: str = "policy_comparison",
+    ) -> Path:
+        """Render side-by-side bar charts of carbon and mean delay per policy.
+
+        Two subplots share the x-axis (policy name). The left panel shows
+        total carbon in kgCO2; the right panel shows mean delay in hours
+        (converted from ticks via ``TICKS_PER_HOUR``). Bars use the
+        deterministic per-policy palette so colour is consistent across
+        all cross-policy charts.
+
+        Args:
+            comparison: PolicyComparison whose reports drive the bars.
+                Insertion order is preserved on the x-axis.
+            name: Output filename stem.
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        policies = [r.summary.policy_name for r in comparison.reports]
+        carbon = [r.summary.total_carbon for r in comparison.reports]
+        delay_hours = [
+            r.summary.mean_delay_ticks / TICKS_PER_HOUR
+            for r in comparison.reports
+        ]
+        colours = [policy_color(p) for p in policies]
+
+        fig, (ax_c, ax_d) = plt.subplots(1, 2, figsize=(9, 3.8))
+        ax_c.bar(policies, carbon, color=colours)
+        ax_c.set_ylabel("Total carbon (kgCO2)")
+        ax_c.set_title("Total carbon by policy")
+
+        ax_d.bar(policies, delay_hours, color=colours)
+        ax_d.set_ylabel("Mean delay (hours)")
+        ax_d.set_title("Mean delay by policy")
+
+        fig.tight_layout()
         return self._finalise(fig, name)

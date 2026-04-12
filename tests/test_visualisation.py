@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import pytest
 from PIL import Image
 
+from src.metrics import PolicyComparison
 from src.models import CarbonTrace
 from src.visualisation import (
     POLICY_COLORS,
@@ -141,5 +142,62 @@ def test_plot_carbon_timeline_respects_tick_range(
     )
     assert full.is_file() and windowed.is_file()
     assert full.stat().st_size != windowed.stat().st_size
+
+
+def test_plot_policy_comparison_writes_valid_png(
+    tmp_path: Path, small_policy_comparison: PolicyComparison
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    path = engine.plot_policy_comparison(small_policy_comparison)
+    assert path.is_file()
+    assert path.stat().st_size > 0
+    with Image.open(path) as img:
+        img.verify()
+
+
+def test_plot_policy_comparison_bar_count(
+    tmp_path: Path,
+    small_policy_comparison: PolicyComparison,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["axes"] = list(fig.axes)
+        captured["bars_per_axis"] = [len(ax.patches) for ax in fig.axes]
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_policy_comparison(small_policy_comparison)
+    assert len(captured["axes"]) == 2
+    assert captured["bars_per_axis"] == [3, 3]
+
+
+def test_plot_policy_comparison_uses_policy_palette(
+    tmp_path: Path,
+    small_policy_comparison: PolicyComparison,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.visualisation import policy_color
+
+    captured: dict[str, list[tuple]] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["carbon_colors"] = [p.get_facecolor() for p in fig.axes[0].patches]
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_policy_comparison(small_policy_comparison)
+    expected = [policy_color(p) for p in ("Baseline", "Lowest", "Window")]
+    got_hex = [mpl.colors.to_hex(c) for c in captured["carbon_colors"]]
+    assert got_hex == expected
 
 
