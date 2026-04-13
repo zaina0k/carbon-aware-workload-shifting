@@ -50,9 +50,9 @@ def test_style_config_declares_font_fallback() -> None:
 
 
 def test_policy_color_deterministic() -> None:
-    assert policy_color("Baseline") == policy_color("Baseline")
-    assert policy_color("Baseline") != policy_color("Lowest")
-    for name in ("Baseline", "Lowest", "Window", "Threshold", "Hybrid"):
+    assert policy_color("baseline") == policy_color("baseline")
+    assert policy_color("baseline") != policy_color("lowest")
+    for name in ("baseline", "lowest", "window", "threshold", "hybrid"):
         assert policy_color(name).startswith("#")
         assert len(policy_color(name)) == 7
 
@@ -196,7 +196,7 @@ def test_plot_policy_comparison_uses_policy_palette(
     monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
     engine = VisualisationEngine(tmp_path)
     engine.plot_policy_comparison(small_policy_comparison)
-    expected = [policy_color(p) for p in ("Baseline", "Lowest", "Window")]
+    expected = [policy_color(p) for p in ("baseline", "lowest", "window")]
     got_hex = [mpl.colors.to_hex(c) for c in captured["carbon_colors"]]
     assert got_hex == expected
 
@@ -278,18 +278,18 @@ def test_plot_carbon_vs_delay_marks_dominated_hollow(
             carbon_cost=0.0,
             money_cost=0.0,
             delay_ticks=0,
-            policy_name="Baseline",
+            policy_name="baseline",
             decision_reason="x",
             queue_class="short",
         )
     ]
     reports = [
-        EvaluationReport.from_run(make_summary("Baseline", 100.0, 0.0), dummy_tr),
-        EvaluationReport.from_run(make_summary("Lowest", 80.0, 100.0), dummy_tr),
-        EvaluationReport.from_run(make_summary("Threshold", 90.0, 200.0), dummy_tr),
+        EvaluationReport.from_run(make_summary("baseline", 100.0, 0.0), dummy_tr),
+        EvaluationReport.from_run(make_summary("lowest", 80.0, 100.0), dummy_tr),
+        EvaluationReport.from_run(make_summary("threshold", 90.0, 200.0), dummy_tr),
     ]
-    comparison = PolicyComparison(reports=reports, baseline_policy_name="Baseline")
-    assert "Threshold" not in comparison.pareto_frontier()
+    comparison = PolicyComparison(reports=reports, baseline_policy_name="baseline")
+    assert "threshold" not in comparison.pareto_frontier()
 
     captured: dict[str, int] = {}
 
@@ -452,8 +452,8 @@ def test_plot_savings_waterfall_final_y_matches_delta(
         TICKS_PER_HOUR,
     )
 
-    baseline = _build_task_results("Baseline", [1.0, 2.0, 3.0, 4.0, 5.0])
-    lowest = _build_task_results("Lowest", [0.8, 1.6, 2.4, 3.2, 4.0])
+    baseline = _build_task_results("baseline", [1.0, 2.0, 3.0, 4.0, 5.0])
+    lowest = _build_task_results("lowest", [0.8, 1.6, 2.4, 3.2, 4.0])
 
     def make_summary(name: str, total: float) -> SimulationSummary:
         cfg = SimulationConfig(
@@ -485,12 +485,12 @@ def test_plot_savings_waterfall_final_y_matches_delta(
 
     comparison = PolicyComparison(
         reports=[
-            EvaluationReport.from_run(make_summary("Baseline", 15.0), baseline),
-            EvaluationReport.from_run(make_summary("Lowest", 12.0), lowest),
+            EvaluationReport.from_run(make_summary("baseline", 15.0), baseline),
+            EvaluationReport.from_run(make_summary("lowest", 12.0), lowest),
         ],
-        baseline_policy_name="Baseline",
+        baseline_policy_name="baseline",
     )
-    expected_savings = -comparison.carbon_delta_vs_baseline("Lowest")[0]
+    expected_savings = -comparison.carbon_delta_vs_baseline("lowest")[0]
 
     captured: dict[str, float] = {}
 
@@ -505,7 +505,7 @@ def test_plot_savings_waterfall_final_y_matches_delta(
 
     monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
     engine = VisualisationEngine(tmp_path)
-    engine.plot_savings_waterfall(baseline, {"Lowest": lowest})
+    engine.plot_savings_waterfall(baseline, {"lowest": lowest})
     assert abs(captured["final_y"] - expected_savings) < 1e-6
     expected_cpu_hours = sum(
         tr.cpus * tr.duration_ticks / TICKS_PER_HOUR for tr in baseline
@@ -514,12 +514,12 @@ def test_plot_savings_waterfall_final_y_matches_delta(
 
 
 def test_plot_savings_waterfall_writes_valid_png(tmp_path: Path) -> None:
-    baseline = _build_task_results("Baseline", [1.0, 2.0, 3.0])
-    lowest = _build_task_results("Lowest", [0.5, 1.5, 2.5])
-    window = _build_task_results("Window", [0.3, 1.0, 2.0])
+    baseline = _build_task_results("baseline", [1.0, 2.0, 3.0])
+    lowest = _build_task_results("lowest", [0.5, 1.5, 2.5])
+    window = _build_task_results("window", [0.3, 1.0, 2.0])
     engine = VisualisationEngine(tmp_path)
     path = engine.plot_savings_waterfall(
-        baseline, {"Lowest": lowest, "Window": window}
+        baseline, {"lowest": lowest, "window": window}
     )
     assert path.is_file()
     with Image.open(path) as img:

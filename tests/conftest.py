@@ -90,7 +90,7 @@ def small_task_results() -> list[TaskResult]:
                 carbon_cost=0.5 + 0.1 * i,
                 money_cost=0.2 + 0.05 * i,
                 delay_ticks=scheduled - arrival,
-                policy_name="Baseline",
+                policy_name="baseline",
                 decision_reason="immediate",
                 queue_class=queue,
             )
@@ -154,7 +154,7 @@ def many_task_results() -> list[TaskResult]:
                 carbon_cost=0.1 * i,
                 money_cost=0.05 * i,
                 delay_ticks=scheduled - arrival,
-                policy_name="Lowest",
+                policy_name="lowest",
                 decision_reason="deferred",
                 queue_class=queue,
             )
@@ -172,16 +172,16 @@ def small_policy_comparison(small_task_results: list[TaskResult]) -> PolicyCompa
     """
     reports = [
         EvaluationReport.from_run(
-            _make_summary("Baseline", total_carbon=100.0, mean_delay=0.0),
+            _make_summary("baseline", total_carbon=100.0, mean_delay=0.0),
             small_task_results,
         ),
         EvaluationReport.from_run(
-            _make_summary("Lowest", total_carbon=85.0, mean_delay=6000.0),
+            _make_summary("lowest", total_carbon=85.0, mean_delay=6000.0),
             small_task_results,
         ),
         EvaluationReport.from_run(
-            _make_summary("Window", total_carbon=70.0, mean_delay=7000.0),
+            _make_summary("window", total_carbon=70.0, mean_delay=7000.0),
             small_task_results,
         ),
     ]
-    return PolicyComparison(reports=reports, baseline_policy_name="Baseline")
+    return PolicyComparison(reports=reports, baseline_policy_name="baseline")

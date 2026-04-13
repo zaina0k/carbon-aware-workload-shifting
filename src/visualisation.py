@@ -56,11 +56,11 @@ entry is found, but rendering does not fail.
 # ---------------------------------------------------------------------------
 
 POLICY_COLORS: dict[str, str] = {
-    "Baseline": "#7570b3",
-    "Lowest": "#1b9e77",
-    "Window": "#d95f02",
-    "Threshold": "#e7298a",
-    "Hybrid": "#66a61e",
+    "baseline": "#7570b3",
+    "lowest": "#1b9e77",
+    "window": "#d95f02",
+    "threshold": "#e7298a",
+    "hybrid": "#66a61e",
 }
 
 QUEUE_CLASS_COLORS: dict[str, str] = {
