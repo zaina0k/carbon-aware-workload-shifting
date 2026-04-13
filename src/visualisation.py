@@ -425,3 +425,65 @@ class VisualisationEngine:
         fig.suptitle(heading)
         fig.tight_layout()
         return self._finalise(fig, name)
+
+    def plot_savings_waterfall(
+        self,
+        baseline_results: list[TaskResult],
+        policy_results: dict[str, list[TaskResult]],
+        name: str = "savings_waterfall",
+    ) -> Path:
+        """Render cumulative carbon savings vs cumulative CPU-hours.
+
+        For each non-baseline policy, plots a line whose x-coordinate is
+        cumulative CPU-hours consumed by the workload (in baseline arrival
+        order) and y-coordinate is cumulative
+        ``(baseline_carbon - policy_carbon)`` in kgCO2. A policy that
+        reduces carbon ends above zero; a policy that regresses ends
+        below. The final y-value equals
+        ``baseline.total_carbon - policy.total_carbon``.
+
+        Args:
+            baseline_results: TaskResults from the baseline run; defines
+                the task ordering used on the x-axis.
+            policy_results: Map of policy name to that policy's
+                TaskResults. Each list must cover the same task_ids as
+                ``baseline_results``.
+            name: Output filename stem.
+
+        Returns:
+            Absolute path to the written PNG.
+
+        Raises:
+            KeyError: If a policy's TaskResult list is missing a task_id
+                present in the baseline.
+        """
+        ordered = sorted(baseline_results, key=lambda tr: tr.arrival_tick)
+        cpu_hours_step = np.array(
+            [tr.cpus * tr.duration_ticks / TICKS_PER_HOUR for tr in ordered]
+        )
+        cumulative_cpu_hours = np.cumsum(cpu_hours_step)
+
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        for policy_name, results in policy_results.items():
+            by_id = {tr.task_id: tr for tr in results}
+            delta_step = np.array(
+                [
+                    base.carbon_cost - by_id[base.task_id].carbon_cost
+                    for base in ordered
+                ]
+            )
+            cumulative_savings = np.cumsum(delta_step)
+            ax.plot(
+                cumulative_cpu_hours,
+                cumulative_savings,
+                label=policy_name,
+                color=policy_color(policy_name),
+                linewidth=1.5,
+            )
+        ax.axhline(0.0, color="#888888", linewidth=0.7, linestyle=":")
+        ax.set_xlabel("Cumulative CPU-hours")
+        ax.set_ylabel("Cumulative savings (kgCO2)")
+        ax.set_title("Carbon savings vs cumulative CPU-hours")
+        ax.legend(loc="best")
+        fig.tight_layout()
+        return self._finalise(fig, name)

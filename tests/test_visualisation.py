@@ -415,6 +415,117 @@ def test_plot_decision_overlay_writes_valid_png(
         img.verify()
 
 
+def _build_task_results(
+    policy: str, carbon_per_task: list[float]
+) -> list:
+    from src.models import TaskResult
+
+    out = []
+    for i, c in enumerate(carbon_per_task):
+        out.append(
+            TaskResult(
+                task_id=i,
+                arrival_tick=i * 100,
+                scheduled_tick=i * 100,
+                actual_start_tick=i * 100,
+                finish_tick=i * 100 + 1000,
+                duration_ticks=1000,
+                cpus=2,
+                carbon_cost=c,
+                money_cost=0.0,
+                delay_ticks=0,
+                policy_name=policy,
+                decision_reason="x",
+                queue_class="short",
+            )
+        )
+    return out
+
+
+def test_plot_savings_waterfall_final_y_matches_delta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.metrics import EvaluationReport
+    from src.models import (
+        SimulationConfig,
+        SimulationSummary,
+        TICKS_PER_HOUR,
+    )
+
+    baseline = _build_task_results("Baseline", [1.0, 2.0, 3.0, 4.0, 5.0])
+    lowest = _build_task_results("Lowest", [0.8, 1.6, 2.4, 3.2, 4.0])
+
+    def make_summary(name: str, total: float) -> SimulationSummary:
+        cfg = SimulationConfig(
+            carbon_trace_path=Path("c.csv"),
+            task_trace_path=Path("t.csv"),
+            carbon_start_hour=0,
+            carbon_window_hours=24,
+            waiting_times=(TICKS_PER_HOUR * 6,),
+            policy_name=name,
+            reserved_instances=10,
+            allow_spot=False,
+            output_dir=Path("/tmp"),
+            verbose=False,
+            random_seed=0,
+            tick_seconds=5,
+        )
+        return SimulationSummary(
+            total_carbon=total,
+            total_cost=0.0,
+            tasks_executed=5,
+            tasks_filtered=0,
+            simulation_start_tick=0,
+            simulation_end_tick=5000,
+            mean_delay_ticks=0.0,
+            max_delay_ticks=0,
+            policy_name=name,
+            config=cfg,
+        )
+
+    comparison = PolicyComparison(
+        reports=[
+            EvaluationReport.from_run(make_summary("Baseline", 15.0), baseline),
+            EvaluationReport.from_run(make_summary("Lowest", 12.0), lowest),
+        ],
+        baseline_policy_name="Baseline",
+    )
+    expected_savings = -comparison.carbon_delta_vs_baseline("Lowest")[0]
+
+    captured: dict[str, float] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        line = fig.axes[0].lines[0]
+        captured["final_y"] = float(line.get_ydata()[-1])
+        captured["final_x"] = float(line.get_xdata()[-1])
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_savings_waterfall(baseline, {"Lowest": lowest})
+    assert abs(captured["final_y"] - expected_savings) < 1e-6
+    expected_cpu_hours = sum(
+        tr.cpus * tr.duration_ticks / TICKS_PER_HOUR for tr in baseline
+    )
+    assert abs(captured["final_x"] - expected_cpu_hours) < 1e-6
+
+
+def test_plot_savings_waterfall_writes_valid_png(tmp_path: Path) -> None:
+    baseline = _build_task_results("Baseline", [1.0, 2.0, 3.0])
+    lowest = _build_task_results("Lowest", [0.5, 1.5, 2.5])
+    window = _build_task_results("Window", [0.3, 1.0, 2.0])
+    engine = VisualisationEngine(tmp_path)
+    path = engine.plot_savings_waterfall(
+        baseline, {"Lowest": lowest, "Window": window}
+    )
+    assert path.is_file()
+    with Image.open(path) as img:
+        img.verify()
+
+
 def test_plot_decision_overlay_truncation_banner(
     tmp_path: Path,
     small_carbon_trace: CarbonTrace,
