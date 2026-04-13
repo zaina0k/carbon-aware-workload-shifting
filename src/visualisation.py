@@ -310,25 +310,12 @@ class VisualisationEngine:
             raise ValueError(
                 f"sort_by must be one of {list(key_funcs)}; got {sort_by!r}"
             )
-        ordered = sorted(task_results, key=key_funcs[sort_by])
-        total = len(ordered)
-        truncated = total > max_tasks
-        if truncated:
-            ordered = ordered[:max_tasks]
+        ordered, total, truncated = self._truncate_for_gantt(
+            task_results, max_tasks, sort_by
+        )
 
         fig, ax = plt.subplots(figsize=(9, max(3.5, 0.12 * len(ordered))))
-        for row, tr in enumerate(ordered):
-            colour = queue_class_color(tr.queue_class)
-            wait_span = tr.actual_start_tick - tr.arrival_tick
-            exec_span = tr.finish_tick - tr.actual_start_tick
-            wait_hours = wait_span / TICKS_PER_HOUR
-            exec_hours = exec_span / TICKS_PER_HOUR
-            arrival_h = tr.arrival_tick / TICKS_PER_HOUR
-            start_h = tr.actual_start_tick / TICKS_PER_HOUR
-            if wait_span > 0:
-                ax.barh(row, wait_hours, left=arrival_h, color=colour, alpha=0.3)
-            ax.barh(row, exec_hours, left=start_h, color=colour, alpha=1.0)
-
+        self._draw_gantt_bars(ax, ordered)
         ax.set_xlabel("Time (hours)")
         ax.set_ylabel("Task (sorted by " + sort_by + ")")
         if truncated:
@@ -336,5 +323,105 @@ class VisualisationEngine:
         else:
             ax.set_title(title)
         ax.invert_yaxis()
+        fig.tight_layout()
+        return self._finalise(fig, name)
+
+    @staticmethod
+    def _truncate_for_gantt(
+        task_results: list[TaskResult], max_tasks: int, sort_by: str
+    ) -> tuple[list[TaskResult], int, bool]:
+        key_funcs = {
+            "arrival": lambda tr: tr.arrival_tick,
+            "duration": lambda tr: tr.duration_ticks,
+            "delay": lambda tr: tr.delay_ticks,
+        }
+        if sort_by not in key_funcs:
+            raise ValueError(
+                f"sort_by must be one of {list(key_funcs)}; got {sort_by!r}"
+            )
+        ordered = sorted(task_results, key=key_funcs[sort_by])
+        total = len(ordered)
+        truncated = total > max_tasks
+        if truncated:
+            ordered = ordered[:max_tasks]
+        return ordered, total, truncated
+
+    @staticmethod
+    def _draw_gantt_bars(ax: plt.Axes, ordered: list[TaskResult]) -> None:
+        for row, tr in enumerate(ordered):
+            colour = queue_class_color(tr.queue_class)
+            wait_span = tr.actual_start_tick - tr.arrival_tick
+            exec_span = tr.finish_tick - tr.actual_start_tick
+            arrival_h = tr.arrival_tick / TICKS_PER_HOUR
+            start_h = tr.actual_start_tick / TICKS_PER_HOUR
+            if wait_span > 0:
+                ax.barh(
+                    row,
+                    wait_span / TICKS_PER_HOUR,
+                    left=arrival_h,
+                    color=colour,
+                    alpha=0.3,
+                )
+            ax.barh(
+                row,
+                exec_span / TICKS_PER_HOUR,
+                left=start_h,
+                color=colour,
+                alpha=1.0,
+            )
+
+    def plot_decision_overlay(
+        self,
+        trace: CarbonTrace,
+        task_results: list[TaskResult],
+        max_tasks: int = 50,
+        sort_by: str = "arrival",
+        title: str = "Scheduling decision overlay",
+        name: str = "decision_overlay",
+    ) -> Path:
+        """Render carbon intensity above task Gantt, sharing the x-axis.
+
+        The top panel shows the same gCO2/kWh reconstruction used by
+        ``plot_carbon_timeline``; the bottom panel is the task Gantt from
+        ``plot_task_trace`` (subject to the same sort and truncation
+        rules). Shared x-axis in hours lets a reader correlate scheduling
+        choices with the intensity signal they were reacting to.
+
+        Args:
+            trace: CarbonTrace to plot in the top panel.
+            task_results: Per-task records for the Gantt.
+            max_tasks: Cap on rendered Gantt rows; truncation banner is
+                appended to the overall title when exceeded.
+            sort_by: Gantt row ordering; one of ``"arrival"``,
+                ``"duration"``, ``"delay"``.
+            title: Figure-level title (banner appended on truncation).
+            name: Output filename stem.
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        ordered, total, truncated = self._truncate_for_gantt(
+            task_results, max_tasks, sort_by
+        )
+
+        fig, (ax_top, ax_bot) = plt.subplots(
+            2, 1, sharex=True, figsize=(9, max(5.0, 0.12 * len(ordered) + 2.0)),
+            gridspec_kw={"height_ratios": [1, 3]},
+        )
+        intensities = trace.tick_intensities
+        hours = np.arange(len(intensities)) / trace.ticks_per_hour
+        g_per_kwh = intensities * trace.ticks_per_hour * 1000.0
+        ax_top.plot(hours, g_per_kwh, color="#333333", linewidth=1.0)
+        ax_top.set_ylabel("Carbon intensity (gCO2/kWh)")
+
+        self._draw_gantt_bars(ax_bot, ordered)
+        ax_bot.set_xlabel("Time (hours)")
+        ax_bot.set_ylabel("Task (sorted by " + sort_by + ")")
+        ax_bot.invert_yaxis()
+
+        heading = (
+            f"{title} (showing {max_tasks} of {total})" if truncated else title
+        )
+        fig.suptitle(heading)
         fig.tight_layout()
         return self._finalise(fig, name)

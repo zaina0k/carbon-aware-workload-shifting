@@ -371,3 +371,70 @@ def test_plot_task_trace_rejects_unknown_sort_key(
         engine.plot_task_trace(many_task_results, sort_by="carbon")
 
 
+def test_plot_decision_overlay_two_axes_shared_x(
+    tmp_path: Path,
+    small_carbon_trace: CarbonTrace,
+    many_task_results,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        axes = fig.axes
+        captured["axis_count"] = len(axes)
+        captured["top_ylabel"] = axes[0].get_ylabel()
+        captured["bot_ylabel"] = axes[1].get_ylabel()
+        captured["bot_xlabel"] = axes[1].get_xlabel()
+        captured["shared_x"] = axes[0].get_shared_x_axes().joined(axes[0], axes[1])
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_decision_overlay(
+        small_carbon_trace, many_task_results[:20], max_tasks=50
+    )
+    assert captured["axis_count"] == 2
+    assert "gCO2/kWh" in captured["top_ylabel"]
+    assert captured["top_ylabel"] != captured["bot_ylabel"]
+    assert "hours" in captured["bot_xlabel"].lower()
+    assert captured["shared_x"] is True
+
+
+def test_plot_decision_overlay_writes_valid_png(
+    tmp_path: Path, small_carbon_trace: CarbonTrace, many_task_results
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    path = engine.plot_decision_overlay(
+        small_carbon_trace, many_task_results[:30], max_tasks=50
+    )
+    assert path.is_file()
+    with Image.open(path) as img:
+        img.verify()
+
+
+def test_plot_decision_overlay_truncation_banner(
+    tmp_path: Path,
+    small_carbon_trace: CarbonTrace,
+    many_task_results,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, str] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["suptitle"] = fig._suptitle.get_text() if fig._suptitle else ""
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_decision_overlay(
+        small_carbon_trace, many_task_results, max_tasks=50
+    )
+    assert "50 of 60" in captured["suptitle"]
+
+
