@@ -128,6 +128,41 @@ def _make_summary(name: str, total_carbon: float, mean_delay: float) -> Simulati
 
 
 @pytest.fixture
+def many_task_results() -> list[TaskResult]:
+    """Sixty deterministic TaskResults spanning a week for Gantt tests.
+
+    Sized above max_tasks=50 so truncation-banner assertions have a clear
+    signal. Alternates short and long queue classes so colour-by-queue
+    assertions have both categories present.
+    """
+    results: list[TaskResult] = []
+    for i in range(60):
+        arrival = i * 120
+        duration = 1000 if i % 2 == 0 else 2000
+        scheduled = arrival + 30 * (i % 4)
+        finish = scheduled + duration
+        queue = "short" if duration < 1440 else "long"
+        results.append(
+            TaskResult(
+                task_id=i,
+                arrival_tick=arrival,
+                scheduled_tick=scheduled,
+                actual_start_tick=scheduled,
+                finish_tick=finish,
+                duration_ticks=duration,
+                cpus=4,
+                carbon_cost=0.1 * i,
+                money_cost=0.05 * i,
+                delay_ticks=scheduled - arrival,
+                policy_name="Lowest",
+                decision_reason="deferred",
+                queue_class=queue,
+            )
+        )
+    return results
+
+
+@pytest.fixture
 def small_policy_comparison(small_task_results: list[TaskResult]) -> PolicyComparison:
     """A three-policy PolicyComparison for chart unit tests.
 

@@ -316,3 +316,58 @@ def test_plot_carbon_vs_delay_writes_valid_png(
         img.verify()
 
 
+def test_plot_task_trace_renders_50_tasks(
+    tmp_path: Path, many_task_results
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    subset = many_task_results[:50]
+    path = engine.plot_task_trace(subset, max_tasks=50)
+    assert path.is_file()
+    with Image.open(path) as img:
+        img.verify()
+
+
+def test_plot_task_trace_banner_when_truncated(
+    tmp_path: Path, many_task_results, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, str] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["title"] = fig.axes[0].get_title()
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_task_trace(many_task_results, max_tasks=50)
+    assert "50 of 60" in captured["title"]
+
+
+def test_plot_task_trace_no_banner_when_under_max(
+    tmp_path: Path, many_task_results, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, str] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["title"] = fig.axes[0].get_title()
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_task_trace(many_task_results[:30], max_tasks=50)
+    assert "of" not in captured["title"]
+
+
+def test_plot_task_trace_rejects_unknown_sort_key(
+    tmp_path: Path, many_task_results
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    with pytest.raises(ValueError):
+        engine.plot_task_trace(many_task_results, sort_by="carbon")
+
+

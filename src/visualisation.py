@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from src.metrics import PolicyComparison
-from src.models import TICKS_PER_HOUR, CarbonTrace
+from src.models import TICKS_PER_HOUR, CarbonTrace, TaskResult
 
 # ---------------------------------------------------------------------------
 # Style configuration
@@ -267,5 +267,74 @@ class VisualisationEngine:
         ax.set_ylabel("Total carbon (kgCO2)")
         ax.set_title("Carbon vs delay (Pareto frontier filled)")
         ax.legend(loc="best")
+        fig.tight_layout()
+        return self._finalise(fig, name)
+
+    def plot_task_trace(
+        self,
+        task_results: list[TaskResult],
+        max_tasks: int = 50,
+        sort_by: str = "arrival",
+        title: str = "Task execution trace",
+        name: str = "task_trace",
+    ) -> Path:
+        """Render a horizontal Gantt chart of task wait and execution bars.
+
+        Each task occupies one row. A light bar spans the wait period
+        (arrival_tick to actual_start_tick); a solid bar spans the
+        execution period (actual_start_tick to finish_tick). Both bars
+        are coloured by ``queue_class`` so short and long tasks are
+        visually distinct. When ``len(task_results) > max_tasks``, the
+        list is truncated and the title is annotated with a banner
+        showing the cut.
+
+        Args:
+            task_results: Per-task records to plot.
+            max_tasks: Maximum number of tasks rendered; excess tasks are
+                dropped after sorting.
+            sort_by: One of ``"arrival"``, ``"duration"``, or ``"delay"``;
+                controls row ordering.
+            title: Title shown above the axes (banner is appended on
+                truncation).
+            name: Output filename stem.
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        key_funcs = {
+            "arrival": lambda tr: tr.arrival_tick,
+            "duration": lambda tr: tr.duration_ticks,
+            "delay": lambda tr: tr.delay_ticks,
+        }
+        if sort_by not in key_funcs:
+            raise ValueError(
+                f"sort_by must be one of {list(key_funcs)}; got {sort_by!r}"
+            )
+        ordered = sorted(task_results, key=key_funcs[sort_by])
+        total = len(ordered)
+        truncated = total > max_tasks
+        if truncated:
+            ordered = ordered[:max_tasks]
+
+        fig, ax = plt.subplots(figsize=(9, max(3.5, 0.12 * len(ordered))))
+        for row, tr in enumerate(ordered):
+            colour = queue_class_color(tr.queue_class)
+            wait_span = tr.actual_start_tick - tr.arrival_tick
+            exec_span = tr.finish_tick - tr.actual_start_tick
+            wait_hours = wait_span / TICKS_PER_HOUR
+            exec_hours = exec_span / TICKS_PER_HOUR
+            arrival_h = tr.arrival_tick / TICKS_PER_HOUR
+            start_h = tr.actual_start_tick / TICKS_PER_HOUR
+            if wait_span > 0:
+                ax.barh(row, wait_hours, left=arrival_h, color=colour, alpha=0.3)
+            ax.barh(row, exec_hours, left=start_h, color=colour, alpha=1.0)
+
+        ax.set_xlabel("Time (hours)")
+        ax.set_ylabel("Task (sorted by " + sort_by + ")")
+        if truncated:
+            ax.set_title(f"{title} (showing {max_tasks} of {total})")
+        else:
+            ax.set_title(title)
+        ax.invert_yaxis()
         fig.tight_layout()
         return self._finalise(fig, name)
