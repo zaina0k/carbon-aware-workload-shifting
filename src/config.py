@@ -227,6 +227,13 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--skip-charts",
+        dest="skip_charts",
+        action="store_true",
+        default=False,
+        help="Skip chart emission after a run or comparison (for CI).",
+    )
+    parser.add_argument(
         "--baseline",
         dest="baseline_override",
         type=str,

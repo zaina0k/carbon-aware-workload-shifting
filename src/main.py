@@ -22,6 +22,7 @@ from src.models import CarbonTrace, SimulationConfig, SimulationSummary, TaskRes
 from src.output import write_comparison_csv, write_details, write_summary
 from src.policy import POLICY_REGISTRY
 from src.simulator import run_simulation
+from src.visualisation import VisualisationEngine
 from src.workload import load_tasks
 
 
@@ -98,20 +99,86 @@ def _load_evaluation_report(
     return EvaluationReport.from_run(summary, task_results), trace
 
 
+def _emit_single_run_charts(
+    config: SimulationConfig,
+    carbon_trace: CarbonTrace,
+    task_results: list[TaskResult],
+) -> None:
+    """Write charts 1, 2, 3 to ``<output_dir>/charts/`` for a single run.
+
+    Chart 5 (savings waterfall) requires a baseline to compare against
+    and is emitted only in ``--compare`` mode.
+    """
+    charts_dir = config.output_dir / "charts"
+    engine = VisualisationEngine(charts_dir)
+    engine.plot_carbon_timeline(carbon_trace, f"Carbon intensity — {config.policy_name}")
+    engine.plot_task_trace(task_results, title=f"Tasks — {config.policy_name}")
+    engine.plot_decision_overlay(
+        carbon_trace, task_results, title=f"Decisions — {config.policy_name}"
+    )
+
+
+def _emit_compare_charts(
+    comparison: PolicyComparison,
+    per_policy: dict[str, tuple[Path, CarbonTrace, list[TaskResult]]],
+    output_dir: Path,
+) -> None:
+    """Write cross-policy charts 4, 6, and per-run charts 1, 2, 3, 5.
+
+    Charts 4 and 6 land in ``<output_dir>/charts/``. Per-run charts go
+    into each source experiment directory's ``charts/`` subfolder so
+    they stay attached to the run they describe. Chart 5 is emitted
+    once per run directory and draws one line per non-baseline policy
+    against that run's task ordering treated as the baseline reference;
+    for the actual baseline run this is equivalent to the canonical
+    savings figure, and for other runs it shows the shape rebased on
+    that run's arrivals.
+    """
+    cross_engine = VisualisationEngine(output_dir / "charts")
+    cross_engine.plot_policy_comparison(comparison)
+    cross_engine.plot_carbon_vs_delay(comparison)
+
+    baseline_name = comparison.baseline_policy_name
+    _, _, baseline_results = per_policy[baseline_name]
+    non_baseline_results = {
+        name: data[2] for name, data in per_policy.items() if name != baseline_name
+    }
+    if non_baseline_results:
+        cross_engine.plot_savings_waterfall(baseline_results, non_baseline_results)
+
+    for policy_name, (run_dir, trace, results) in per_policy.items():
+        engine = VisualisationEngine(run_dir / "charts")
+        engine.plot_carbon_timeline(trace, f"Carbon intensity — {policy_name}")
+        engine.plot_task_trace(results, title=f"Tasks — {policy_name}")
+        engine.plot_decision_overlay(
+            trace, results, title=f"Decisions — {policy_name}"
+        )
+
+
 def _run_compare(
     compare_dirs: list[Path],
     baseline_override: str | None,
     output_dir: Path,
+    skip_charts: bool,
 ) -> None:
     """Load experiment directories and produce a cross-policy comparison."""
-    loaded = [_load_evaluation_report(d) for d in compare_dirs]
-    reports = [report for report, _ in loaded]
+    per_policy: dict[str, tuple[Path, CarbonTrace, list[TaskResult]]] = {}
+    reports: list[EvaluationReport] = []
+    for run_dir in compare_dirs:
+        summary, trace = _load_summary(run_dir / "summary.csv")
+        task_results = _load_task_results(run_dir / "details.csv")
+        reports.append(EvaluationReport.from_run(summary, task_results))
+        per_policy[summary.policy_name] = (run_dir, trace, task_results)
+
     baseline_name = baseline_override or reports[0].summary.policy_name
     comparison = PolicyComparison(
         reports=reports, baseline_policy_name=baseline_name
     )
     write_comparison_csv(comparison, output_dir)
     print(comparison.format_ranking_terminal())
+
+    if not skip_charts:
+        _emit_compare_charts(comparison, per_policy, output_dir)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -131,7 +198,12 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
 
     if args.compare_dirs is not None:
-        _run_compare(args.compare_dirs, args.baseline_override, args.output_dir)
+        _run_compare(
+            args.compare_dirs,
+            args.baseline_override,
+            args.output_dir,
+            args.skip_charts,
+        )
         return
 
     config = parse_config(argv)
@@ -150,6 +222,9 @@ def main(argv: list[str] | None = None) -> None:
 
     write_summary(summary, config.output_dir)
     write_details(results, config.output_dir)
+
+    if not args.skip_charts:
+        _emit_single_run_charts(config, carbon_trace, results)
 
 
 if __name__ == "__main__":

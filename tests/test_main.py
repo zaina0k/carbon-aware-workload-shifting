@@ -112,3 +112,22 @@ def test_main_unknown_policy_raises_value_error(tmp_path):
     argv[idx] = "nonexistent_policy"
     with pytest.raises(ValueError, match="nonexistent_policy"):
         main(argv)
+
+
+# ---------------------------------------------------------------------------
+# Chart emission
+# ---------------------------------------------------------------------------
+
+
+def test_main_emits_single_run_charts_by_default(tmp_path):
+    main(_base_argv(tmp_path))
+    charts = tmp_path / "charts"
+    assert charts.is_dir()
+    assert (charts / "carbon_timeline.png").is_file()
+    assert (charts / "task_trace.png").is_file()
+    assert (charts / "decision_overlay.png").is_file()
+
+
+def test_main_skip_charts_suppresses_emission(tmp_path):
+    main(_base_argv(tmp_path) + ["--skip-charts"])
+    assert not (tmp_path / "charts").exists()
