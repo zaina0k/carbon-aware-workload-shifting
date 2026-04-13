@@ -201,3 +201,118 @@ def test_plot_policy_comparison_uses_policy_palette(
     assert got_hex == expected
 
 
+def _count_filled_scatter_markers(fig: plt.Figure) -> int:
+    filled = 0
+    for coll in fig.axes[0].collections:
+        facecolors = coll.get_facecolors()
+        if len(facecolors) > 0 and facecolors[0][3] > 0:
+            filled += 1
+    return filled
+
+
+def test_plot_carbon_vs_delay_frontier_marker_count(
+    tmp_path: Path,
+    small_policy_comparison: PolicyComparison,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, int] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["filled"] = _count_filled_scatter_markers(fig)
+        captured["total"] = len(fig.axes[0].collections)
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_carbon_vs_delay(small_policy_comparison)
+    assert captured["total"] == 3
+    assert captured["filled"] == len(small_policy_comparison.pareto_frontier())
+
+
+def test_plot_carbon_vs_delay_marks_dominated_hollow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.metrics import EvaluationReport
+    from src.models import SimulationConfig, SimulationSummary, TaskResult, TICKS_PER_HOUR
+
+    def make_summary(name: str, carbon: float, delay: float) -> SimulationSummary:
+        cfg = SimulationConfig(
+            carbon_trace_path=Path("c.csv"),
+            task_trace_path=Path("t.csv"),
+            carbon_start_hour=0,
+            carbon_window_hours=24,
+            waiting_times=(TICKS_PER_HOUR * 6,),
+            policy_name=name,
+            reserved_instances=10,
+            allow_spot=False,
+            output_dir=Path("/tmp"),
+            verbose=False,
+            random_seed=0,
+            tick_seconds=5,
+        )
+        return SimulationSummary(
+            total_carbon=carbon,
+            total_cost=0.0,
+            tasks_executed=1,
+            tasks_filtered=0,
+            simulation_start_tick=0,
+            simulation_end_tick=1,
+            mean_delay_ticks=delay,
+            max_delay_ticks=int(delay),
+            policy_name=name,
+            config=cfg,
+        )
+
+    dummy_tr = [
+        TaskResult(
+            task_id=0,
+            arrival_tick=0,
+            scheduled_tick=0,
+            actual_start_tick=0,
+            finish_tick=1,
+            duration_ticks=1,
+            cpus=1,
+            carbon_cost=0.0,
+            money_cost=0.0,
+            delay_ticks=0,
+            policy_name="Baseline",
+            decision_reason="x",
+            queue_class="short",
+        )
+    ]
+    reports = [
+        EvaluationReport.from_run(make_summary("Baseline", 100.0, 0.0), dummy_tr),
+        EvaluationReport.from_run(make_summary("Lowest", 80.0, 100.0), dummy_tr),
+        EvaluationReport.from_run(make_summary("Threshold", 90.0, 200.0), dummy_tr),
+    ]
+    comparison = PolicyComparison(reports=reports, baseline_policy_name="Baseline")
+    assert "Threshold" not in comparison.pareto_frontier()
+
+    captured: dict[str, int] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        captured["filled"] = _count_filled_scatter_markers(fig)
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    engine.plot_carbon_vs_delay(comparison)
+    assert captured["filled"] == 2
+
+
+def test_plot_carbon_vs_delay_writes_valid_png(
+    tmp_path: Path, small_policy_comparison: PolicyComparison
+) -> None:
+    engine = VisualisationEngine(tmp_path)
+    path = engine.plot_carbon_vs_delay(small_policy_comparison)
+    assert path.is_file()
+    with Image.open(path) as img:
+        img.verify()
+
+

@@ -230,3 +230,42 @@ class VisualisationEngine:
 
         fig.tight_layout()
         return self._finalise(fig, name)
+
+    def plot_carbon_vs_delay(
+        self,
+        comparison: PolicyComparison,
+        name: str = "carbon_vs_delay",
+    ) -> Path:
+        """Render a scatter of (mean delay, total carbon) per policy.
+
+        Pareto-frontier policies are drawn as filled markers; dominated
+        policies are drawn as hollow markers with the same edge colour.
+        This lets a reader see both the trade-off surface and which
+        policies are Pareto-optimal in one figure.
+
+        Args:
+            comparison: PolicyComparison whose reports are plotted.
+            name: Output filename stem.
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        frontier = set(comparison.pareto_frontier())
+        fig, ax = plt.subplots(figsize=(6, 4.5))
+        for report in comparison.reports:
+            policy_name = report.summary.policy_name
+            x = report.summary.mean_delay_ticks / TICKS_PER_HOUR
+            y = report.summary.total_carbon
+            colour = policy_color(policy_name)
+            if policy_name in frontier:
+                ax.scatter(x, y, s=80, color=colour, edgecolor=colour, label=policy_name)
+            else:
+                ax.scatter(
+                    x, y, s=80, facecolors="none", edgecolor=colour, label=policy_name
+                )
+        ax.set_xlabel("Mean delay (hours)")
+        ax.set_ylabel("Total carbon (kgCO2)")
+        ax.set_title("Carbon vs delay (Pareto frontier filled)")
+        ax.legend(loc="best")
+        fig.tight_layout()
+        return self._finalise(fig, name)
