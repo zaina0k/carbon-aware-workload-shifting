@@ -426,6 +426,77 @@ class VisualisationEngine:
         fig.tight_layout()
         return self._finalise(fig, name)
 
+    def plot_decision_explainability(
+        self,
+        task_result: TaskResult,
+        candidates: list[tuple[int, float]],
+        name: str = "decision_explainability",
+    ) -> Path:
+        """Render a bar chart of candidate offsets versus integrated carbon.
+
+        One bar per candidate offset in ``candidates``; the bar whose offset
+        matches ``task_result.scheduled_tick - task_result.arrival_tick`` is
+        drawn in the policy's colour and all other bars in a neutral grey so
+        the chosen offset reads at a glance. A horizontal reference line marks
+        the carbon cost of the chosen offset to ease comparison against the
+        alternatives.
+
+        Degenerate inputs are tolerated: a single-candidate list (Baseline)
+        produces one bar which is, by definition, the chosen one. An empty
+        list falls through to an empty axis — callers should not pass one,
+        but the chart renders cleanly for defensive testing.
+
+        Args:
+            task_result: The TaskResult whose decision is being explained.
+                ``task_result.scheduled_tick - task_result.arrival_tick``
+                supplies the chosen offset; ``carbon_cost`` supplies the
+                reference line value; ``policy_name`` selects the highlight
+                colour via ``policy_color()``.
+            candidates: ``(offset_ticks, integrated_carbon_kgCO2)`` pairs
+                from ``LowestIntensityPolicy.scan_candidates()`` or
+                ``WindowOptimalPolicy.scan_candidates()``. Order is
+                preserved; duplicates are permitted.
+            name: Output filename stem (no extension).
+
+        Returns:
+            Absolute path to the written PNG.
+        """
+        chosen_offset = task_result.scheduled_tick - task_result.arrival_tick
+        offsets = [o for o, _ in candidates]
+        carbons = [c for _, c in candidates]
+        hours = [o / TICKS_PER_HOUR for o in offsets]
+        neutral = "#bbbbbb"
+        try:
+            highlight = policy_color(task_result.policy_name)
+        except KeyError:
+            highlight = "#333333"
+        colors = [highlight if o == chosen_offset else neutral for o in offsets]
+
+        fig, ax = plt.subplots(figsize=(8, 4.0))
+        if hours:
+            bar_width = max((max(hours) - min(hours)) / max(len(hours), 1) * 0.8, 0.05)
+        else:
+            bar_width = 0.8
+        ax.bar(hours, carbons, width=bar_width, color=colors, edgecolor="#444444")
+        ax.axhline(
+            task_result.carbon_cost,
+            color=highlight,
+            linewidth=0.8,
+            linestyle="--",
+            alpha=0.6,
+            label=f"chosen carbon = {task_result.carbon_cost:.4f} kgCO2",
+        )
+        ax.set_xlabel("Candidate offset (hours from arrival)")
+        ax.set_ylabel("Integrated carbon (kgCO2)")
+        ax.set_title(
+            f"Decision explainability — task {task_result.task_id} "
+            f"({task_result.policy_name})"
+        )
+        if hours:
+            ax.legend(loc="best")
+        fig.tight_layout()
+        return self._finalise(fig, name)
+
     def plot_savings_waterfall(
         self,
         baseline_results: list[TaskResult],

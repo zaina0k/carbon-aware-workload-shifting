@@ -15,7 +15,7 @@ import pytest
 from PIL import Image
 
 from src.metrics import PolicyComparison
-from src.models import CarbonTrace
+from src.models import CarbonTrace, TaskResult
 from src.visualisation import (
     POLICY_COLORS,
     QUEUE_CLASS_COLORS,
@@ -549,3 +549,78 @@ def test_plot_decision_overlay_truncation_banner(
     assert "50 of 60" in captured["suptitle"]
 
 
+
+
+
+# ---------------------------------------------------------------------------
+# plot_decision_explainability (chart 7)
+# ---------------------------------------------------------------------------
+
+
+def _explain_result(task_id: int = 42, scheduled_offset: int = 720, carbon: float = 1.5, policy_name: str = "window") -> TaskResult:
+    return TaskResult(
+        task_id=task_id,
+        arrival_tick=0,
+        scheduled_tick=scheduled_offset,
+        actual_start_tick=scheduled_offset,
+        finish_tick=scheduled_offset + 600,
+        duration_ticks=600,
+        cpus=2,
+        carbon_cost=carbon,
+        money_cost=0.0,
+        delay_ticks=scheduled_offset,
+        policy_name=policy_name,
+        decision_reason="test reason",
+        queue_class="uniform",
+        candidates_evaluated=3,
+        best_alternative_carbon=1.7,
+    )
+
+
+def test_plot_decision_explainability_writes_valid_png(tmp_path: Path) -> None:
+    engine = VisualisationEngine(tmp_path)
+    candidates = [(0, 2.0), (720, 1.5), (1440, 1.8)]
+    path = engine.plot_decision_explainability(_explain_result(), candidates)
+    assert path.is_file() and path.stat().st_size > 0
+    with Image.open(path) as img:
+        img.verify()
+
+
+def test_plot_decision_explainability_highlights_chosen_bar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, list] = {}
+
+    def capture(self: VisualisationEngine, fig: plt.Figure, name: str) -> Path:
+        ax = fig.axes[0]
+        captured["colors"] = [bar.get_facecolor() for bar in ax.patches]
+        path = self.output_dir / f"{name}.png"
+        fig.savefig(path)
+        plt.close(fig)
+        return path
+
+    monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
+    engine = VisualisationEngine(tmp_path)
+    candidates = [(0, 2.0), (720, 1.5), (1440, 1.8)]
+    engine.plot_decision_explainability(
+        _explain_result(scheduled_offset=720, policy_name="window"),
+        candidates,
+    )
+    colors = captured["colors"]
+    assert len(colors) == 3
+    assert colors[1] != colors[0]
+    assert colors[0] == colors[2]
+
+
+def test_plot_decision_explainability_single_candidate_degenerate(
+    tmp_path: Path,
+) -> None:
+    """Baseline-shaped input (single candidate) still renders cleanly."""
+    engine = VisualisationEngine(tmp_path)
+    candidates = [(0, 0.9)]
+    path = engine.plot_decision_explainability(
+        _explain_result(scheduled_offset=0, policy_name="baseline", carbon=0.9),
+        candidates,
+    )
+    with Image.open(path) as img:
+        img.verify()
