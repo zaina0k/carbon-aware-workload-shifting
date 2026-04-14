@@ -31,8 +31,8 @@ _FULL_TRACE_SAMPLES = 105_120
 _FULL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
     task_trace_path=Path("data/feed-input.csv"),
-    carbon_start_index=0,
-    carbon_window_hours=720,
+    carbon_start_hour=0,
+    carbon_window_hours=0,
     waiting_times=(4320, 8640),
     policy_name="baseline",
     reserved_instances=1,
@@ -46,7 +46,7 @@ _FULL_CONFIG = SimulationConfig(
 _SMALL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-GB-5min.csv"),
     task_trace_path=Path("data/small-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=720,
     waiting_times=(4320,),
     policy_name="baseline",
@@ -366,7 +366,7 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
 _SMALL_LOWEST_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-lowest-GB-5min.csv"),
     task_trace_path=Path("data/small-lowest-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=4,
     waiting_times=(2000,),
     policy_name="lowest",
@@ -494,7 +494,7 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 _SMALL_WINDOW_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-window-GB-5min.csv"),
     task_trace_path=Path("data/small-window-feed-input.csv"),
-    carbon_start_index=0,
+    carbon_start_hour=0,
     carbon_window_hours=8,
     # 17280 ticks = 24h * 720 ticks/h, matching the `--waiting-times 24`
     # hours→ticks conversion the CLI performs. SimulationConfig stores ticks
@@ -650,3 +650,61 @@ def test_e2e_compare_mode_three_way_on_refreshed_references(tmp_path) -> None:
     # "True"/"False" strings; read verbatim.
     frontier_flags = [r["on_pareto_frontier"] for r in rows]
     assert "True" in frontier_flags
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint 7 — full chart suite on the RICC-1-week reference triple
+# ---------------------------------------------------------------------------
+
+
+def test_e2e_chart_suite_on_ricc_1week_reference_triple(tmp_path) -> None:
+    """Run --compare on the CP7 canonical triple and assert the full chart
+    suite renders: three cross-policy PNGs at the comparison output_dir and
+    three per-run PNGs in each source experiment's charts/ subfolder, all
+    > 1 kB and PIL-loadable.
+    """
+    import time
+
+    from PIL import Image
+
+    run_dirs = [
+        Path("experiments/baseline-ricc-1week"),
+        Path("experiments/lowest-ricc-1week"),
+        Path("experiments/window-ricc-1week"),
+    ]
+    for d in run_dirs:
+        charts_dir = d / "charts"
+        if charts_dir.exists():
+            for f in charts_dir.iterdir():
+                f.unlink()
+            charts_dir.rmdir()
+
+    t0 = time.monotonic()
+    main(
+        [
+            "--compare",
+            *[str(d) for d in run_dirs],
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+    elapsed = time.monotonic() - t0
+    assert elapsed < 120.0, f"chart suite took {elapsed:.1f}s (budget 120s)"
+
+    expected_cross = [
+        tmp_path / "charts" / "policy_comparison.png",
+        tmp_path / "charts" / "carbon_vs_delay.png",
+        tmp_path / "charts" / "savings_waterfall.png",
+    ]
+    expected_per_run = [
+        d / "charts" / name
+        for d in run_dirs
+        for name in ("carbon_timeline.png", "task_trace.png", "decision_overlay.png")
+    ]
+    all_expected = expected_cross + expected_per_run
+
+    for path in all_expected:
+        assert path.is_file(), f"missing chart: {path}"
+        assert path.stat().st_size > 1024, f"chart too small: {path}"
+        with Image.open(path) as img:
+            img.verify()

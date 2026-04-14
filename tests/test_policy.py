@@ -661,3 +661,23 @@ def test_window_reason_is_distinct_from_lowest_by_hourly_step_signature():
     assert "hourly-step" not in lowest_decision.reason
     assert "instantaneous intensity" in lowest_decision.reason.lower()
     assert "instantaneous intensity" not in window_decision.reason.lower()
+
+
+def test_lowest_falls_back_to_offset_zero_when_task_overflows_trace():
+    """LowestIntensityPolicy returns offset=0 when duration exceeds remaining trace."""
+    # Trace has 5 ticks; task duration=6 — even offset=0 overflows. Policy must
+    # not assert but fall back to immediate execution.
+    intensities = np.array([0.5, 0.4, 0.3, 0.2, 0.1])
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=6, waiting_window_ticks=4)
+    decision = LowestIntensityPolicy().schedule(task, current_tick=0, trace=trace)
+    assert decision.start_offset == 0
+
+
+def test_window_falls_back_to_offset_zero_when_task_overflows_trace():
+    """WindowOptimalPolicy returns offset=0 when duration exceeds remaining trace."""
+    intensities = np.array([0.5, 0.4, 0.3, 0.2, 0.1])
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=6, waiting_window_ticks=720)
+    decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+    assert decision.start_offset == 0

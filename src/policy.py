@@ -128,7 +128,9 @@ class LowestIntensityPolicy(SchedulingPolicy):
                 second_best_intensity = intensity
                 second_best_offset = offset
 
-        assert best_intensity is not None
+        if best_intensity is None:
+            best_intensity = trace.intensity_at(current_tick)
+            best_offset = 0
 
         best_carbon = trace.total_carbon(
             current_tick + best_offset, task.duration_ticks, task.cpus
@@ -219,7 +221,9 @@ class WindowOptimalPolicy(SchedulingPolicy):
             elif second_best_carbon is None or carbon < second_best_carbon:
                 second_best_carbon = carbon
 
-        assert best_carbon is not None
+        if best_carbon is None:
+            best_carbon = trace.total_carbon(current_tick, task.duration_ticks, task.cpus)
+            best_offset = 0
 
         if best_offset == 0:
             reason = (

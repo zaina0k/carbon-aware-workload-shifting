@@ -102,8 +102,10 @@ def test_parse_config_paths_resolved(carbon_file, task_file):
 
 def test_parse_config_defaults(carbon_file, task_file):
     cfg = parse_config(_args(carbon_file, task_file))
-    assert cfg.carbon_start_index == 0
-    assert cfg.carbon_window_hours == 720
+    assert cfg.carbon_start_hour == 0
+    assert cfg.carbon_window_hours == 0
+    assert cfg.task_start_tick == 0
+    assert cfg.task_window_ticks == 0
     assert cfg.waiting_times == (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
     assert cfg.policy_name == "baseline"
     assert cfg.reserved_instances == 0
@@ -124,9 +126,19 @@ def test_parse_config_carbon_window(carbon_file, task_file):
     assert cfg.carbon_window_hours == 360
 
 
-def test_parse_config_carbon_start_index(carbon_file, task_file):
-    cfg = parse_config(_args(carbon_file, task_file, "--carbon-start-index", "100"))
-    assert cfg.carbon_start_index == 100
+def test_parse_config_carbon_start_hour(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--carbon-start-hour", "100"))
+    assert cfg.carbon_start_hour == 100
+
+
+def test_parse_config_task_start_tick(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--task-start-tick", "500"))
+    assert cfg.task_start_tick == 500
+
+
+def test_parse_config_task_window_ticks(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--task-window-ticks", "1000"))
+    assert cfg.task_window_ticks == 1000
 
 
 def test_parse_config_waiting_times_uniform(carbon_file, task_file):
@@ -211,19 +223,24 @@ def test_nonexistent_task_trace_exits(carbon_file):
         parse_config(["--carbon-trace", str(carbon_file), "--task-trace", "/no/such/file.csv"])
 
 
-def test_zero_carbon_window_exits(carbon_file, task_file):
-    with pytest.raises(SystemExit):
-        parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "0"))
-
-
 def test_negative_carbon_window_exits(carbon_file, task_file):
     with pytest.raises(SystemExit):
         parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "-1"))
 
 
-def test_negative_carbon_start_index_exits(carbon_file, task_file):
+def test_negative_carbon_start_hour_exits(carbon_file, task_file):
     with pytest.raises(SystemExit):
-        parse_config(_args(carbon_file, task_file, "--carbon-start-index", "-1"))
+        parse_config(_args(carbon_file, task_file, "--carbon-start-hour", "-1"))
+
+
+def test_negative_task_start_tick_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--task-start-tick", "-1"))
+
+
+def test_negative_task_window_ticks_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--task-window-ticks", "-1"))
 
 
 def test_negative_reserved_instances_exits(carbon_file, task_file):

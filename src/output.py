@@ -9,10 +9,22 @@ output directories by experiment and run.
 from __future__ import annotations
 
 import csv
+import hashlib
 from pathlib import Path
 
 from src.metrics import PolicyComparison
 from src.models import SimulationSummary, TaskResult
+
+_HASH_CHUNK_BYTES: int = 65536
+
+
+def _sha256_file(path: Path) -> str:
+    """Return the hex-encoded SHA-256 digest of a file's contents."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(_HASH_CHUNK_BYTES), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 # Column order for details.csv — matches TaskResult field declaration order.
 _DETAILS_FIELDS = [
@@ -31,7 +43,9 @@ _DETAILS_FIELDS = [
     "queue_class",
 ]
 
-# Column order for summary.csv — scalar fields of SimulationSummary only.
+# Column order for summary.csv — scalar fields of SimulationSummary plus
+# carbon-trace provenance (added at CP7 increment 1 so that charts requiring
+# the original trace can be rendered from a persisted run).
 _SUMMARY_FIELDS = [
     "policy_name",
     "tasks_executed",
@@ -42,6 +56,8 @@ _SUMMARY_FIELDS = [
     "simulation_end_tick",
     "mean_delay_ticks",
     "max_delay_ticks",
+    "carbon_trace_path",
+    "carbon_trace_hash",
 ]
 
 # Column order for comparison.csv — one row per policy in a PolicyComparison.
@@ -70,6 +86,7 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "summary.csv"
+    trace_path = summary.config.carbon_trace_path
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=_SUMMARY_FIELDS)
         writer.writeheader()
@@ -83,6 +100,8 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
             "simulation_end_tick": summary.simulation_end_tick,
             "mean_delay_ticks": summary.mean_delay_ticks,
             "max_delay_ticks": summary.max_delay_ticks,
+            "carbon_trace_path": str(trace_path),
+            "carbon_trace_hash": _sha256_file(trace_path),
         })
     return path
 

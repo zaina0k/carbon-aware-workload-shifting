@@ -27,34 +27,59 @@ CARBON_COLUMN: str = "Carbon intensity gCO₂eq/kWh (direct)"
 """Source column expected in the 5-minute carbon CSV (Electricity Maps)."""
 
 
+_SAMPLES_PER_HOUR: int = 12
+"""5-minute samples per hour (60 min / 5 min)."""
+
+
 def load_carbon_trace(config: SimulationConfig) -> CarbonTrace:
     """Load, validate, and expand a 5-minute carbon intensity CSV into a CarbonTrace.
 
     Reads the Electricity Maps 5-minute CSV, validates that the required
     direct-intensity column exists and contains non-negative numeric values,
-    converts units from gCO2eq/kWh to kgCO2/kWh, and expands each 5-minute
-    sample across TICKS_PER_5MIN ticks.
+    converts units from gCO2eq/kWh to kgCO2/kWh, expands each 5-minute
+    sample across TICKS_PER_5MIN ticks, and slices to the requested window.
+
+    Windowing:
+        ``config.carbon_start_hour`` sets the start of the window (in hours
+        from the first CSV row). ``config.carbon_window_hours`` sets the
+        length; 0 means load the entire remaining trace from that start.
 
     Args:
-        config: Simulation configuration supplying the path to the CSV.
+        config: Simulation configuration supplying the path, start, and
+            window length.
 
     Returns:
         A CarbonTrace with source_intensities in kgCO2/kWh (one element per
-        5-minute sample) and tick_intensities expanded to TICKS_PER_5MIN
-        ticks per sample.
+        5-minute sample in the window) and tick_intensities expanded to
+        TICKS_PER_5MIN ticks per sample.
 
     Raises:
         ValueError: If the file cannot be read, the required column is
-            missing, values are non-numeric, or any value is negative.
+            missing, values are non-numeric, any value is negative, or the
+            requested start is beyond the end of the file.
     """
     raw_gco2 = _load_raw_carbon(config.carbon_trace_path)
     source_kg = raw_gco2 / 1000.0
+
+    start_sample = config.carbon_start_hour * _SAMPLES_PER_HOUR
+    if start_sample >= len(source_kg):
+        raise ValueError(
+            f"carbon_data: carbon_start_hour={config.carbon_start_hour} "
+            f"places start_sample={start_sample} beyond end of trace "
+            f"(length={len(source_kg)} samples)."
+        )
+    if config.carbon_window_hours > 0:
+        end_sample = start_sample + config.carbon_window_hours * _SAMPLES_PER_HOUR
+        source_kg = source_kg[start_sample:end_sample]
+    else:
+        source_kg = source_kg[start_sample:]
+
     tick_intensities = _expand_to_ticks(source_kg)
     return CarbonTrace(
         name=config.carbon_trace_path.stem,
         source_intensities=source_kg,
         tick_intensities=tick_intensities,
-        start_index=0,
+        start_index=start_sample,
         ticks_per_hour=TICKS_PER_HOUR,
     )
 

@@ -17,7 +17,7 @@ def _make_summary(
     config = SimulationConfig(
         carbon_trace_path=Path("data/stub.csv"),
         task_trace_path=Path("data/stub.csv"),
-        carbon_start_index=0,
+        carbon_start_hour=0,
         carbon_window_hours=24,
         waiting_times=(720,),
         policy_name=policy_name,

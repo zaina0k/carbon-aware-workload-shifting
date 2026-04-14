@@ -195,10 +195,10 @@ class SimulationConfig:
     Attributes:
         carbon_trace_path: Path to the carbon intensity CSV file.
         task_trace_path: Path to the task trace CSV file.
-        carbon_start_index: Hour index within the CSV at which the simulation
-            window starts.
-        carbon_window_hours: Length of the carbon trace window in hours
-            (default 720 = 30 days).
+        carbon_start_hour: Hour offset into the carbon CSV at which the window
+            starts (0 = first sample).
+        carbon_window_hours: Length of the carbon trace window in hours.
+            0 means no limit — load the full trace from carbon_start_hour.
         waiting_times: Deferral window(s) in ticks. One value → uniform queue;
             two values → (short_queue_ticks, long_queue_ticks). Converted from
             hours at parse time using TICKS_PER_HOUR.
@@ -212,11 +212,16 @@ class SimulationConfig:
         source_resolution_minutes: Resolution of the source carbon trace in
             minutes. Only 5 is supported at present; any other value is
             rejected at construction time.
+        task_start_tick: Arrival-tick offset; only tasks with
+            arrival_tick >= task_start_tick are loaded (0 = no filter).
+        task_window_ticks: Maximum span of task arrivals in ticks; only tasks
+            with arrival_tick < task_start_tick + task_window_ticks are loaded.
+            0 means no upper limit.
     """
 
     carbon_trace_path: Path
     task_trace_path: Path
-    carbon_start_index: int
+    carbon_start_hour: int
     carbon_window_hours: int
     waiting_times: tuple[int, ...]
     policy_name: str
@@ -227,6 +232,8 @@ class SimulationConfig:
     random_seed: int
     tick_seconds: int
     source_resolution_minutes: int = 5
+    task_start_tick: int = 0
+    task_window_ticks: int = 0
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
