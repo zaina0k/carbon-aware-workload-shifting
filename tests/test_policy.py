@@ -681,3 +681,80 @@ def test_window_falls_back_to_offset_zero_when_task_overflows_trace():
     task = _make_task(duration_ticks=6, waiting_window_ticks=720)
     decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
     assert decision.start_offset == 0
+
+
+# ---------------------------------------------------------------------------
+# CP8 cross-policy audit invariants
+# ---------------------------------------------------------------------------
+# Every ScheduleDecision produced by any registered policy must satisfy:
+#   - reason is a non-empty string
+#   - candidates_evaluated >= 1
+#   - candidates_evaluated equals the policy's search-space size when the
+#     trace is long enough for every candidate offset to fit
+# These three invariants underpin the CP8 --explain-task audit trail: if any
+# of them breaks, the terminal renderer and chart 7 would display misleading
+# or empty explanations.
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        # Baseline always evaluates exactly one candidate (current_tick itself).
+        (BaselinePolicy, 5, 1),
+        # Lowest: tick-level scan in [0, window] → window + 1 candidates.
+        (LowestIntensityPolicy, 5, 6),
+        # Window: hourly-aligned scan with ticks_per_hour=720 and window=1440
+        # → offsets [0, 720, 1440] = 3 candidates.
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_decision_reason_non_empty_across_policies(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """Every policy must emit a non-empty decision_reason string."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert isinstance(decision.reason, str)
+    assert decision.reason.strip() != ""
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        (BaselinePolicy, 5, 1),
+        (LowestIntensityPolicy, 5, 6),
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_candidates_evaluated_at_least_one_across_policies(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """candidates_evaluated must be >= 1 for every policy."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert decision.candidates_evaluated >= 1
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        (BaselinePolicy, 5, 1),
+        (LowestIntensityPolicy, 5, 6),
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_candidates_evaluated_matches_search_space_size(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """When no offsets overflow the trace, candidates_evaluated equals the
+    policy's search-space size: 1 for Baseline, window+1 for Lowest, and
+    floor(window/ticks_per_hour)+1 for Window."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert decision.candidates_evaluated == expected_candidates
