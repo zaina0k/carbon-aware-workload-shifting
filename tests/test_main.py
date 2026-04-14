@@ -170,3 +170,52 @@ def test_render_task_explanation_handles_none_alternative():
     assert "only one candidate fit" in out
 
 
+# ---------------------------------------------------------------------------
+# --explain-task main() wiring (CP8 #9)
+# ---------------------------------------------------------------------------
+
+
+def test_main_explain_task_prints_to_stdout(tmp_path, capsys):
+    main(_base_argv(tmp_path) + ["--policy", "lowest", "--explain-task", "0"])
+    captured = capsys.readouterr().out
+    assert "Decision explanation for task 0" in captured
+
+
+def test_main_explain_task_emits_chart_seven(tmp_path):
+    main(_base_argv(tmp_path) + ["--policy", "lowest", "--explain-task", "0"])
+    assert (tmp_path / "charts" / "decision_explainability.png").is_file()
+
+
+def test_main_explain_task_skip_charts_suppresses_chart(tmp_path):
+    main(
+        _base_argv(tmp_path)
+        + ["--policy", "lowest", "--explain-task", "0", "--skip-charts"]
+    )
+    assert not (tmp_path / "charts").exists()
+
+
+def test_main_without_explain_task_does_not_emit_chart_seven(tmp_path):
+    main(_base_argv(tmp_path))
+    assert not (tmp_path / "charts" / "decision_explainability.png").exists()
+
+
+def test_main_without_explain_task_produces_no_explanation(tmp_path, capsys):
+    main(_base_argv(tmp_path))
+    out = capsys.readouterr().out
+    assert "Decision explanation for task" not in out
+
+
+def test_main_explain_task_unknown_id_exits(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(_base_argv(tmp_path) + ["--explain-task", "999999"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "999999" in err and "not found" in err
+
+
+def test_main_explain_task_baseline_policy_emits_single_bar(tmp_path):
+    """Baseline has no scan_candidates; chart 7 must still render as one bar."""
+    main(_base_argv(tmp_path) + ["--explain-task", "0"])
+    assert (tmp_path / "charts" / "decision_explainability.png").is_file()
+
+

@@ -217,6 +217,74 @@ def _render_task_explanation(result: TaskResult) -> str:
     return "\n".join(lines)
 
 
+def _explain_task_or_exit(
+    results: list[TaskResult], task_id: int
+) -> TaskResult:
+    """Return the TaskResult matching ``task_id`` or exit with a clear error.
+
+    Prints the formatted explanation to stdout as a side effect on success.
+    Called from main() when --explain-task is set.
+
+    Args:
+        results: All TaskResult objects produced by the simulation run.
+        task_id: The id requested via --explain-task.
+
+    Returns:
+        The matching TaskResult.
+
+    Raises:
+        SystemExit: With code 2 if no result has the requested task_id.
+    """
+    import sys
+
+    for r in results:
+        if r.task_id == task_id:
+            print(_render_task_explanation(r), end="")
+            return r
+    available = sorted({r.task_id for r in results})
+    hint = (
+        f" (available range: {min(available)}..{max(available)})"
+        if available
+        else ""
+    )
+    print(
+        f"error: --explain-task id {task_id} not found in simulation "
+        f"results{hint}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+
+def _emit_explainability_chart(
+    config: SimulationConfig,
+    tasks: list,
+    carbon_trace: CarbonTrace,
+    policy: object,
+    result: TaskResult,
+) -> None:
+    """Emit chart 7 for the task resolved by --explain-task.
+
+    For Baseline the chart degenerates to a single bar at offset 0 (the
+    only candidate). For Lowest/Window the candidates come from
+    ``policy.scan_candidates(task, task.arrival_tick, carbon_trace)``.
+
+    Args:
+        config: Simulation config (supplies output_dir).
+        tasks: Original Task objects from load_tasks().
+        carbon_trace: Trace used for the run.
+        policy: The instantiated SchedulingPolicy.
+        result: The TaskResult chosen by _explain_task_or_exit.
+    """
+    task = next(t for t in tasks if t.task_id == result.task_id)
+    if hasattr(policy, "scan_candidates"):
+        candidates = policy.scan_candidates(task, task.arrival_tick, carbon_trace)
+    else:
+        candidates = [(0, result.carbon_cost)]
+
+    engine = VisualisationEngine(config.output_dir / "charts")
+    engine.plot_decision_explainability(result, candidates)
+
+
 def main(argv: list[str] | None = None) -> None:
     """Run a single simulation or a cross-policy comparison.
 
@@ -258,6 +326,11 @@ def main(argv: list[str] | None = None) -> None:
 
     write_summary(summary, config.output_dir)
     write_details(results, config.output_dir)
+
+    if config.explain_task_id is not None:
+        explained = _explain_task_or_exit(results, config.explain_task_id)
+        if not args.skip_charts:
+            _emit_explainability_chart(config, tasks, carbon_trace, policy, explained)
 
     if not args.skip_charts:
         _emit_single_run_charts(config, carbon_trace, results)
