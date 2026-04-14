@@ -217,6 +217,10 @@ class SimulationConfig:
         task_window_ticks: Maximum span of task arrivals in ticks; only tasks
             with arrival_tick < task_start_tick + task_window_ticks are loaded.
             0 means no upper limit.
+        explain_task_id: Task id to render a per-task decision explanation for
+            (terminal output + chart 7 when charts are emitted). None disables
+            the CP8 --explain-task audit renderer. Validated at CLI parse time
+            for non-negativity; existence of the id is validated at render time.
     """
 
     carbon_trace_path: Path
@@ -234,12 +238,18 @@ class SimulationConfig:
     source_resolution_minutes: int = 5
     task_start_tick: int = 0
     task_window_ticks: int = 0
+    explain_task_id: int | None = None
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
             raise ValueError(
                 "source_resolution_minutes must be 5 "
                 f"(got {self.source_resolution_minutes})"
+            )
+        if self.explain_task_id is not None and self.explain_task_id < 0:
+            raise ValueError(
+                "explain_task_id must be non-negative "
+                f"(got {self.explain_task_id})"
             )
 
 

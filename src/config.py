@@ -234,6 +234,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Skip chart emission after a run or comparison (for CI).",
     )
     parser.add_argument(
+        "--explain-task",
+        dest="explain_task_id",
+        type=int,
+        default=None,
+        metavar="ID",
+        help=(
+            "Render a per-task decision explanation (stdout + chart 7 when "
+            "charts are emitted) for the task with this id. Requires "
+            "simulation mode; ignored under --compare. Id must be non-negative."
+        ),
+    )
+    parser.add_argument(
         "--baseline",
         dest="baseline_override",
         type=str,
@@ -282,6 +294,9 @@ def _validate(args: argparse.Namespace) -> None:
 
         if args.task_window_ticks < 0:
             errors.append("--task-window-ticks must be non-negative.")
+
+        if args.explain_task_id is not None and args.explain_task_id < 0:
+            errors.append("--explain-task must be non-negative.")
 
         if args.reserved_instances < 0:
             errors.append("--reserved-instances must be non-negative.")
@@ -364,6 +379,7 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         tick_seconds=args.tick_seconds,
         task_start_tick=args.task_start_tick,
         task_window_ticks=args.task_window_ticks,
+        explain_task_id=args.explain_task_id,
     )
 
 
