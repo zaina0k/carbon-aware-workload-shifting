@@ -139,6 +139,8 @@ class AccountingEngine:
             policy_name=decision.policy_name,
             decision_reason=decision.reason,
             queue_class=task.queue_class,
+            candidates_evaluated=decision.candidates_evaluated,
+            best_alternative_carbon=decision.best_alternative_carbon,
         )
         self._results.append(result)
         return result
