@@ -402,6 +402,26 @@ def test_task_result_finish_tick_consistent():
     assert r.finish_tick == r.actual_start_tick + r.duration_ticks
 
 
+def test_task_result_defaults_decision_bookkeeping():
+    r = _make_task_result()
+    assert r.candidates_evaluated == 1
+    assert r.best_alternative_carbon is None
+
+
+def test_task_result_accepts_decision_bookkeeping():
+    r = _make_task_result(candidates_evaluated=17, best_alternative_carbon=2.34)
+    assert r.candidates_evaluated == 17
+    assert r.best_alternative_carbon == pytest.approx(2.34)
+
+
+def test_task_result_bookkeeping_frozen():
+    r = _make_task_result(candidates_evaluated=5, best_alternative_carbon=0.9)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        r.candidates_evaluated = 99  # type: ignore[misc]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        r.best_alternative_carbon = None  # type: ignore[misc]
+
+
 # ---------------------------------------------------------------------------
 # SimulationSummary
 # ---------------------------------------------------------------------------

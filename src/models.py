@@ -265,6 +265,12 @@ class TaskResult:
         policy_name: Name of the policy that scheduled this task.
         decision_reason: ScheduleDecision.reason for this task.
         queue_class: Task.queue_class ("short", "long", or "uniform").
+        candidates_evaluated: Number of candidate offsets the policy considered
+            when scheduling this task (mirrors ScheduleDecision.candidates_evaluated).
+            Defaults to 1 so legacy call sites that predate CP8 remain valid.
+        best_alternative_carbon: Carbon cost of the second-best candidate in
+            kgCO2, or None if only one candidate was considered (mirrors
+            ScheduleDecision.best_alternative_carbon).
     """
 
     task_id: int
@@ -280,6 +286,8 @@ class TaskResult:
     policy_name: str
     decision_reason: str
     queue_class: str
+    candidates_evaluated: int = 1
+    best_alternative_carbon: float | None = None
 
 
 @dataclass(frozen=True)
