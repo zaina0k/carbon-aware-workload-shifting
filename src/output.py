@@ -41,6 +41,8 @@ _DETAILS_FIELDS = [
     "policy_name",
     "decision_reason",
     "queue_class",
+    "candidates_evaluated",
+    "best_alternative_carbon",
 ]
 
 # Column order for summary.csv — scalar fields of SimulationSummary plus
@@ -139,6 +141,11 @@ def write_details(results: list[TaskResult], output_dir: Path) -> Path:
                 "policy_name": r.policy_name,
                 "decision_reason": r.decision_reason,
                 "queue_class": r.queue_class,
+                "candidates_evaluated": r.candidates_evaluated,
+                "best_alternative_carbon": (
+                    "" if r.best_alternative_carbon is None
+                    else r.best_alternative_carbon
+                ),
             })
     return path
 
