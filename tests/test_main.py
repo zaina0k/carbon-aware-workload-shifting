@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.main import main
+from src.main import _render_task_explanation, main
+from src.models import TaskResult
 
 
 # Small fixture paths (relative to mza16/ working directory).
@@ -131,3 +132,41 @@ def test_main_emits_single_run_charts_by_default(tmp_path):
 def test_main_skip_charts_suppresses_emission(tmp_path):
     main(_base_argv(tmp_path) + ["--skip-charts"])
     assert not (tmp_path / "charts").exists()
+
+
+# ---------------------------------------------------------------------------
+# --explain-task renderer (CP8 #6)
+# ---------------------------------------------------------------------------
+
+
+def _make_result(task_id: int = 7, **overrides) -> TaskResult:
+    defaults = dict(
+        task_id=task_id, arrival_tick=10, scheduled_tick=50,
+        actual_start_tick=50, finish_tick=650, duration_ticks=600,
+        cpus=2, carbon_cost=1.2345, money_cost=0.0,
+        delay_ticks=40, policy_name="lowest",
+        decision_reason="deferred 40 ticks: chosen carbon=1.23",
+        queue_class="uniform", candidates_evaluated=12,
+        best_alternative_carbon=1.3456,
+    )
+    defaults.update(overrides)
+    return TaskResult(**defaults)
+
+
+def test_render_task_explanation_contains_key_fields():
+    out = _render_task_explanation(_make_result())
+    assert "task 7" in out
+    assert "lowest" in out
+    assert "1.2345" in out  # carbon cost
+    assert "1.3456" in out  # best alternative
+    assert "candidates" in out and "12" in out
+    assert "deferred 40 ticks" in out  # reason
+    assert out.endswith("\n")
+
+
+def test_render_task_explanation_handles_none_alternative():
+    r = _make_result(best_alternative_carbon=None, candidates_evaluated=1)
+    out = _render_task_explanation(r)
+    assert "only one candidate fit" in out
+
+

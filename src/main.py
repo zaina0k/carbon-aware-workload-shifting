@@ -181,6 +181,42 @@ def _run_compare(
         _emit_compare_charts(comparison, per_policy, output_dir)
 
 
+def _render_task_explanation(result: TaskResult) -> str:
+    """Format a per-task decision explanation block for stdout.
+
+    Presents the scheduling outcome for a single task in a stable
+    human-readable layout. The returned string ends with a trailing newline
+    so callers can print it with a plain ``print(..., end="")`` without
+    double-spacing.
+
+    Args:
+        result: The TaskResult whose decision is being explained.
+
+    Returns:
+        A multi-line formatted string.
+    """
+    alt = result.best_alternative_carbon
+    alt_line = (
+        f"  best alternative:   {alt:.4f} kgCO2"
+        if alt is not None
+        else "  best alternative:   (none — only one candidate fit)"
+    )
+    lines = [
+        f"Decision explanation for task {result.task_id}",
+        f"  policy:             {result.policy_name}",
+        f"  arrival tick:       {result.arrival_tick}",
+        f"  scheduled tick:     {result.scheduled_tick}",
+        f"  actual start tick:  {result.actual_start_tick}",
+        f"  delay ticks:        {result.delay_ticks}",
+        f"  carbon cost:        {result.carbon_cost:.4f} kgCO2",
+        f"  candidates:         {result.candidates_evaluated}",
+        alt_line,
+        f"  reason:             {result.decision_reason}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> None:
     """Run a single simulation or a cross-policy comparison.
 
