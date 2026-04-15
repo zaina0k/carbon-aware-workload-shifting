@@ -352,6 +352,45 @@ def test_accounting_engine_record_queue_class_from_task():
     assert result.queue_class == "uniform"
 
 
+def test_accounting_engine_record_propagates_candidates_evaluated():
+    trace = make_trace([0.1] * 10)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task()
+    decision = ScheduleDecision(
+        start_offset=0,
+        estimated_carbon=0.0,
+        policy_name="lowest",
+        reason="test",
+        candidates_evaluated=17,
+        best_alternative_carbon=0.42,
+    )
+    entry = make_queue_entry(task, scheduled_tick=0, decision=decision)
+    result = engine.record(entry, actual_start_tick=0)
+    assert result.candidates_evaluated == 17
+    assert result.best_alternative_carbon == pytest.approx(0.42)
+
+
+def test_accounting_engine_record_propagates_best_alternative_none():
+    """best_alternative_carbon=None on ScheduleDecision round-trips to TaskResult."""
+    trace = make_trace([0.1] * 10)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task()
+    decision = ScheduleDecision(
+        start_offset=0,
+        estimated_carbon=0.0,
+        policy_name="baseline",
+        reason="immediate",
+        candidates_evaluated=1,
+        best_alternative_carbon=None,
+    )
+    entry = make_queue_entry(task, scheduled_tick=0, decision=decision)
+    result = engine.record(entry, actual_start_tick=0)
+    assert result.candidates_evaluated == 1
+    assert result.best_alternative_carbon is None
+
+
 # ---------------------------------------------------------------------------
 # AccountingEngine — finalise()
 # ---------------------------------------------------------------------------

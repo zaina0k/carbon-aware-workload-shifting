@@ -170,6 +170,47 @@ class LowestIntensityPolicy(SchedulingPolicy):
         )
 
 
+    def scan_candidates(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> list[tuple[int, float]]:
+        """Return (offset, carbon) pairs for every candidate the policy would
+        have evaluated in schedule().
+
+        Exposes the full search space so the CP8 explainability chart can
+        display every alternative alongside the chosen winner. Offset ordering
+        is preserved (ascending). Offsets whose task execution would overflow
+        the trace end are skipped, matching schedule()'s break behaviour.
+
+        Note: selection in schedule() is by instantaneous intensity at the
+        start tick, but the returned carbon is the integrated total_carbon()
+        for each candidate. This lets the chart compare every candidate on a
+        unit-consistent axis; the visual gap between the instantaneous-best
+        and integrated-best candidate is itself part of the CP8 story
+        (blueprint §6.2.2 vs §6.2.3).
+
+        Args:
+            task: The task being scheduled.
+            current_tick: The decision tick.
+            trace: Carbon trace for the simulation window.
+
+        Returns:
+            List of (offset_ticks, integrated_carbon_kgCO2) pairs, one per
+            evaluated candidate offset, ordered by ascending offset.
+        """
+        trace_length = len(trace.tick_intensities)
+        candidates: list[tuple[int, float]] = []
+        for offset in range(task.waiting_window_ticks + 1):
+            start_tick = current_tick + offset
+            if start_tick + task.duration_ticks > trace_length:
+                break
+            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            candidates.append((offset, carbon))
+        return candidates
+
+
 class WindowOptimalPolicy(SchedulingPolicy):
     """Evaluate integrated carbon cost at hourly-aligned offsets within the
     waiting window, per blueprint §6.2.3.
@@ -251,6 +292,42 @@ class WindowOptimalPolicy(SchedulingPolicy):
             candidates_evaluated=candidates_evaluated,
             best_alternative_carbon=second_best_carbon,
         )
+
+
+    def scan_candidates(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> list[tuple[int, float]]:
+        """Return (offset, integrated_carbon) pairs for every hourly candidate
+        the policy would have evaluated in schedule().
+
+        Exposes the full search space for the CP8 explainability chart.
+        Offsets step by trace.ticks_per_hour within [0, waiting_window_ticks];
+        offsets whose task execution would overflow the trace end are skipped,
+        matching schedule()'s break behaviour. The chosen offset from
+        schedule() is guaranteed to be argmin of the returned carbons when
+        the search space is non-empty.
+
+        Args:
+            task: The task being scheduled.
+            current_tick: The decision tick.
+            trace: Carbon trace for the simulation window.
+
+        Returns:
+            List of (offset_ticks, integrated_carbon_kgCO2) pairs, one per
+            evaluated hourly-aligned candidate offset, ordered ascending.
+        """
+        trace_length = len(trace.tick_intensities)
+        candidates: list[tuple[int, float]] = []
+        for offset in range(0, task.waiting_window_ticks + 1, trace.ticks_per_hour):
+            start_tick = current_tick + offset
+            if start_tick + task.duration_ticks > trace_length:
+                break
+            carbon = trace.total_carbon(start_tick, task.duration_ticks, task.cpus)
+            candidates.append((offset, carbon))
+        return candidates
 
 
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {

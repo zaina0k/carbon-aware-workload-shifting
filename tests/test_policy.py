@@ -681,3 +681,158 @@ def test_window_falls_back_to_offset_zero_when_task_overflows_trace():
     task = _make_task(duration_ticks=6, waiting_window_ticks=720)
     decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
     assert decision.start_offset == 0
+
+
+# ---------------------------------------------------------------------------
+# CP8 cross-policy audit invariants
+# ---------------------------------------------------------------------------
+# Every ScheduleDecision produced by any registered policy must satisfy:
+#   - reason is a non-empty string
+#   - candidates_evaluated >= 1
+#   - candidates_evaluated equals the policy's search-space size when the
+#     trace is long enough for every candidate offset to fit
+# These three invariants underpin the CP8 --explain-task audit trail: if any
+# of them breaks, the terminal renderer and chart 7 would display misleading
+# or empty explanations.
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        # Baseline always evaluates exactly one candidate (current_tick itself).
+        (BaselinePolicy, 5, 1),
+        # Lowest: tick-level scan in [0, window] → window + 1 candidates.
+        (LowestIntensityPolicy, 5, 6),
+        # Window: hourly-aligned scan with ticks_per_hour=720 and window=1440
+        # → offsets [0, 720, 1440] = 3 candidates.
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_decision_reason_non_empty_across_policies(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """Every policy must emit a non-empty decision_reason string."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert isinstance(decision.reason, str)
+    assert decision.reason.strip() != ""
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        (BaselinePolicy, 5, 1),
+        (LowestIntensityPolicy, 5, 6),
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_candidates_evaluated_at_least_one_across_policies(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """candidates_evaluated must be >= 1 for every policy."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert decision.candidates_evaluated >= 1
+
+
+@pytest.mark.parametrize(
+    "policy_cls, waiting_window_ticks, expected_candidates",
+    [
+        (BaselinePolicy, 5, 1),
+        (LowestIntensityPolicy, 5, 6),
+        (WindowOptimalPolicy, 1440, 3),
+    ],
+)
+def test_candidates_evaluated_matches_search_space_size(
+    policy_cls, waiting_window_ticks, expected_candidates
+):
+    """When no offsets overflow the trace, candidates_evaluated equals the
+    policy's search-space size: 1 for Baseline, window+1 for Lowest, and
+    floor(window/ticks_per_hour)+1 for Window."""
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=waiting_window_ticks)
+    decision = policy_cls().schedule(task, current_tick=0, trace=trace)
+    assert decision.candidates_evaluated == expected_candidates
+
+
+# ---------------------------------------------------------------------------
+# scan_candidates() — Lowest and Window
+# ---------------------------------------------------------------------------
+
+
+def test_lowest_scan_candidates_length_matches_schedule_candidates():
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+    policy = LowestIntensityPolicy()
+    decision = policy.schedule(task, current_tick=0, trace=trace)
+    scan = policy.scan_candidates(task, current_tick=0, trace=trace)
+    assert len(scan) == decision.candidates_evaluated
+
+
+def test_lowest_scan_candidates_offsets_are_ascending():
+    intensities = np.full(50, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=10)
+    scan = LowestIntensityPolicy().scan_candidates(task, current_tick=0, trace=trace)
+    offsets = [o for o, _ in scan]
+    assert offsets == sorted(offsets)
+
+
+def test_lowest_scan_candidates_carbon_matches_total_carbon():
+    intensities = np.array([0.5, 0.1, 0.2, 0.4, 0.3, 0.6])
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=3, cpus=1)
+    scan = LowestIntensityPolicy().scan_candidates(task, current_tick=0, trace=trace)
+    for offset, carbon in scan:
+        expected = trace.total_carbon(offset, task.duration_ticks, task.cpus)
+        assert carbon == pytest.approx(expected)
+
+
+def test_lowest_scan_candidates_skips_overflow_offsets():
+    # Trace length 5, duration 2 → offsets 0..3 are valid; offset=4 overflows.
+    intensities = np.array([0.5, 0.4, 0.3, 0.2, 0.1])
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=10)
+    scan = LowestIntensityPolicy().scan_candidates(task, current_tick=0, trace=trace)
+    assert [o for o, _ in scan] == [0, 1, 2, 3]
+
+
+def test_window_scan_candidates_length_matches_schedule_candidates():
+    # Window=1440, ticks_per_hour=720 → offsets [0, 720, 1440] = 3 candidates.
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=1440)
+    policy = WindowOptimalPolicy()
+    decision = policy.schedule(task, current_tick=0, trace=trace)
+    scan = policy.scan_candidates(task, current_tick=0, trace=trace)
+    assert len(scan) == decision.candidates_evaluated == 3
+
+
+def test_window_scan_candidates_offsets_are_hourly_aligned():
+    intensities = np.full(3000, 0.1)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=2160)
+    scan = WindowOptimalPolicy().scan_candidates(task, current_tick=0, trace=trace)
+    for offset, _ in scan:
+        assert offset % trace.ticks_per_hour == 0
+
+
+def test_window_scan_candidates_argmin_matches_schedule_start_offset():
+    # Cheapest hour lies at offset=720 (hour 1); schedule() must pick it and
+    # scan_candidates() must agree.
+    hour = [1.0] * 720
+    cheap = [0.01] * 720
+    intensities = np.array(hour + cheap + hour)
+    trace = _make_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=1440)
+    policy = WindowOptimalPolicy()
+    decision = policy.schedule(task, current_tick=0, trace=trace)
+    scan = policy.scan_candidates(task, current_tick=0, trace=trace)
+    argmin_offset = min(scan, key=lambda p: p[1])[0]
+    assert argmin_offset == decision.start_offset == 720

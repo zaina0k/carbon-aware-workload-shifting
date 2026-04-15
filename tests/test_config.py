@@ -114,6 +114,7 @@ def test_parse_config_defaults(carbon_file, task_file):
     assert cfg.verbose is False
     assert cfg.random_seed == 42
     assert cfg.tick_seconds == 5
+    assert cfg.explain_task_id is None
 
 
 def test_parse_config_policy_name(carbon_file, task_file):
@@ -139,6 +140,23 @@ def test_parse_config_task_start_tick(carbon_file, task_file):
 def test_parse_config_task_window_ticks(carbon_file, task_file):
     cfg = parse_config(_args(carbon_file, task_file, "--task-window-ticks", "1000"))
     assert cfg.task_window_ticks == 1000
+
+
+def test_parse_config_explain_task_id_accepted(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--explain-task", "42"))
+    assert cfg.explain_task_id == 42
+
+
+def test_parse_config_explain_task_id_zero_accepted(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--explain-task", "0"))
+    assert cfg.explain_task_id == 0
+
+
+def test_parse_config_rejects_negative_explain_task_id(carbon_file, task_file, capsys):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--explain-task", "-1"))
+    err = capsys.readouterr().err
+    assert "--explain-task" in err
 
 
 def test_parse_config_waiting_times_uniform(carbon_file, task_file):

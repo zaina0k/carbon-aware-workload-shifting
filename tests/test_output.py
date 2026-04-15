@@ -286,12 +286,53 @@ def test_write_details_schema_has_required_columns(tmp_path):
         "task_id", "arrival_tick", "scheduled_tick", "actual_start_tick",
         "finish_tick", "duration_ticks", "cpus", "carbon_cost", "money_cost",
         "delay_ticks", "policy_name", "decision_reason", "queue_class",
+        "candidates_evaluated", "best_alternative_carbon",
     }
     path = write_details([make_result()], tmp_path)
     with open(path, newline="") as f:
         reader = csv.DictReader(f)
         fieldnames = set(reader.fieldnames or [])
     assert required.issubset(fieldnames)
+
+
+def test_write_details_candidates_evaluated_column(tmp_path):
+    r = TaskResult(
+        task_id=1, arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
+        finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.5,
+        money_cost=0.048, delay_ticks=0, policy_name="lowest",
+        decision_reason="deferred", queue_class="uniform",
+        candidates_evaluated=17, best_alternative_carbon=0.42,
+    )
+    path = write_details([r], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["candidates_evaluated"]) == 17
+    assert float(row["best_alternative_carbon"]) == pytest.approx(0.42)
+
+
+def test_write_details_best_alternative_none_round_trips_as_empty(tmp_path):
+    """None on the dataclass serialises as an empty CSV cell, not 'None'."""
+    r = TaskResult(
+        task_id=1, arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
+        finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.5,
+        money_cost=0.048, delay_ticks=0, policy_name="baseline",
+        decision_reason="immediate", queue_class="uniform",
+        candidates_evaluated=1, best_alternative_carbon=None,
+    )
+    path = write_details([r], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["best_alternative_carbon"] == ""
+    assert int(row["candidates_evaluated"]) == 1
+
+
+def test_write_details_defaults_for_legacy_task_result(tmp_path):
+    """make_result() omits the CP8 fields; they default to 1 / empty."""
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert int(row["candidates_evaluated"]) == 1
+    assert row["best_alternative_carbon"] == ""
 
 
 def test_write_details_empty_list_writes_header_only(tmp_path):
