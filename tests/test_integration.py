@@ -708,3 +708,41 @@ def test_e2e_chart_suite_on_ricc_1week_reference_triple(tmp_path) -> None:
         assert path.stat().st_size > 1024, f"chart too small: {path}"
         with Image.open(path) as img:
             img.verify()
+
+
+# ---------------------------------------------------------------------------
+# CP8 --explain-task E2E across all three policies
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("policy", ["baseline", "lowest", "window"])
+def test_e2e_explain_task_stdout_and_chart(policy, tmp_path, capsys) -> None:
+    """Running --explain-task 0 under each policy produces stdout output and
+    a chart 7 PNG under <output_dir>/charts/, and the details.csv row for
+    that task has candidates_evaluated >= 1."""
+    main(_small_lowest_argv(tmp_path, policy=policy) + ["--explain-task", "0"])
+
+    out = capsys.readouterr().out
+    assert "Decision explanation for task 0" in out
+    assert f"policy:             {policy}" in out
+
+    from PIL import Image
+
+    chart = tmp_path / "charts" / "decision_explainability.png"
+    assert chart.is_file() and chart.stat().st_size > 0
+    with Image.open(chart) as img:
+        img.verify()
+
+    with open(tmp_path / "details.csv", newline="") as f:
+        row = next(r for r in csv.DictReader(f) if int(r["task_id"]) == 0)
+    assert row["decision_reason"].strip() != ""
+    assert int(row["candidates_evaluated"]) >= 1
+    if policy == "baseline":
+        assert int(row["candidates_evaluated"]) == 1
+        assert row["best_alternative_carbon"] == ""
+
+
+def test_e2e_explain_task_unknown_id_exits_cleanly(tmp_path) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(_small_lowest_argv(tmp_path) + ["--explain-task", "999999"])
+    assert exc.value.code == 2
