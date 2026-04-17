@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.config import _parse_waiting_times, parse_config
+from src.config import parse_waiting_times, parse_config
 from src.models import TICKS_PER_HOUR, SimulationConfig
 
 
@@ -40,48 +40,48 @@ def _args(carbon_file: Path, task_file: Path, *extra: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# _parse_waiting_times unit tests
+# parse_waiting_times unit tests
 # ---------------------------------------------------------------------------
 
 
-def test_parse_waiting_times_uniform():
-    result = _parse_waiting_times("24")
+def testparse_waiting_times_uniform():
+    result = parse_waiting_times("24")
     assert result == (24 * TICKS_PER_HOUR,)
 
 
-def test_parse_waiting_times_dual():
-    result = _parse_waiting_times("6x24")
+def testparse_waiting_times_dual():
+    result = parse_waiting_times("6x24")
     assert result == (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
 
 
-def test_parse_waiting_times_dual_values():
-    result = _parse_waiting_times("6x24")
+def testparse_waiting_times_dual_values():
+    result = parse_waiting_times("6x24")
     assert result[0] == 4320
     assert result[1] == 17280
 
 
-def test_parse_waiting_times_rejects_zero():
+def testparse_waiting_times_rejects_zero():
     import argparse
     with pytest.raises(argparse.ArgumentTypeError, match="positive"):
-        _parse_waiting_times("0x24")
+        parse_waiting_times("0x24")
 
 
-def test_parse_waiting_times_rejects_negative():
+def testparse_waiting_times_rejects_negative():
     import argparse
     with pytest.raises(argparse.ArgumentTypeError):
-        _parse_waiting_times("-6x24")
+        parse_waiting_times("-6x24")
 
 
-def test_parse_waiting_times_rejects_non_integer():
+def testparse_waiting_times_rejects_non_integer():
     import argparse
     with pytest.raises(argparse.ArgumentTypeError):
-        _parse_waiting_times("6.5x24")
+        parse_waiting_times("6.5x24")
 
 
-def test_parse_waiting_times_rejects_three_parts():
+def testparse_waiting_times_rejects_three_parts():
     import argparse
     with pytest.raises(argparse.ArgumentTypeError):
-        _parse_waiting_times("6x12x24")
+        parse_waiting_times("6x12x24")
 
 
 # ---------------------------------------------------------------------------

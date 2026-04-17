@@ -21,7 +21,7 @@ from pathlib import Path
 from src.models import TICKS_PER_HOUR, SimulationConfig
 
 
-def _parse_waiting_times(value: str) -> tuple[int, ...]:
+def parse_waiting_times(value: str) -> tuple[int, ...]:
     """Parse a waiting-times string into a tuple of tick counts.
 
     Args:
@@ -141,7 +141,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--waiting-times",
         dest="waiting_times",
-        type=_parse_waiting_times,
+        type=parse_waiting_times,
         default="6x24",
         metavar="NxM|N",
         help=(
@@ -358,11 +358,11 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
             "use parse_args() and dispatch at the CLI layer."
         )
 
-    # _parse_waiting_times already returns ticks; default string needs parsing
+    # parse_waiting_times already returns ticks; default string needs parsing
     # if argparse used the default without calling the type function.
     waiting_times = args.waiting_times
     if isinstance(waiting_times, str):
-        waiting_times = _parse_waiting_times(waiting_times)
+        waiting_times = parse_waiting_times(waiting_times)
 
     return SimulationConfig(
         carbon_trace_path=args.carbon_trace_path,
@@ -381,20 +381,3 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         task_window_ticks=args.task_window_ticks,
         explain_task_id=args.explain_task_id,
     )
-
-
-def load_experiment(path: Path) -> list[SimulationConfig]:
-    """Load a YAML experiment file and return one SimulationConfig per run.
-
-    Not implemented in Checkpoint 1 — placeholder for Checkpoint 2+.
-
-    Args:
-        path: Path to the YAML experiment configuration file.
-
-    Returns:
-        List of SimulationConfig objects, one per experiment run.
-
-    Raises:
-        NotImplementedError: Always, until implemented.
-    """
-    raise NotImplementedError("load_experiment() is not yet implemented.")
