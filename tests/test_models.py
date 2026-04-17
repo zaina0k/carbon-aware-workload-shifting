@@ -15,6 +15,8 @@ from src.models import (
     TICKS_PER_HOUR,
     CarbonTrace,
     CarbonWindow,
+    ExperimentConfig,
+    ExperimentResults,
     ScheduleDecision,
     SimulationConfig,
     SimulationSummary,
@@ -567,3 +569,125 @@ def test_task_window_negative_window_ticks_raises(tmp_path):
     p.write_text("id,arrival\n1,100\n")
     with pytest.raises(ValueError, match="window_ticks"):
         TaskWindow(path=p, start_tick=0, window_ticks=-5)
+
+
+# ---------------------------------------------------------------------------
+# ExperimentConfig
+# ---------------------------------------------------------------------------
+
+
+def _make_experiment_config(tmp_path, **overrides):
+    task_csv = tmp_path / "tasks.csv"
+    task_csv.write_text("id,arrival\n1,100\n")
+    defaults = dict(
+        name="test_exp",
+        description="unit test experiment",
+        random_seed=42,
+        carbon_trace_path=Path("/data/carbon.csv"),
+        carbon_windows=(CarbonWindow(start_hour=0, window_hours=168),),
+        task_traces=(TaskWindow(path=task_csv, start_tick=0, window_ticks=1000),),
+        policies=("baseline",),
+        waiting_times=("6x24",),
+        output_dir=Path("/out/test_exp"),
+        generate_charts=True,
+    )
+    defaults.update(overrides)
+    return ExperimentConfig(**defaults)
+
+
+def test_experiment_config_construction(tmp_path):
+    cfg = _make_experiment_config(tmp_path)
+    assert cfg.name == "test_exp"
+    assert cfg.random_seed == 42
+    assert len(cfg.carbon_windows) == 1
+    assert len(cfg.task_traces) == 1
+    assert cfg.policies == ("baseline",)
+    assert cfg.waiting_times == ("6x24",)
+    assert cfg.generate_charts is True
+
+
+def test_experiment_config_generate_charts_default(tmp_path):
+    task_csv = tmp_path / "tasks.csv"
+    task_csv.write_text("id,arrival\n1,100\n")
+    cfg = ExperimentConfig(
+        name="x",
+        description="d",
+        random_seed=0,
+        carbon_trace_path=Path("/data/carbon.csv"),
+        carbon_windows=(CarbonWindow(start_hour=0, window_hours=168),),
+        task_traces=(TaskWindow(path=task_csv, start_tick=0, window_ticks=100),),
+        policies=("baseline",),
+        waiting_times=("6x24",),
+        output_dir=Path("/out"),
+    )
+    assert cfg.generate_charts is True
+
+
+def test_experiment_config_is_frozen(tmp_path):
+    cfg = _make_experiment_config(tmp_path)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        cfg.name = "other"  # type: ignore[misc]
+
+
+def test_experiment_config_empty_carbon_windows_raises(tmp_path):
+    with pytest.raises(ValueError, match="carbon_windows"):
+        _make_experiment_config(tmp_path, carbon_windows=())
+
+
+def test_experiment_config_empty_task_traces_raises(tmp_path):
+    with pytest.raises(ValueError, match="task_traces"):
+        _make_experiment_config(tmp_path, task_traces=())
+
+
+def test_experiment_config_empty_policies_raises(tmp_path):
+    with pytest.raises(ValueError, match="policies"):
+        _make_experiment_config(tmp_path, policies=())
+
+
+def test_experiment_config_empty_waiting_times_raises(tmp_path):
+    with pytest.raises(ValueError, match="waiting_times"):
+        _make_experiment_config(tmp_path, waiting_times=())
+
+
+# ---------------------------------------------------------------------------
+# ExperimentResults
+# ---------------------------------------------------------------------------
+
+
+def _make_experiment_results(tmp_path, **overrides):
+    cfg = _make_config()
+    summary = _make_summary(config=cfg)
+    run_entry = (cfg, summary, (_make_task_result(),))
+    defaults = dict(
+        name="test_exp",
+        output_dir=tmp_path,
+        runs=(run_entry,),
+    )
+    defaults.update(overrides)
+    return ExperimentResults(**defaults)
+
+
+def test_experiment_results_construction(tmp_path):
+    er = _make_experiment_results(tmp_path)
+    assert er.name == "test_exp"
+    assert er.output_dir == tmp_path
+    assert len(er.runs) == 1
+
+
+def test_experiment_results_is_frozen(tmp_path):
+    er = _make_experiment_results(tmp_path)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        er.name = "other"  # type: ignore[misc]
+
+
+def test_experiment_results_empty_runs_raises(tmp_path):
+    with pytest.raises(ValueError, match="runs"):
+        _make_experiment_results(tmp_path, runs=())
+
+
+def test_experiment_results_run_tuple_structure(tmp_path):
+    er = _make_experiment_results(tmp_path)
+    sim_cfg, summary, task_results = er.runs[0]
+    assert isinstance(sim_cfg, SimulationConfig)
+    assert isinstance(summary, SimulationSummary)
+    assert len(task_results) == 1
