@@ -285,33 +285,28 @@ def _emit_explainability_chart(
     engine.plot_decision_explainability(result, candidates)
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Run a single simulation or a cross-policy comparison.
+def _run_single_config(
+    config: SimulationConfig,
+    skip_charts: bool,
+) -> tuple[SimulationSummary, list[TaskResult]]:
+    """Execute one simulation run and write its CSV and chart outputs.
 
-    Dispatches on ``--compare``: if present, loads the listed experiment
-    directories and produces comparison.csv + a ranking table. Otherwise
-    runs a single simulation and writes summary/details CSVs.
+    Reusable by both the CLI single-run path and the experiment batch runner
+    (increment #7). When ``config.explain_task_id`` is set, the per-task
+    decision explanation is printed to stdout and chart 7 is emitted (unless
+    ``skip_charts`` is True).
 
     Args:
-        argv: CLI argument list. Defaults to sys.argv[1:] when None.
+        config: A fully-validated SimulationConfig for this run.
+        skip_charts: When True, suppress all chart emission for this run.
+
+    Returns:
+        A ``(SimulationSummary, list[TaskResult])`` pair from run_simulation.
 
     Raises:
-        ValueError: If config.policy_name is not in POLICY_REGISTRY
-            (simulation mode only).
+        ValueError: If ``config.policy_name`` is not in POLICY_REGISTRY.
+        SystemExit: If ``explain_task_id`` is set but no matching task found.
     """
-    args = parse_args(argv)
-
-    if args.compare_dirs is not None:
-        _run_compare(
-            args.compare_dirs,
-            args.baseline_override,
-            args.output_dir,
-            args.skip_charts,
-        )
-        return
-
-    config = parse_config(argv)
-
     if config.policy_name not in POLICY_REGISTRY:
         raise ValueError(
             f"Unknown policy: {config.policy_name!r}. "
@@ -329,11 +324,38 @@ def main(argv: list[str] | None = None) -> None:
 
     if config.explain_task_id is not None:
         explained = _explain_task_or_exit(results, config.explain_task_id)
-        if not args.skip_charts:
+        if not skip_charts:
             _emit_explainability_chart(config, tasks, carbon_trace, policy, explained)
 
-    if not args.skip_charts:
+    if not skip_charts:
         _emit_single_run_charts(config, carbon_trace, results)
+
+    return summary, results
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Run a single simulation or a cross-policy comparison.
+
+    Dispatches on ``--compare``: if present, loads the listed experiment
+    directories and produces comparison.csv + a ranking table. Otherwise
+    delegates to ``_run_single_config`` for a single simulation run.
+
+    Args:
+        argv: CLI argument list. Defaults to sys.argv[1:] when None.
+    """
+    args = parse_args(argv)
+
+    if args.compare_dirs is not None:
+        _run_compare(
+            args.compare_dirs,
+            args.baseline_override,
+            args.output_dir,
+            args.skip_charts,
+        )
+        return
+
+    config = parse_config(argv)
+    _run_single_config(config, skip_charts=args.skip_charts)
 
 
 if __name__ == "__main__":
