@@ -602,20 +602,20 @@ def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
 
 
 def test_e2e_compare_mode_three_way_on_refreshed_references(tmp_path) -> None:
-    """Invoke main() in --compare mode against the three CP6 reference
+    """Invoke main() in --compare mode against the three canonical reference
     directories and assert the shape and key values of comparison.csv.
 
     CP6 capstone validation: exercises every module added in
     Workstream B (metrics.py, output.write_comparison_csv,
     main._run_compare, config --compare/--baseline wiring) end-to-end
-    against the 5-minute reference data produced in Workstream A.
+    against the ricc-1week reference data. (*-full directories retired in CP9.)
     """
     main(
         [
             "--compare",
-            "experiments/baseline-full",
-            "experiments/lowest-full",
-            "experiments/window-full",
+            "experiments/baseline-ricc-1week",
+            "experiments/lowest-ricc-1week",
+            "experiments/window-ricc-1week",
             "--output-dir",
             str(tmp_path),
         ]
