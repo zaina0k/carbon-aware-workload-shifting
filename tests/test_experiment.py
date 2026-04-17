@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.experiment import load_experiment_yaml
+from src.experiment import _enumerate_runs, load_experiment_yaml
+from src.models import CarbonWindow, ExperimentConfig, TaskWindow, TICKS_PER_HOUR
 
 
 # ---------------------------------------------------------------------------
@@ -189,3 +190,121 @@ def test_duplicate_policy_raises(tmp_path):
     data["policies"] = ["baseline", "lowest", "baseline"]
     with pytest.raises(ValueError, match="duplicate"):
         load_experiment_yaml(_write_yaml(tmp_path, data))
+
+
+# ---------------------------------------------------------------------------
+# _enumerate_runs — Cartesian product enumeration
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def enumerate_cfg(tmp_path: Path) -> ExperimentConfig:
+    """ExperimentConfig with 3 policies × 2 tasks × 2 windows × 1 waiting = 12 runs."""
+    carbon_csv = tmp_path / "carbon.csv"
+    carbon_csv.write_text("h\n1\n")
+    task_a = tmp_path / "alpha.csv"
+    task_a.write_text("id\n1\n")
+    task_b = tmp_path / "beta.csv"
+    task_b.write_text("id\n1\n")
+    return ExperimentConfig(
+        name="test",
+        description="",
+        random_seed=7,
+        carbon_trace_path=carbon_csv,
+        carbon_windows=(
+            CarbonWindow(start_hour=0, window_hours=168),
+            CarbonWindow(start_hour=24, window_hours=48),
+        ),
+        task_traces=(
+            TaskWindow(path=task_a, start_tick=0, window_ticks=100),
+            TaskWindow(path=task_b, start_tick=10, window_ticks=200),
+        ),
+        policies=("baseline", "lowest", "window"),
+        waiting_times=("6x24",),
+        output_dir=tmp_path / "out",
+        generate_charts=True,
+    )
+
+
+def test_enumerate_runs_count(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    assert len(runs) == 12  # 3 policies × 2 tasks × 2 windows × 1 waiting
+
+
+def test_enumerate_runs_outer_ordering_by_policy(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    policies = [r.policy_name for r in runs]
+    # First 4 = baseline, next 4 = lowest, last 4 = window
+    assert policies[:4] == ["baseline"] * 4
+    assert policies[4:8] == ["lowest"] * 4
+    assert policies[8:] == ["window"] * 4
+
+
+def test_enumerate_runs_second_axis_is_task(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    # Within the first policy block (runs[0..3]), task alternates alpha/beta every 2 runs
+    task_paths = [r.task_trace_path.name for r in runs[:4]]
+    assert task_paths == ["alpha.csv", "alpha.csv", "beta.csv", "beta.csv"]
+
+
+def test_enumerate_runs_third_axis_is_window(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    # Within baseline+alpha block (runs[0..1]), windows rotate
+    assert runs[0].carbon_start_hour == 0 and runs[0].carbon_window_hours == 168
+    assert runs[1].carbon_start_hour == 24 and runs[1].carbon_window_hours == 48
+
+
+def test_enumerate_runs_dir_names(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    root = enumerate_cfg.output_dir / "runs"
+    assert runs[0].output_dir == root / "baseline_alpha_cs0_w168_wt6x24"
+    assert runs[1].output_dir == root / "baseline_alpha_cs24_w48_wt6x24"
+    assert runs[2].output_dir == root / "baseline_beta_cs0_w168_wt6x24"
+    assert runs[4].output_dir == root / "lowest_alpha_cs0_w168_wt6x24"
+
+
+def test_enumerate_runs_pair_not_product_semantics(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    dir_names = {r.output_dir.name for r in runs}
+    # Atomic pairs present
+    assert any("cs0_w168" in n for n in dir_names)
+    assert any("cs24_w48" in n for n in dir_names)
+    # Cross-product pairs absent
+    assert not any("cs0_w48" in n for n in dir_names)
+    assert not any("cs24_w168" in n for n in dir_names)
+
+
+def test_enumerate_runs_waiting_times_stored_as_ticks(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    # "6x24" → (6*TICKS_PER_HOUR, 24*TICKS_PER_HOUR)
+    expected = (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
+    for run in runs:
+        assert run.waiting_times == expected
+
+
+def test_enumerate_runs_defaults_applied(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    for run in runs:
+        assert run.reserved_instances == 0
+        assert run.allow_spot is False
+        assert run.verbose is False
+        assert run.tick_seconds == 5
+        assert run.source_resolution_minutes == 5
+        assert run.explain_task_id is None
+
+
+def test_enumerate_runs_field_mapping(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    r = runs[0]  # baseline, alpha, (0, 168), 6x24
+    assert r.carbon_trace_path == enumerate_cfg.carbon_trace_path
+    assert r.task_trace_path.name == "alpha.csv"
+    assert r.carbon_start_hour == 0
+    assert r.carbon_window_hours == 168
+    assert r.task_start_tick == 0
+    assert r.task_window_ticks == 100
+
+
+def test_enumerate_runs_seed_propagated(enumerate_cfg):
+    runs = _enumerate_runs(enumerate_cfg)
+    for run in runs:
+        assert run.random_seed == enumerate_cfg.random_seed

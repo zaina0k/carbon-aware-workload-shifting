@@ -11,7 +11,8 @@ from pathlib import Path
 
 import yaml
 
-from src.models import CarbonWindow, ExperimentConfig, TaskWindow
+from src.config import parse_waiting_times
+from src.models import CarbonWindow, ExperimentConfig, SimulationConfig, TaskWindow
 from src.policy import POLICY_REGISTRY
 
 
@@ -85,6 +86,56 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         output_dir=output_dir,
         generate_charts=generate_charts,
     )
+
+
+def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
+    """Enumerate the Cartesian product of all sweep axes as SimulationConfig objects.
+
+    Ordering: for policy → for task_trace → for carbon_window → for waiting_time.
+    Each CarbonWindow (start_hour, window_hours) pair is treated atomically —
+    start_hour and window_hours are NOT crossed independently.
+
+    Per-run output_dir:
+        <cfg.output_dir>/runs/<policy>_<task_stem>_cs<hour>_w<hours>_wt<waiting>/
+
+    Args:
+        cfg: A validated ExperimentConfig.
+
+    Returns:
+        A list of SimulationConfig objects, one per combination, in deterministic
+        outer-to-inner order.
+    """
+    runs: list[SimulationConfig] = []
+    for policy in cfg.policies:
+        for task in cfg.task_traces:
+            for window in cfg.carbon_windows:
+                for waiting_str in cfg.waiting_times:
+                    waiting_ticks = parse_waiting_times(waiting_str)
+                    dir_name = (
+                        f"{policy}_{task.path.stem}"
+                        f"_cs{window.start_hour}"
+                        f"_w{window.window_hours}"
+                        f"_wt{waiting_str}"
+                    )
+                    runs.append(SimulationConfig(
+                        carbon_trace_path=cfg.carbon_trace_path,
+                        task_trace_path=task.path,
+                        carbon_start_hour=window.start_hour,
+                        carbon_window_hours=window.window_hours,
+                        waiting_times=waiting_ticks,
+                        policy_name=policy,
+                        reserved_instances=0,
+                        allow_spot=False,
+                        output_dir=cfg.output_dir / "runs" / dir_name,
+                        verbose=False,
+                        random_seed=cfg.random_seed,
+                        tick_seconds=5,
+                        source_resolution_minutes=5,
+                        task_start_tick=task.start_tick,
+                        task_window_ticks=task.window_ticks,
+                        explain_task_id=None,
+                    ))
+    return runs
 
 
 # ---------------------------------------------------------------------------
