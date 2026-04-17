@@ -1,7 +1,157 @@
-"""YAML-driven experiment runner for multi-run automation.
+"""YAML-driven multi-run experiment orchestration.
 
-Parses experiment configuration from YAML files, enumerates all run
-combinations (policies x traces x parameters), executes each run
-using the simulation engine, collects results for cross-run evaluation,
-and invokes visualisation for aggregate comparison charts.
+Provides load_experiment_yaml() for parsing and validating an experiment
+configuration file, and run_experiment() (added in later increments) for
+executing the resulting sweep.
 """
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from src.models import CarbonWindow, ExperimentConfig, TaskWindow
+from src.policy import POLICY_REGISTRY
+
+
+def load_experiment_yaml(path: Path) -> ExperimentConfig:
+    """Parse and validate an experiment YAML file into an ExperimentConfig.
+
+    All Path fields are resolved to absolute paths via Path.resolve() at
+    load time so that downstream code never encounters relative paths.
+
+    Args:
+        path: Path to the experiment YAML file.
+
+    Returns:
+        A fully-validated ExperimentConfig.
+
+    Raises:
+        ValueError: If any required key is missing, a value has the wrong
+            type, a list is empty, a policy name is unknown, or policy
+            names are duplicated.
+        FileNotFoundError: If the YAML file does not exist.
+    """
+    raw = yaml.safe_load(path.read_text())
+
+    # --- top-level experiment block ---
+    exp = _require_dict(raw, "experiment", context="top level")
+    name = _require_str(exp, "name", context="experiment")
+    description = _require_str(exp, "description", context="experiment")
+    random_seed = _require_int(exp, "random_seed", context="experiment")
+    output_dir = Path(_require_str(exp, "output_dir", context="experiment")).resolve()
+    generate_charts = bool(exp.get("generate_charts", True))
+
+    # --- carbon_trace ---
+    if "carbon_trace" not in raw:
+        raise ValueError("missing required key 'carbon_trace' at top level")
+    carbon_trace_path = Path(str(raw["carbon_trace"])).resolve()
+
+    # --- carbon_windows ---
+    raw_windows = raw.get("carbon_windows")
+    if not raw_windows:
+        raise ValueError("'carbon_windows' must be a non-empty list")
+    carbon_windows = tuple(_parse_carbon_window(i, w) for i, w in enumerate(raw_windows))
+
+    # --- task_traces ---
+    raw_traces = raw.get("task_traces")
+    if not raw_traces:
+        raise ValueError("'task_traces' must be a non-empty list")
+    task_traces = tuple(_parse_task_window(i, t) for i, t in enumerate(raw_traces))
+
+    # --- policies ---
+    raw_policies = raw.get("policies")
+    if not raw_policies:
+        raise ValueError("'policies' must be a non-empty list")
+    policies = tuple(str(p) for p in raw_policies)
+    _validate_policies(policies)
+
+    # --- waiting_times ---
+    raw_waiting = raw.get("waiting_times")
+    if not raw_waiting:
+        raise ValueError("'waiting_times' must be a non-empty list")
+    waiting_times = tuple(str(w) for w in raw_waiting)
+
+    return ExperimentConfig(
+        name=name,
+        description=description,
+        random_seed=random_seed,
+        carbon_trace_path=carbon_trace_path,
+        carbon_windows=carbon_windows,
+        task_traces=task_traces,
+        policies=policies,
+        waiting_times=waiting_times,
+        output_dir=output_dir,
+        generate_charts=generate_charts,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+
+def _require_dict(mapping: object, key: str, context: str) -> dict:
+    if not isinstance(mapping, dict) or key not in mapping:
+        raise ValueError(f"missing required key '{key}' at {context}")
+    value = mapping[key]  # type: ignore[index]
+    if not isinstance(value, dict):
+        raise ValueError(f"'{key}' must be a mapping at {context}, got {type(value).__name__}")
+    return value
+
+
+def _require_str(mapping: dict, key: str, context: str) -> str:
+    if key not in mapping:
+        raise ValueError(f"missing required key '{key}' in {context}")
+    value = mapping[key]
+    if not isinstance(value, str):
+        raise ValueError(f"'{key}' must be a string in {context}, got {type(value).__name__}")
+    return value
+
+
+def _require_int(mapping: dict, key: str, context: str) -> int:
+    if key not in mapping:
+        raise ValueError(f"missing required key '{key}' in {context}")
+    value = mapping[key]
+    if not isinstance(value, int):
+        raise ValueError(f"'{key}' must be an integer in {context}, got {type(value).__name__}")
+    return value
+
+
+def _parse_carbon_window(index: int, raw: object) -> CarbonWindow:
+    ctx = f"carbon_windows[{index}]"
+    if not isinstance(raw, dict):
+        raise ValueError(f"{ctx} must be a mapping, got {type(raw).__name__}")
+    start_hour = _require_int(raw, "start_hour", ctx)
+    window_hours = _require_int(raw, "window_hours", ctx)
+    return CarbonWindow(start_hour=start_hour, window_hours=window_hours)
+
+
+def _parse_task_window(index: int, raw: object) -> TaskWindow:
+    ctx = f"task_traces[{index}]"
+    if not isinstance(raw, dict):
+        raise ValueError(f"{ctx} must be a mapping, got {type(raw).__name__}")
+    if "path" not in raw:
+        raise ValueError(f"missing required key 'path' in {ctx}")
+    resolved = Path(str(raw["path"])).resolve()
+    start_tick = _require_int(raw, "start_tick", ctx)
+    window_ticks = _require_int(raw, "window_ticks", ctx)
+    return TaskWindow(path=resolved, start_tick=start_tick, window_ticks=window_ticks)
+
+
+def _validate_policies(policies: tuple[str, ...]) -> None:
+    known = set(POLICY_REGISTRY.keys())
+    for name in policies:
+        if name not in known:
+            raise ValueError(
+                f"unknown policy '{name}'; known policies: {sorted(known)}"
+            )
+    seen: set[str] = set()
+    for name in policies:
+        if name in seen:
+            raise ValueError(
+                f"duplicate policy name '{name}' in policies list; "
+                "duplicates cause slice-key collisions in run output dirs"
+            )
+        seen.add(name)
