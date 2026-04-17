@@ -330,3 +330,55 @@ class SimulationSummary:
     max_delay_ticks: int
     policy_name: str
     config: SimulationConfig
+
+
+@dataclass(frozen=True)
+class CarbonWindow:
+    """A carbon-intensity window defined by a start offset and duration.
+
+    Attributes:
+        start_hour: Offset in hours from the start of the carbon trace.
+        window_hours: Duration of the window in hours. Must be positive.
+    """
+
+    start_hour: int
+    window_hours: int
+
+    def __post_init__(self) -> None:
+        if self.start_hour < 0:
+            raise ValueError(
+                f"start_hour must be non-negative, got {self.start_hour}"
+            )
+        if self.window_hours <= 0:
+            raise ValueError(
+                f"window_hours must be positive, got {self.window_hours}"
+            )
+
+
+@dataclass(frozen=True)
+class TaskWindow:
+    """A task-trace window defined by a CSV path, start tick, and duration.
+
+    Attributes:
+        path: Path to the task trace CSV file. Must exist at construction time.
+        start_tick: Tick offset within the trace to begin reading.
+        window_ticks: Number of ticks to include. Must be positive.
+    """
+
+    path: Path
+    start_tick: int
+    window_ticks: int
+
+    def __post_init__(self) -> None:
+        if not self.path.exists():
+            raise ValueError(
+                f"task trace path does not exist: {self.path}"
+            )
+        if self.start_tick < 0:
+            raise ValueError(
+                f"start_tick must be non-negative, got {self.start_tick}"
+            )
+        if self.window_ticks <= 0:
+            raise ValueError(
+                f"window_ticks must be positive, got {self.window_ticks}"
+            )

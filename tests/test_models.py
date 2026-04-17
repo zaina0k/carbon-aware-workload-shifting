@@ -14,11 +14,13 @@ from src.models import (
     TICK_SECONDS,
     TICKS_PER_HOUR,
     CarbonTrace,
+    CarbonWindow,
     ScheduleDecision,
     SimulationConfig,
     SimulationSummary,
     Task,
     TaskResult,
+    TaskWindow,
 )
 
 
@@ -480,3 +482,88 @@ def test_simulation_summary_zero_tasks():
     s = _make_summary(tasks_executed=0, tasks_filtered=0, total_carbon=0.0, total_cost=0.0)
     assert s.tasks_executed == 0
     assert s.total_carbon == pytest.approx(0.0)
+
+
+# ---------------------------------------------------------------------------
+# CarbonWindow
+# ---------------------------------------------------------------------------
+
+
+def test_carbon_window_construction():
+    cw = CarbonWindow(start_hour=4536, window_hours=168)
+    assert cw.start_hour == 4536
+    assert cw.window_hours == 168
+
+
+def test_carbon_window_zero_start_hour():
+    cw = CarbonWindow(start_hour=0, window_hours=168)
+    assert cw.start_hour == 0
+
+
+def test_carbon_window_is_frozen():
+    cw = CarbonWindow(start_hour=0, window_hours=168)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        cw.start_hour = 1  # type: ignore[misc]
+
+
+def test_carbon_window_negative_start_hour_raises():
+    with pytest.raises(ValueError, match="start_hour"):
+        CarbonWindow(start_hour=-1, window_hours=168)
+
+
+def test_carbon_window_zero_window_hours_raises():
+    with pytest.raises(ValueError, match="window_hours"):
+        CarbonWindow(start_hour=0, window_hours=0)
+
+
+def test_carbon_window_negative_window_hours_raises():
+    with pytest.raises(ValueError, match="window_hours"):
+        CarbonWindow(start_hour=0, window_hours=-10)
+
+
+# ---------------------------------------------------------------------------
+# TaskWindow
+# ---------------------------------------------------------------------------
+
+
+def test_task_window_construction(tmp_path):
+    p = tmp_path / "tasks.csv"
+    p.write_text("id,arrival\n1,100\n")
+    tw = TaskWindow(path=p, start_tick=604800, window_ticks=120960)
+    assert tw.path == p
+    assert tw.start_tick == 604800
+    assert tw.window_ticks == 120960
+
+
+def test_task_window_is_frozen(tmp_path):
+    p = tmp_path / "tasks.csv"
+    p.write_text("id,arrival\n1,100\n")
+    tw = TaskWindow(path=p, start_tick=0, window_ticks=100)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        tw.start_tick = 1  # type: ignore[misc]
+
+
+def test_task_window_missing_path_raises():
+    with pytest.raises(ValueError, match="does not exist"):
+        TaskWindow(path=Path("/nonexistent/path/tasks.csv"), start_tick=0, window_ticks=100)
+
+
+def test_task_window_negative_start_tick_raises(tmp_path):
+    p = tmp_path / "tasks.csv"
+    p.write_text("id,arrival\n1,100\n")
+    with pytest.raises(ValueError, match="start_tick"):
+        TaskWindow(path=p, start_tick=-1, window_ticks=100)
+
+
+def test_task_window_zero_window_ticks_raises(tmp_path):
+    p = tmp_path / "tasks.csv"
+    p.write_text("id,arrival\n1,100\n")
+    with pytest.raises(ValueError, match="window_ticks"):
+        TaskWindow(path=p, start_tick=0, window_ticks=0)
+
+
+def test_task_window_negative_window_ticks_raises(tmp_path):
+    p = tmp_path / "tasks.csv"
+    p.write_text("id,arrival\n1,100\n")
+    with pytest.raises(ValueError, match="window_ticks"):
+        TaskWindow(path=p, start_tick=0, window_ticks=-5)
