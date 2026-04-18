@@ -7,6 +7,11 @@ executing the resulting sweep.
 
 from __future__ import annotations
 
+import datetime
+import hashlib
+import sys
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
 from pathlib import Path
 
 import yaml
@@ -122,6 +127,10 @@ def run_experiment(config_path: Path) -> ExperimentResults:
     cfg = load_experiment_yaml(config_path)
     run_configs = _enumerate_runs(cfg)
 
+    cfg.output_dir.mkdir(parents=True, exist_ok=True)
+    start_time = datetime.datetime.now(datetime.timezone.utc)
+    _write_metadata(cfg, start_time, end_time=None, run_count=None)
+
     collected: list[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]] = []
     for run_config in run_configs:
         run_config.output_dir.mkdir(parents=True, exist_ok=True)
@@ -134,7 +143,90 @@ def run_experiment(config_path: Path) -> ExperimentResults:
         runs=tuple(collected),
     )
     _emit_comparison_csvs(cfg, experiment_results)
+
+    end_time = datetime.datetime.now(datetime.timezone.utc)
+    _write_metadata(cfg, start_time, end_time=end_time, run_count=len(collected))
+
     return experiment_results
+
+
+_TRACKED_PACKAGES: tuple[str, ...] = ("numpy", "pandas", "matplotlib", "PyYAML")
+
+
+def _sha256_file(path: Path) -> str:
+    """Return the hex-encoded SHA-256 digest of a file's binary contents."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _write_metadata(
+    cfg: ExperimentConfig,
+    start_time: datetime.datetime,
+    end_time: datetime.datetime | None,
+    run_count: int | None,
+) -> None:
+    """Write (or overwrite) metadata.yaml in cfg.output_dir.
+
+    Called twice: once before the run loop (partial — no end_time or run_count)
+    and once after (finalised). The two-phase write lets a long-running sweep
+    leave an inspectable sidecar even if it is interrupted mid-run.
+
+    Content fingerprints (SHA-256) protect against silent post-run content drift:
+    a path is a name; a hash is identity.
+    """
+    vi = sys.version_info
+    packages: dict[str, str] = {}
+    for pkg in _TRACKED_PACKAGES:
+        try:
+            packages[pkg.lower()] = _pkg_version(pkg)
+        except PackageNotFoundError:
+            packages[pkg.lower()] = "unknown"
+
+    task_traces_meta = [
+        {
+            "path": str(tw.path),
+            "start_tick": tw.start_tick,
+            "window_ticks": tw.window_ticks,
+            "sha256": _sha256_file(tw.path),
+        }
+        for tw in cfg.task_traces
+    ]
+    carbon_windows_meta = [
+        {"start_hour": cw.start_hour, "window_hours": cw.window_hours}
+        for cw in cfg.carbon_windows
+    ]
+
+    metadata: dict = {
+        "python_version": f"{vi.major}.{vi.minor}.{vi.micro}",
+        "packages": packages,
+        "carbon_trace_sha256": _sha256_file(cfg.carbon_trace_path),
+        "experiment_config": {
+            "name": cfg.name,
+            "description": cfg.description,
+            "random_seed": cfg.random_seed,
+            "carbon_trace_path": str(cfg.carbon_trace_path),
+            "carbon_windows": carbon_windows_meta,
+            "task_traces": task_traces_meta,
+            "policies": list(cfg.policies),
+            "waiting_times": list(cfg.waiting_times),
+            "output_dir": str(cfg.output_dir),
+            "generate_charts": cfg.generate_charts,
+        },
+        "started_at": start_time.isoformat(),
+    }
+
+    if end_time is not None:
+        metadata["ended_at"] = end_time.isoformat()
+        metadata["duration_seconds"] = (end_time - start_time).total_seconds()
+
+    if run_count is not None:
+        metadata["run_count"] = run_count
+
+    meta_path = cfg.output_dir / "metadata.yaml"
+    meta_path.write_text(yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True))
 
 
 def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> None:

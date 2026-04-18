@@ -1,5 +1,6 @@
 """Tests for src/experiment.py — YAML parsing and validation."""
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -391,3 +392,66 @@ def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):
             rows = list(csv_module.DictReader(f))
         ranks = [int(r["carbon_rank"]) for r in rows]
         assert ranks == sorted(ranks), f"carbon_rank not ascending in {csv_path}"
+
+
+# ---------------------------------------------------------------------------
+# _write_metadata / metadata.yaml sidecar
+# ---------------------------------------------------------------------------
+
+
+def test_run_experiment_metadata_yaml_exists(batch_yaml):
+    result = run_experiment(batch_yaml)
+    assert (result.output_dir / "metadata.yaml").exists()
+
+
+def test_run_experiment_metadata_required_keys(batch_yaml):
+    result = run_experiment(batch_yaml)
+    meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
+    for key in ("python_version", "packages", "carbon_trace_sha256",
+                "experiment_config", "started_at", "ended_at",
+                "duration_seconds", "run_count"):
+        assert key in meta, f"missing key: {key}"
+
+
+def test_run_experiment_metadata_sha256_matches(batch_yaml):
+    import hashlib
+    result = run_experiment(batch_yaml)
+    meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
+    carbon_path = Path(meta["experiment_config"]["carbon_trace_path"])
+    h = hashlib.sha256()
+    with open(carbon_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    assert meta["carbon_trace_sha256"] == h.hexdigest()
+
+
+def test_run_experiment_metadata_timestamps_parse(batch_yaml):
+    result = run_experiment(batch_yaml)
+    meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
+    start = datetime.fromisoformat(meta["started_at"])
+    end = datetime.fromisoformat(meta["ended_at"])
+    assert end >= start
+    assert meta["duration_seconds"] >= 0.0
+
+
+def test_run_experiment_metadata_package_versions(batch_yaml):
+    from importlib.metadata import version as pkg_version
+    result = run_experiment(batch_yaml)
+    meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
+    packages = meta["packages"]
+    assert packages["numpy"] == pkg_version("numpy")
+    assert packages["pandas"] == pkg_version("pandas")
+    assert packages["matplotlib"] == pkg_version("matplotlib")
+    assert packages["pyyaml"] == pkg_version("PyYAML")
+
+
+def test_run_experiment_metadata_task_sha256(batch_yaml):
+    import hashlib
+    result = run_experiment(batch_yaml)
+    meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
+    for trace_meta in meta["experiment_config"]["task_traces"]:
+        h = hashlib.sha256()
+        with open(trace_meta["path"], "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+        assert trace_meta["sha256"] == h.hexdigest()
