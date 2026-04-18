@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.main import _render_task_explanation, main
+from src.main import _render_task_explanation, _run_single_config, main
 from src.models import TaskResult
 
 
@@ -217,5 +217,62 @@ def test_main_explain_task_baseline_policy_emits_single_bar(tmp_path):
     """Baseline has no scan_candidates; chart 7 must still render as one bar."""
     main(_base_argv(tmp_path) + ["--explain-task", "0"])
     assert (tmp_path / "charts" / "decision_explainability.png").is_file()
+
+
+# ---------------------------------------------------------------------------
+# _run_single_config — direct helper tests (increment #6)
+# ---------------------------------------------------------------------------
+
+
+def _make_config(output_dir: Path):
+    """Build a minimal SimulationConfig pointing at the small test fixtures."""
+    from src.config import parse_config
+    return parse_config([
+        "--carbon-trace", _CARBON,
+        "--task-trace", _TASKS,
+        "--policy", "baseline",
+        "--output-dir", str(output_dir),
+        "--waiting-times", "24",
+        "--carbon-window-hours", "1",
+        "--skip-charts",
+    ])
+
+
+def test_run_single_config_returns_summary_and_results(tmp_path):
+    config = _make_config(tmp_path)
+    summary, results = _run_single_config(config, skip_charts=True)
+    from src.models import SimulationSummary, TaskResult
+    assert isinstance(summary, SimulationSummary)
+    assert isinstance(results, list)
+    assert all(isinstance(r, TaskResult) for r in results)
+
+
+def test_run_single_config_writes_csvs(tmp_path):
+    config = _make_config(tmp_path)
+    _run_single_config(config, skip_charts=True)
+    assert (tmp_path / "summary.csv").exists()
+    assert (tmp_path / "details.csv").exists()
+
+
+def test_run_single_config_skip_charts_suppresses_emission(tmp_path):
+    config = _make_config(tmp_path)
+    _run_single_config(config, skip_charts=True)
+    assert not (tmp_path / "charts").exists()
+
+
+def test_run_single_config_unknown_policy_raises(tmp_path):
+    from src.config import parse_config
+    config = parse_config([
+        "--carbon-trace", _CARBON,
+        "--task-trace", _TASKS,
+        "--policy", "baseline",
+        "--output-dir", str(tmp_path),
+        "--waiting-times", "24",
+        "--carbon-window-hours", "1",
+    ])
+    import dataclasses
+    config = dataclasses.replace(config, policy_name="no_such_policy")
+    with pytest.raises(ValueError, match="no_such_policy"):
+        _run_single_config(config, skip_charts=True)
 
 

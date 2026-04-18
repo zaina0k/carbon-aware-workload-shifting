@@ -330,3 +330,125 @@ class SimulationSummary:
     max_delay_ticks: int
     policy_name: str
     config: SimulationConfig
+
+
+@dataclass(frozen=True)
+class CarbonWindow:
+    """A carbon-intensity window defined by a start offset and duration.
+
+    Attributes:
+        start_hour: Offset in hours from the start of the carbon trace.
+        window_hours: Duration of the window in hours. Must be positive.
+    """
+
+    start_hour: int
+    window_hours: int
+
+    def __post_init__(self) -> None:
+        if self.start_hour < 0:
+            raise ValueError(
+                f"start_hour must be non-negative, got {self.start_hour}"
+            )
+        if self.window_hours <= 0:
+            raise ValueError(
+                f"window_hours must be positive, got {self.window_hours}"
+            )
+
+
+@dataclass(frozen=True)
+class TaskWindow:
+    """A task-trace window defined by a CSV path, start tick, and duration.
+
+    Attributes:
+        path: Path to the task trace CSV file. Must exist at construction time.
+        start_tick: Tick offset within the trace to begin reading.
+        window_ticks: Number of ticks to include. Must be positive.
+    """
+
+    path: Path
+    start_tick: int
+    window_ticks: int
+
+    def __post_init__(self) -> None:
+        if not self.path.exists():
+            raise ValueError(
+                f"task trace path does not exist: {self.path}"
+            )
+        if self.start_tick < 0:
+            raise ValueError(
+                f"start_tick must be non-negative, got {self.start_tick}"
+            )
+        if self.window_ticks <= 0:
+            raise ValueError(
+                f"window_ticks must be positive, got {self.window_ticks}"
+            )
+
+
+@dataclass(frozen=True)
+class ExperimentConfig:
+    """Configuration for a YAML-driven multi-run experiment sweep.
+
+    Drives enumeration over policies × task_traces × carbon_windows ×
+    waiting_times. All Path fields are expected to be resolved to absolute
+    paths before construction (done by the YAML loader in experiment.py).
+
+    Attributes:
+        name: Short identifier for the experiment; used as the output
+            directory name under output_dir.
+        description: Human-readable description stored in metadata.yaml.
+        random_seed: Global seed propagated unchanged to every per-run
+            SimulationConfig.
+        carbon_trace_path: Path to the carbon-intensity CSV.
+        carbon_windows: Non-empty sequence of CarbonWindow entries to sweep.
+        task_traces: Non-empty sequence of TaskWindow entries to sweep.
+        policies: Non-empty sequence of policy names (validated against
+            POLICY_REGISTRY by the YAML loader).
+        waiting_times: Non-empty sequence of waiting-time strings
+            (e.g. "6x24"), parsed per-run by config.parse_waiting_times.
+        output_dir: Root directory under which all run outputs are written.
+        generate_charts: Whether to emit per-slice comparison charts.
+    """
+
+    name: str
+    description: str
+    random_seed: int
+    carbon_trace_path: Path
+    carbon_windows: tuple[CarbonWindow, ...]
+    task_traces: tuple[TaskWindow, ...]
+    policies: tuple[str, ...]
+    waiting_times: tuple[str, ...]
+    output_dir: Path
+    generate_charts: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.carbon_windows:
+            raise ValueError("carbon_windows must not be empty")
+        if not self.task_traces:
+            raise ValueError("task_traces must not be empty")
+        if not self.policies:
+            raise ValueError("policies must not be empty")
+        if not self.waiting_times:
+            raise ValueError("waiting_times must not be empty")
+
+
+@dataclass(frozen=True)
+class ExperimentResults:
+    """Collected outputs from a completed multi-run experiment sweep.
+
+    Produced by run_experiment(); used by post-processing steps (comparison
+    CSVs, charts, metadata) that run after all individual runs complete.
+
+    Attributes:
+        name: Experiment name, echoed from ExperimentConfig.
+        output_dir: Root output directory, echoed from ExperimentConfig.
+        runs: One entry per completed run: (SimulationConfig,
+            SimulationSummary, tuple[TaskResult, ...]). Must be non-empty.
+    """
+
+    name: str
+    output_dir: Path
+    runs: tuple[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]], ...]
+
+    def __post_init__(self) -> None:
+        if not self.runs:
+            raise ValueError("runs must not be empty")

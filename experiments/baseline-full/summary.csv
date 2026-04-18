@@ -1,2 +1,0 @@
-policy_name,tasks_executed,tasks_filtered,total_carbon,total_cost,simulation_start_tick,simulation_end_tick,mean_delay_ticks,max_delay_ticks,carbon_trace_path,carbon_trace_hash
-baseline,1000,0,337.3827085,306.4244,0,138988,0.0,0,data/snapshots_2026-02-10_GB-2025-5_minute.csv,aa350a0532005b58391455036d24347e8d91f03c8f27c3392990938a7c43dacf

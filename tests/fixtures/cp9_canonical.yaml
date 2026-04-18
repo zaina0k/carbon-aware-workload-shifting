@@ -1,0 +1,17 @@
+experiment:
+  name: cp9_canonical
+  description: "Canonical RICC-1-week regression: (baseline, lowest, window) x week-27 x 6x24"
+  random_seed: 42
+  output_dir: experiments/cp9-canonical-regression
+  generate_charts: false
+
+carbon_trace: data/snapshots_2026-02-10_GB-2025-5_minute.csv
+
+carbon_windows:
+  - {start_hour: 4536, window_hours: 168}
+
+task_traces:
+  - {path: data/ricc-input.csv, start_tick: 604800, window_ticks: 120960}
+
+policies: [baseline, lowest, window]
+waiting_times: ["6x24"]

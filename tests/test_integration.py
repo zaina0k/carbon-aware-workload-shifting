@@ -11,15 +11,21 @@ and the zero-delay invariant.
 """
 
 import csv
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
+from src.experiment import run_experiment
 from src.main import main
 from src.models import TICKS_PER_HOUR, SimulationConfig
 from src.workload import load_tasks
+
+_SMOKE_CARBON = Path("tests/fixtures/cp9_smoke_carbon.csv")
+_SMOKE_TASKS = Path("tests/fixtures/cp9_smoke_tasks.csv")
 
 # ---------------------------------------------------------------------------
 # Shared config fixtures
@@ -602,20 +608,20 @@ def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
 
 
 def test_e2e_compare_mode_three_way_on_refreshed_references(tmp_path) -> None:
-    """Invoke main() in --compare mode against the three CP6 reference
+    """Invoke main() in --compare mode against the three canonical reference
     directories and assert the shape and key values of comparison.csv.
 
     CP6 capstone validation: exercises every module added in
     Workstream B (metrics.py, output.write_comparison_csv,
     main._run_compare, config --compare/--baseline wiring) end-to-end
-    against the 5-minute reference data produced in Workstream A.
+    against the ricc-1week reference data. (*-full directories retired in CP9.)
     """
     main(
         [
             "--compare",
-            "experiments/baseline-full",
-            "experiments/lowest-full",
-            "experiments/window-full",
+            "experiments/baseline-ricc-1week",
+            "experiments/lowest-ricc-1week",
+            "experiments/window-ricc-1week",
             "--output-dir",
             str(tmp_path),
         ]
@@ -746,3 +752,130 @@ def test_e2e_explain_task_unknown_id_exits_cleanly(tmp_path) -> None:
     with pytest.raises(SystemExit) as exc:
         main(_small_lowest_argv(tmp_path) + ["--explain-task", "999999"])
     assert exc.value.code == 2
+
+
+# ---------------------------------------------------------------------------
+# CP9 smoke — end-to-end sweep with reproducibility check (increment #12)
+# ---------------------------------------------------------------------------
+
+
+def _write_smoke_yaml(tmp_path: Path, out_dir: Path) -> Path:
+    """Write cp9_smoke YAML: 2 policies × 2 windows × 1 task × 1 waiting = 4 runs."""
+    data = {
+        "experiment": {
+            "name": "cp9_smoke",
+            "description": "CP9 end-to-end reproducibility fixture",
+            "random_seed": 42,
+            "output_dir": str(out_dir),
+            "generate_charts": False,
+        },
+        "carbon_trace": str(_SMOKE_CARBON.resolve()),
+        "carbon_windows": [
+            {"start_hour": 0, "window_hours": 1},
+            {"start_hour": 1, "window_hours": 1},
+        ],
+        "task_traces": [
+            {"path": str(_SMOKE_TASKS.resolve()), "start_tick": 0, "window_ticks": 720}
+        ],
+        "policies": ["baseline", "lowest"],
+        "waiting_times": ["6x24"],
+    }
+    p = tmp_path / f"{out_dir.name}.yaml"
+    p.write_text(yaml.dump(data))
+    return p
+
+
+def _csv_hashes(runs_dir: Path) -> dict[str, str]:
+    """Return {relative_path: sha256} for every CSV under runs_dir."""
+    result = {}
+    for csv_path in sorted(runs_dir.rglob("*.csv")):
+        rel = csv_path.relative_to(runs_dir)
+        h = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+        result[str(rel)] = h
+    return result
+
+
+def test_cp9_smoke_run_count(tmp_path):
+    yaml_path = _write_smoke_yaml(tmp_path, tmp_path / "out")
+    result = run_experiment(yaml_path)
+    assert len(result.runs) == 4  # 2 policies × 2 windows × 1 task × 1 waiting
+
+
+def test_cp9_smoke_output_structure(tmp_path):
+    yaml_path = _write_smoke_yaml(tmp_path, tmp_path / "out")
+    result = run_experiment(yaml_path)
+    out = result.output_dir
+    assert (out / "metadata.yaml").exists()
+    assert (out / "comparisons").is_dir()
+    runs_csvs = list((out / "runs").rglob("summary.csv"))
+    assert len(runs_csvs) == 4
+
+
+def test_cp9_smoke_reproducibility(tmp_path):
+    # Two independent runs with identical config must produce byte-identical CSVs.
+    yaml1 = _write_smoke_yaml(tmp_path, tmp_path / "out1")
+    yaml2 = _write_smoke_yaml(tmp_path, tmp_path / "out2")
+
+    r1 = run_experiment(yaml1)
+    r2 = run_experiment(yaml2)
+
+    hashes1 = _csv_hashes(r1.output_dir / "runs")
+    hashes2 = _csv_hashes(r2.output_dir / "runs")
+
+    assert hashes1 == hashes2, (
+        "CSV outputs differ between identical runs — "
+        "check random_seed propagation or non-deterministic sorting."
+    )
+
+
+# ---------------------------------------------------------------------------
+# CP9 canonical — RICC-1-week regression via batch driver (increment #13)
+# ---------------------------------------------------------------------------
+
+_CANONICAL_YAML = Path("tests/fixtures/cp9_canonical.yaml")
+
+# Full-precision anchors read from experiments/{policy}-ricc-1week/summary.csv
+# at implementation time (commit b3f9cd9). Do NOT round — these are the floats
+# the simulator produces, not the dissertation reporting figures.
+_CANONICAL_TOTALS = {
+    "baseline": 92128.15864484722,
+    "lowest": 81734.37057248612,
+    "window": 67275.49516170833,
+}
+
+
+def _write_canonical_yaml(tmp_path: Path) -> Path:
+    """Write canonical YAML with tmp output_dir so real experiment dirs stay intact."""
+    import yaml as _yaml
+    data = _yaml.safe_load(_CANONICAL_YAML.read_text())
+    data["experiment"]["output_dir"] = str(tmp_path / "canonical_out")
+    p = tmp_path / "cp9_canonical.yaml"
+    p.write_text(_yaml.dump(data))
+    return p
+
+
+def test_cp9_canonical_run_count(tmp_path):
+    yaml_path = _write_canonical_yaml(tmp_path)
+    result = run_experiment(yaml_path)
+    assert len(result.runs) == 3  # baseline + lowest + window
+
+
+def test_cp9_canonical_carbon_totals(tmp_path):
+    yaml_path = _write_canonical_yaml(tmp_path)
+    result = run_experiment(yaml_path)
+    totals = {summary.policy_name: summary.total_carbon for _, summary, _ in result.runs}
+    for policy, expected in _CANONICAL_TOTALS.items():
+        assert policy in totals, f"policy '{policy}' missing from results"
+        assert abs(totals[policy] - expected) <= 1e-6, (
+            f"{policy}: got {totals[policy]!r}, expected {expected!r}, "
+            f"delta={abs(totals[policy] - expected):.2e} kgCO2"
+        )
+
+
+def test_cp9_canonical_preserves_existing_dirs():
+    """Canonical experiment dirs must not be touched by the batch driver."""
+    for policy in ("baseline", "lowest", "window"):
+        ref_dir = Path(f"experiments/{policy}-ricc-1week")
+        assert ref_dir.is_dir(), f"reference dir missing: {ref_dir}"
+        summary = ref_dir / "summary.csv"
+        assert summary.exists(), f"summary.csv missing in {ref_dir}"
