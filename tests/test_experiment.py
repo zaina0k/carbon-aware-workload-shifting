@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.experiment import _enumerate_runs, load_experiment_yaml
-from src.models import CarbonWindow, ExperimentConfig, TaskWindow, TICKS_PER_HOUR
+from src.experiment import _enumerate_runs, load_experiment_yaml, run_experiment
+from src.models import CarbonWindow, ExperimentConfig, ExperimentResults, TaskWindow, TICKS_PER_HOUR
 
 
 # ---------------------------------------------------------------------------
@@ -308,3 +308,58 @@ def test_enumerate_runs_seed_propagated(enumerate_cfg):
     runs = _enumerate_runs(enumerate_cfg)
     for run in runs:
         assert run.random_seed == enumerate_cfg.random_seed
+
+
+# ---------------------------------------------------------------------------
+# run_experiment — batch driver integration tests
+# ---------------------------------------------------------------------------
+
+_CARBON = Path("data/small-GB-5min.csv")
+_TASKS = Path("data/small-feed-input.csv")
+
+
+@pytest.fixture()
+def batch_yaml(tmp_path: Path) -> Path:
+    """YAML for 2 policies × 2 waiting_times × 1 task × 1 window = 4 runs."""
+    out = tmp_path / "batch_out"
+    data = {
+        "experiment": {
+            "name": "batch_smoke",
+            "description": "batch driver integration test",
+            "random_seed": 42,
+            "output_dir": str(out),
+            "generate_charts": False,
+        },
+        "carbon_trace": str(_CARBON.resolve()),
+        "carbon_windows": [{"start_hour": 0, "window_hours": 1}],
+        "task_traces": [
+            {"path": str(_TASKS.resolve()), "start_tick": 0, "window_ticks": 720}
+        ],
+        "policies": ["baseline", "lowest"],
+        "waiting_times": ["24", "48"],
+    }
+    p = tmp_path / "batch.yaml"
+    p.write_text(yaml.dump(data))
+    return p
+
+
+def test_run_experiment_returns_experiment_results(batch_yaml):
+    result = run_experiment(batch_yaml)
+    assert isinstance(result, ExperimentResults)
+
+
+def test_run_experiment_run_count(batch_yaml):
+    result = run_experiment(batch_yaml)
+    assert len(result.runs) == 4  # 2 policies × 2 waiting_times
+
+
+def test_run_experiment_creates_summary_csvs(batch_yaml):
+    result = run_experiment(batch_yaml)
+    for run_config, _, _ in result.runs:
+        assert (run_config.output_dir / "summary.csv").exists()
+
+
+def test_run_experiment_creates_details_csvs(batch_yaml):
+    result = run_experiment(batch_yaml)
+    for run_config, _, _ in result.runs:
+        assert (run_config.output_dir / "details.csv").exists()

@@ -12,7 +12,15 @@ from pathlib import Path
 import yaml
 
 from src.config import parse_waiting_times
-from src.models import CarbonWindow, ExperimentConfig, SimulationConfig, TaskWindow
+from src.models import (
+    CarbonWindow,
+    ExperimentConfig,
+    ExperimentResults,
+    SimulationConfig,
+    SimulationSummary,
+    TaskResult,
+    TaskWindow,
+)
 from src.policy import POLICY_REGISTRY
 
 
@@ -85,6 +93,43 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         waiting_times=waiting_times,
         output_dir=output_dir,
         generate_charts=generate_charts,
+    )
+
+
+def run_experiment(config_path: Path) -> ExperimentResults:
+    """Parse a YAML experiment file and execute all enumerated simulation runs.
+
+    Parses the YAML at ``config_path``, enumerates the Cartesian product of all
+    sweep axes, creates per-run output directories, executes each run via
+    ``_run_single_config`` (charts suppressed — per-slice charts are emitted
+    later in increments #8–#10), and returns a collected ``ExperimentResults``.
+
+    Args:
+        config_path: Path to the experiment YAML file.
+
+    Returns:
+        An ``ExperimentResults`` containing the SimulationConfig, SimulationSummary,
+        and TaskResult tuple for every completed run.
+
+    Raises:
+        ValueError: If the YAML is invalid (propagated from load_experiment_yaml).
+        FileNotFoundError: If the YAML file does not exist.
+    """
+    from src.main import _run_single_config  # late import avoids module-load side effects
+
+    cfg = load_experiment_yaml(config_path)
+    run_configs = _enumerate_runs(cfg)
+
+    collected: list[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]] = []
+    for run_config in run_configs:
+        run_config.output_dir.mkdir(parents=True, exist_ok=True)
+        summary, results = _run_single_config(run_config, skip_charts=True)
+        collected.append((run_config, summary, tuple(results)))
+
+    return ExperimentResults(
+        name=cfg.name,
+        output_dir=cfg.output_dir,
+        runs=tuple(collected),
     )
 
 
