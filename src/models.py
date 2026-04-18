@@ -9,6 +9,7 @@ used across the simulation system.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +49,28 @@ ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
 
 SPOT_DISCOUNT_FACTOR: float = 0.40
 """Fraction by which on-demand price is reduced for spot instances."""
+
+
+class InstanceType(Enum):
+    """Compute-instance pricing tier assignable per-task.
+
+    Values are lowercase strings for stable CSV serialisation. The enum
+    carries no runtime behaviour beyond identity; price lookup is delegated
+    to INSTANCE_TYPE_PRICES.
+    """
+
+    RESERVED = "reserved"
+    ON_DEMAND = "on_demand"
+    SPOT = "spot"
+
+
+INSTANCE_TYPE_PRICES: dict[InstanceType, float] = {
+    InstanceType.RESERVED: RESERVED_PRICE_PER_CPU_HOUR,
+    InstanceType.ON_DEMAND: ON_DEMAND_PRICE_PER_CPU_HOUR,
+    InstanceType.SPOT: ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR),
+}
+"""Per-CPU-hour £ price for each instance type. Spot is derived from on-demand."""
+
 
 # ---------------------------------------------------------------------------
 # Dataclasses

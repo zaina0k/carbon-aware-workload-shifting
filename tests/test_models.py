@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from src.models import (
+    INSTANCE_TYPE_PRICES,
     RESERVED_PRICE_PER_CPU_HOUR,
     ON_DEMAND_PRICE_PER_CPU_HOUR,
     SHORT_QUEUE_THRESHOLD,
@@ -17,6 +18,7 @@ from src.models import (
     CarbonWindow,
     ExperimentConfig,
     ExperimentResults,
+    InstanceType,
     ScheduleDecision,
     SimulationConfig,
     SimulationSummary,
@@ -63,6 +65,48 @@ def test_on_demand_more_expensive_than_reserved():
 
 def test_spot_discount_factor_less_than_one():
     assert SPOT_DISCOUNT_FACTOR < 1.0
+
+
+# ---------------------------------------------------------------------------
+# InstanceType enum and price lookup
+# ---------------------------------------------------------------------------
+
+
+def test_instance_type_members():
+    assert {m.name for m in InstanceType} == {"RESERVED", "ON_DEMAND", "SPOT"}
+
+
+def test_instance_type_values_are_stable_strings():
+    assert InstanceType.RESERVED.value == "reserved"
+    assert InstanceType.ON_DEMAND.value == "on_demand"
+    assert InstanceType.SPOT.value == "spot"
+
+
+def test_instance_type_prices_reserved_matches_constant():
+    assert INSTANCE_TYPE_PRICES[InstanceType.RESERVED] == RESERVED_PRICE_PER_CPU_HOUR
+
+
+def test_instance_type_prices_on_demand_matches_constant():
+    assert INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND] == ON_DEMAND_PRICE_PER_CPU_HOUR
+
+
+def test_instance_type_prices_spot_applies_discount():
+    expected = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    assert INSTANCE_TYPE_PRICES[InstanceType.SPOT] == pytest.approx(expected)
+
+
+def test_instance_type_prices_spot_cheaper_than_on_demand():
+    assert INSTANCE_TYPE_PRICES[InstanceType.SPOT] < INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND]
+
+
+def test_instance_type_prices_reserved_cheapest():
+    reserved = INSTANCE_TYPE_PRICES[InstanceType.RESERVED]
+    assert reserved < INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND]
+    assert reserved < INSTANCE_TYPE_PRICES[InstanceType.SPOT]
+
+
+def test_instance_type_prices_covers_every_member():
+    assert set(INSTANCE_TYPE_PRICES.keys()) == set(InstanceType)
 
 
 # ---------------------------------------------------------------------------
