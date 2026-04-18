@@ -826,3 +826,56 @@ def test_cp9_smoke_reproducibility(tmp_path):
         "CSV outputs differ between identical runs — "
         "check random_seed propagation or non-deterministic sorting."
     )
+
+
+# ---------------------------------------------------------------------------
+# CP9 canonical — RICC-1-week regression via batch driver (increment #13)
+# ---------------------------------------------------------------------------
+
+_CANONICAL_YAML = Path("tests/fixtures/cp9_canonical.yaml")
+
+# Full-precision anchors read from experiments/{policy}-ricc-1week/summary.csv
+# at implementation time (commit b3f9cd9). Do NOT round — these are the floats
+# the simulator produces, not the dissertation reporting figures.
+_CANONICAL_TOTALS = {
+    "baseline": 92128.15864484722,
+    "lowest": 81734.37057248612,
+    "window": 67275.49516170833,
+}
+
+
+def _write_canonical_yaml(tmp_path: Path) -> Path:
+    """Write canonical YAML with tmp output_dir so real experiment dirs stay intact."""
+    import yaml as _yaml
+    data = _yaml.safe_load(_CANONICAL_YAML.read_text())
+    data["experiment"]["output_dir"] = str(tmp_path / "canonical_out")
+    p = tmp_path / "cp9_canonical.yaml"
+    p.write_text(_yaml.dump(data))
+    return p
+
+
+def test_cp9_canonical_run_count(tmp_path):
+    yaml_path = _write_canonical_yaml(tmp_path)
+    result = run_experiment(yaml_path)
+    assert len(result.runs) == 3  # baseline + lowest + window
+
+
+def test_cp9_canonical_carbon_totals(tmp_path):
+    yaml_path = _write_canonical_yaml(tmp_path)
+    result = run_experiment(yaml_path)
+    totals = {summary.policy_name: summary.total_carbon for _, summary, _ in result.runs}
+    for policy, expected in _CANONICAL_TOTALS.items():
+        assert policy in totals, f"policy '{policy}' missing from results"
+        assert abs(totals[policy] - expected) <= 1e-6, (
+            f"{policy}: got {totals[policy]!r}, expected {expected!r}, "
+            f"delta={abs(totals[policy] - expected):.2e} kgCO2"
+        )
+
+
+def test_cp9_canonical_preserves_existing_dirs():
+    """Canonical experiment dirs must not be touched by the batch driver."""
+    for policy in ("baseline", "lowest", "window"):
+        ref_dir = Path(f"experiments/{policy}-ricc-1week")
+        assert ref_dir.is_dir(), f"reference dir missing: {ref_dir}"
+        summary = ref_dir / "summary.csv"
+        assert summary.exists(), f"summary.csv missing in {ref_dir}"
