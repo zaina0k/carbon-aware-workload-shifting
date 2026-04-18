@@ -363,3 +363,31 @@ def test_run_experiment_creates_details_csvs(batch_yaml):
     result = run_experiment(batch_yaml)
     for run_config, _, _ in result.runs:
         assert (run_config.output_dir / "details.csv").exists()
+
+
+def test_run_experiment_creates_comparison_csvs(batch_yaml):
+    # 1 task × 1 window × 2 waiting_times → 2 slices → 2 comparison.csv files
+    result = run_experiment(batch_yaml)
+    comp_dir = result.output_dir / "comparisons"
+    comparison_files = list(comp_dir.rglob("comparison.csv"))
+    assert len(comparison_files) == 2
+
+
+def test_run_experiment_comparison_slice_dirs(batch_yaml):
+    # Slice dir names should mirror per-run dirs minus policy prefix
+    result = run_experiment(batch_yaml)
+    comp_dir = result.output_dir / "comparisons"
+    slice_dirs = {d.name for d in comp_dir.iterdir() if d.is_dir()}
+    assert "small-feed-input_cs0_w1_wt24" in slice_dirs
+    assert "small-feed-input_cs0_w1_wt48" in slice_dirs
+
+
+def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):
+    import csv as csv_module
+    result = run_experiment(batch_yaml)
+    comp_dir = result.output_dir / "comparisons"
+    for csv_path in comp_dir.rglob("comparison.csv"):
+        with open(csv_path) as f:
+            rows = list(csv_module.DictReader(f))
+        ranks = [int(r["carbon_rank"]) for r in rows]
+        assert ranks == sorted(ranks), f"carbon_rank not ascending in {csv_path}"

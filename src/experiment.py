@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from src.config import parse_waiting_times
+from src.metrics import EvaluationReport, PolicyComparison
 from src.models import (
     CarbonWindow,
     ExperimentConfig,
@@ -21,6 +22,7 @@ from src.models import (
     TaskResult,
     TaskWindow,
 )
+from src.output import write_comparison_csv
 from src.policy import POLICY_REGISTRY
 
 
@@ -126,11 +128,51 @@ def run_experiment(config_path: Path) -> ExperimentResults:
         summary, results = _run_single_config(run_config, skip_charts=True)
         collected.append((run_config, summary, tuple(results)))
 
-    return ExperimentResults(
+    experiment_results = ExperimentResults(
         name=cfg.name,
         output_dir=cfg.output_dir,
         runs=tuple(collected),
     )
+    _emit_comparison_csvs(cfg, experiment_results)
+    return experiment_results
+
+
+def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> None:
+    """Group completed runs by slice and write one comparison.csv per slice.
+
+    Slice key: (task_trace_path, carbon_start_hour, carbon_window_hours, waiting_times).
+    Comparison dir: <output_dir>/comparisons/<slice_dir_name>/ where <slice_dir_name>
+    is the per-run directory name with the leading "<policy>_" prefix stripped.
+
+    The baseline policy for each PolicyComparison is cfg.policies[0], the first
+    policy in the YAML (conventionally "baseline").
+    """
+    slices: dict[
+        tuple[Path, int, int, tuple[int, ...]],
+        list[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]],
+    ] = {}
+    for run_config, summary, task_results in results.runs:
+        key: tuple[Path, int, int, tuple[int, ...]] = (
+            run_config.task_trace_path,
+            run_config.carbon_start_hour,
+            run_config.carbon_window_hours,
+            run_config.waiting_times,
+        )
+        slices.setdefault(key, []).append((run_config, summary, task_results))
+
+    for slice_runs in slices.values():
+        reports = [
+            EvaluationReport.from_run(summary, list(task_results))
+            for _, summary, task_results in slice_runs
+        ]
+        comparison = PolicyComparison(
+            reports=reports,
+            baseline_policy_name=cfg.policies[0],
+        )
+        first_config = slice_runs[0][0]
+        policy_prefix = first_config.policy_name + "_"
+        slice_dir_name = first_config.output_dir.name[len(policy_prefix):]
+        write_comparison_csv(comparison, cfg.output_dir / "comparisons" / slice_dir_name)
 
 
 def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
