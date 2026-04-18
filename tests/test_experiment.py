@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.experiment import _enumerate_runs, load_experiment_yaml, run_experiment
+from src.experiment import _enumerate_runs, load_experiment_yaml, main, run_experiment
 from src.models import CarbonWindow, ExperimentConfig, ExperimentResults, TaskWindow, TICKS_PER_HOUR
 
 
@@ -506,3 +506,44 @@ def test_run_experiment_chart_filenames(batch_yaml_charts):
 def test_run_experiment_no_charts_when_disabled(batch_yaml):
     result = run_experiment(batch_yaml)
     assert not (result.output_dir / "charts").exists()
+
+
+# ---------------------------------------------------------------------------
+# main() — CLI entry point
+# ---------------------------------------------------------------------------
+
+
+def test_main_argparse_config_path(batch_yaml):
+    import argparse
+    # Verify argparse resolves config_path to a Path
+    import src.experiment as exp_module
+    parser = exp_module.main.__code__  # just confirm main is callable
+    # Real check: parse args via main internals by calling with known args
+    # We test by running main() successfully on a real YAML file
+    main([str(batch_yaml)])  # should not raise
+
+
+def test_main_creates_summary_csvs(batch_yaml):
+    import yaml as _yaml
+    meta = _yaml.safe_load(batch_yaml.read_text())
+    out_dir = Path(meta["experiment"]["output_dir"])
+    main([str(batch_yaml)])
+    # 4 runs → 4 summary.csv files under runs/
+    csvs = list((out_dir / "runs").rglob("summary.csv"))
+    assert len(csvs) == 4
+
+
+def test_main_skip_charts_suppresses_output(batch_yaml_charts):
+    import yaml as _yaml
+    meta = _yaml.safe_load(batch_yaml_charts.read_text())
+    out_dir = Path(meta["experiment"]["output_dir"])
+    main([str(batch_yaml_charts), "--skip-charts"])
+    assert not (out_dir / "charts").exists()
+
+
+def test_main_skip_charts_default_allows_charts(batch_yaml_charts):
+    import yaml as _yaml
+    meta = _yaml.safe_load(batch_yaml_charts.read_text())
+    out_dir = Path(meta["experiment"]["output_dir"])
+    main([str(batch_yaml_charts)])
+    assert (out_dir / "charts").exists()

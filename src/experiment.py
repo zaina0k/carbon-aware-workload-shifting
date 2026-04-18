@@ -107,10 +107,8 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
 def run_experiment(config_path: Path) -> ExperimentResults:
     """Parse a YAML experiment file and execute all enumerated simulation runs.
 
-    Parses the YAML at ``config_path``, enumerates the Cartesian product of all
-    sweep axes, creates per-run output directories, executes each run via
-    ``_run_single_config`` (charts suppressed — per-slice charts are emitted
-    later in increments #8–#10), and returns a collected ``ExperimentResults``.
+    Thin entry point: parses the YAML then delegates to _run_experiment().
+    Use main() for CLI invocation (supports --skip-charts override).
 
     Args:
         config_path: Path to the experiment YAML file.
@@ -123,9 +121,18 @@ def run_experiment(config_path: Path) -> ExperimentResults:
         ValueError: If the YAML is invalid (propagated from load_experiment_yaml).
         FileNotFoundError: If the YAML file does not exist.
     """
+    return _run_experiment(load_experiment_yaml(config_path))
+
+
+def _run_experiment(cfg: ExperimentConfig) -> ExperimentResults:
+    """Execute a validated ExperimentConfig end-to-end.
+
+    Shared by run_experiment() (path-based public API) and main() (CLI entry
+    point with optional generate_charts override). Writes partial metadata
+    before the run loop and finalises it after.
+    """
     from src.main import _run_single_config  # late import avoids module-load side effects
 
-    cfg = load_experiment_yaml(config_path)
     run_configs = _enumerate_runs(cfg)
 
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
@@ -150,6 +157,37 @@ def run_experiment(config_path: Path) -> ExperimentResults:
     _write_metadata(cfg, start_time, end_time=end_time, run_count=len(collected))
 
     return experiment_results
+
+
+def main(argv: list[str] | None = None) -> None:
+    """CLI entry point: python -m src.experiment <config.yaml> [--skip-charts].
+
+    Args:
+        argv: Argument list (defaults to sys.argv[1:] when None).
+    """
+    import argparse
+    import dataclasses
+
+    parser = argparse.ArgumentParser(
+        prog="python -m src.experiment",
+        description="Run a YAML-driven multi-run experiment sweep.",
+    )
+    parser.add_argument("config_path", type=Path, help="Path to experiment YAML file.")
+    parser.add_argument(
+        "--skip-charts",
+        action="store_true",
+        help="Override generate_charts in YAML; suppress all chart output.",
+    )
+    args = parser.parse_args(argv)
+
+    cfg = load_experiment_yaml(args.config_path)
+    if args.skip_charts:
+        cfg = dataclasses.replace(cfg, generate_charts=False)
+    _run_experiment(cfg)
+
+
+if __name__ == "__main__":
+    main()
 
 
 _TRACKED_PACKAGES: tuple[str, ...] = ("numpy", "pandas", "matplotlib", "PyYAML")
