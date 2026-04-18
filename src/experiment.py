@@ -29,6 +29,7 @@ from src.models import (
 )
 from src.output import write_comparison_csv
 from src.policy import POLICY_REGISTRY
+from src.visualisation import VisualisationEngine
 
 
 def load_experiment_yaml(path: Path) -> ExperimentConfig:
@@ -143,6 +144,7 @@ def run_experiment(config_path: Path) -> ExperimentResults:
         runs=tuple(collected),
     )
     _emit_comparison_csvs(cfg, experiment_results)
+    _emit_slice_charts(cfg, experiment_results)
 
     end_time = datetime.datetime.now(datetime.timezone.utc)
     _write_metadata(cfg, start_time, end_time=end_time, run_count=len(collected))
@@ -229,15 +231,15 @@ def _write_metadata(
     meta_path.write_text(yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True))
 
 
-def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> None:
-    """Group completed runs by slice and write one comparison.csv per slice.
+def _group_by_slice(
+    cfg: ExperimentConfig,
+    results: ExperimentResults,
+) -> list[tuple[str, PolicyComparison]]:
+    """Group completed runs by slice and return (slice_dir_name, PolicyComparison) pairs.
 
     Slice key: (task_trace_path, carbon_start_hour, carbon_window_hours, waiting_times).
-    Comparison dir: <output_dir>/comparisons/<slice_dir_name>/ where <slice_dir_name>
-    is the per-run directory name with the leading "<policy>_" prefix stripped.
-
-    The baseline policy for each PolicyComparison is cfg.policies[0], the first
-    policy in the YAML (conventionally "baseline").
+    Slice dir name: per-run directory name with the leading "<policy>_" prefix stripped.
+    Baseline for each PolicyComparison: cfg.policies[0] (conventionally "baseline").
     """
     slices: dict[
         tuple[Path, int, int, tuple[int, ...]],
@@ -252,6 +254,7 @@ def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> 
         )
         slices.setdefault(key, []).append((run_config, summary, task_results))
 
+    grouped: list[tuple[str, PolicyComparison]] = []
     for slice_runs in slices.values():
         reports = [
             EvaluationReport.from_run(summary, list(task_results))
@@ -264,7 +267,29 @@ def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> 
         first_config = slice_runs[0][0]
         policy_prefix = first_config.policy_name + "_"
         slice_dir_name = first_config.output_dir.name[len(policy_prefix):]
+        grouped.append((slice_dir_name, comparison))
+    return grouped
+
+
+def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> None:
+    """Write one comparison.csv per slice under <output_dir>/comparisons/."""
+    for slice_dir_name, comparison in _group_by_slice(cfg, results):
         write_comparison_csv(comparison, cfg.output_dir / "comparisons" / slice_dir_name)
+
+
+def _emit_slice_charts(cfg: ExperimentConfig, results: ExperimentResults) -> None:
+    """Write per-slice policy_comparison.png and carbon_vs_delay.png charts.
+
+    Gated on cfg.generate_charts. Charts land at
+    <output_dir>/charts/<slice_dir_name>/. Uses the autouse DPI-72 fixture
+    in tests for speed.
+    """
+    if not cfg.generate_charts:
+        return
+    for slice_dir_name, comparison in _group_by_slice(cfg, results):
+        engine = VisualisationEngine(cfg.output_dir / "charts" / slice_dir_name)
+        engine.plot_policy_comparison(comparison)
+        engine.plot_carbon_vs_delay(comparison)
 
 
 def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:

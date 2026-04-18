@@ -455,3 +455,54 @@ def test_run_experiment_metadata_task_sha256(batch_yaml):
             for chunk in iter(lambda: f.read(65536), b""):
                 h.update(chunk)
         assert trace_meta["sha256"] == h.hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# _emit_slice_charts — per-slice chart generation
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def batch_yaml_charts(tmp_path: Path) -> Path:
+    """Same as batch_yaml but with generate_charts=True."""
+    out = tmp_path / "batch_charts_out"
+    data = {
+        "experiment": {
+            "name": "batch_charts_smoke",
+            "description": "chart generation integration test",
+            "random_seed": 42,
+            "output_dir": str(out),
+            "generate_charts": True,
+        },
+        "carbon_trace": str(_CARBON.resolve()),
+        "carbon_windows": [{"start_hour": 0, "window_hours": 1}],
+        "task_traces": [
+            {"path": str(_TASKS.resolve()), "start_tick": 0, "window_ticks": 720}
+        ],
+        "policies": ["baseline", "lowest"],
+        "waiting_times": ["24", "48"],
+    }
+    p = tmp_path / "batch_charts.yaml"
+    p.write_text(yaml.dump(data))
+    return p
+
+
+def test_run_experiment_emits_charts_when_enabled(batch_yaml_charts):
+    result = run_experiment(batch_yaml_charts)
+    charts_dir = result.output_dir / "charts"
+    pngs = list(charts_dir.rglob("*.png"))
+    # 2 slices × 2 charts each = 4 PNGs
+    assert len(pngs) == 4
+
+
+def test_run_experiment_chart_filenames(batch_yaml_charts):
+    result = run_experiment(batch_yaml_charts)
+    charts_dir = result.output_dir / "charts"
+    for slice_dir in charts_dir.iterdir():
+        assert (slice_dir / "policy_comparison.png").exists()
+        assert (slice_dir / "carbon_vs_delay.png").exists()
+
+
+def test_run_experiment_no_charts_when_disabled(batch_yaml):
+    result = run_experiment(batch_yaml)
+    assert not (result.output_dir / "charts").exists()
