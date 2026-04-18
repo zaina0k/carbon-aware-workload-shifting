@@ -11,15 +11,21 @@ and the zero-delay invariant.
 """
 
 import csv
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
+from src.experiment import run_experiment
 from src.main import main
 from src.models import TICKS_PER_HOUR, SimulationConfig
 from src.workload import load_tasks
+
+_SMOKE_CARBON = Path("tests/fixtures/cp9_smoke_carbon.csv")
+_SMOKE_TASKS = Path("tests/fixtures/cp9_smoke_tasks.csv")
 
 # ---------------------------------------------------------------------------
 # Shared config fixtures
@@ -746,3 +752,77 @@ def test_e2e_explain_task_unknown_id_exits_cleanly(tmp_path) -> None:
     with pytest.raises(SystemExit) as exc:
         main(_small_lowest_argv(tmp_path) + ["--explain-task", "999999"])
     assert exc.value.code == 2
+
+
+# ---------------------------------------------------------------------------
+# CP9 smoke — end-to-end sweep with reproducibility check (increment #12)
+# ---------------------------------------------------------------------------
+
+
+def _write_smoke_yaml(tmp_path: Path, out_dir: Path) -> Path:
+    """Write cp9_smoke YAML: 2 policies × 2 windows × 1 task × 1 waiting = 4 runs."""
+    data = {
+        "experiment": {
+            "name": "cp9_smoke",
+            "description": "CP9 end-to-end reproducibility fixture",
+            "random_seed": 42,
+            "output_dir": str(out_dir),
+            "generate_charts": False,
+        },
+        "carbon_trace": str(_SMOKE_CARBON.resolve()),
+        "carbon_windows": [
+            {"start_hour": 0, "window_hours": 1},
+            {"start_hour": 1, "window_hours": 1},
+        ],
+        "task_traces": [
+            {"path": str(_SMOKE_TASKS.resolve()), "start_tick": 0, "window_ticks": 720}
+        ],
+        "policies": ["baseline", "lowest"],
+        "waiting_times": ["6x24"],
+    }
+    p = tmp_path / f"{out_dir.name}.yaml"
+    p.write_text(yaml.dump(data))
+    return p
+
+
+def _csv_hashes(runs_dir: Path) -> dict[str, str]:
+    """Return {relative_path: sha256} for every CSV under runs_dir."""
+    result = {}
+    for csv_path in sorted(runs_dir.rglob("*.csv")):
+        rel = csv_path.relative_to(runs_dir)
+        h = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+        result[str(rel)] = h
+    return result
+
+
+def test_cp9_smoke_run_count(tmp_path):
+    yaml_path = _write_smoke_yaml(tmp_path, tmp_path / "out")
+    result = run_experiment(yaml_path)
+    assert len(result.runs) == 4  # 2 policies × 2 windows × 1 task × 1 waiting
+
+
+def test_cp9_smoke_output_structure(tmp_path):
+    yaml_path = _write_smoke_yaml(tmp_path, tmp_path / "out")
+    result = run_experiment(yaml_path)
+    out = result.output_dir
+    assert (out / "metadata.yaml").exists()
+    assert (out / "comparisons").is_dir()
+    runs_csvs = list((out / "runs").rglob("summary.csv"))
+    assert len(runs_csvs) == 4
+
+
+def test_cp9_smoke_reproducibility(tmp_path):
+    # Two independent runs with identical config must produce byte-identical CSVs.
+    yaml1 = _write_smoke_yaml(tmp_path, tmp_path / "out1")
+    yaml2 = _write_smoke_yaml(tmp_path, tmp_path / "out2")
+
+    r1 = run_experiment(yaml1)
+    r2 = run_experiment(yaml2)
+
+    hashes1 = _csv_hashes(r1.output_dir / "runs")
+    hashes2 = _csv_hashes(r2.output_dir / "runs")
+
+    assert hashes1 == hashes2, (
+        "CSV outputs differ between identical runs — "
+        "check random_seed propagation or non-deterministic sorting."
+    )
