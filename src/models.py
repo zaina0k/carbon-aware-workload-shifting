@@ -97,6 +97,10 @@ class Task:
             or "12h+". Derived from duration_ticks using inclusive upper
             boundaries.
         resource_class: Bucketed CPU label: "small", "medium", or "large".
+        instance_type: Compute pricing tier for this task. Defaults to
+            InstanceType.RESERVED so every existing fixture and workload
+            without an explicit instance_type column is priced at the
+            reserved rate under CP10 per-type pricing.
     """
 
     task_id: int
@@ -107,6 +111,7 @@ class Task:
     queue_class: str
     duration_class: str
     resource_class: str
+    instance_type: InstanceType = InstanceType.RESERVED
 
 
 @dataclass

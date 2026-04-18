@@ -165,6 +165,17 @@ def test_task_resource_class_values():
         assert t.resource_class == rc
 
 
+def test_task_instance_type_default_is_reserved():
+    t = _make_task()
+    assert t.instance_type is InstanceType.RESERVED
+
+
+def test_task_instance_type_accepts_every_member():
+    for it in InstanceType:
+        t = _make_task(instance_type=it)
+        assert t.instance_type is it
+
+
 def test_task_zero_arrival_tick():
     t = _make_task(arrival_tick=0)
     assert t.arrival_tick == 0
