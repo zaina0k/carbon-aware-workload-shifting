@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from src.models import SHORT_QUEUE_THRESHOLD, TICK_SECONDS, TICKS_PER_HOUR, SimulationConfig, Task
+from src.models import (
+    SHORT_QUEUE_THRESHOLD,
+    TICK_SECONDS,
+    TICKS_PER_HOUR,
+    InstanceType,
+    SimulationConfig,
+    Task,
+)
 from src.workload import (
     MIN_DURATION_TICKS,
     _assign_queue_and_window,
@@ -67,7 +74,9 @@ def _make_config(
 def test_load_raw_tasks_returns_expected_columns(tmp_path: Path) -> None:
     path = _write_csv(tmp_path, _VALID_CSV)
     df = _load_raw_tasks(path)
-    assert set(df.columns) == {"task_id", "arrival_tick", "duration_ticks", "cpus"}
+    assert set(df.columns) == {
+        "task_id", "arrival_tick", "duration_ticks", "cpus", "instance_type",
+    }
 
 
 def test_load_raw_tasks_converts_seconds_to_ticks(tmp_path: Path) -> None:
@@ -380,3 +389,62 @@ def test_load_tasks_start_tick_normalises_arrival_ticks(tmp_path: Path) -> None:
     assert len(tasks) == 2
     assert tasks[0].arrival_tick == 0
     assert tasks[1].arrival_tick == 20
+
+
+# ---------------------------------------------------------------------------
+# instance_type column (CP10)
+# ---------------------------------------------------------------------------
+
+
+def test_load_tasks_defaults_instance_type_to_reserved_when_column_absent(
+    tmp_path: Path,
+) -> None:
+    """A trace without instance_type column yields all-RESERVED tasks."""
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks = load_tasks(_make_config(path))
+    assert all(t.instance_type is InstanceType.RESERVED for t in tasks)
+
+
+def test_load_tasks_reads_instance_type_column(tmp_path: Path) -> None:
+    csv = textwrap.dedent("""\
+        arrival_time,length,cpus,instance_type
+        0.0,6300.0,1,reserved
+        100.0,6300.0,2,on_demand
+        200.0,6300.0,4,spot
+    """)
+    path = _write_csv(tmp_path, csv)
+    tasks = load_tasks(_make_config(path))
+    assert [t.instance_type for t in tasks] == [
+        InstanceType.RESERVED,
+        InstanceType.ON_DEMAND,
+        InstanceType.SPOT,
+    ]
+
+
+def test_load_tasks_instance_type_values_are_case_and_whitespace_tolerant(
+    tmp_path: Path,
+) -> None:
+    csv = textwrap.dedent("""\
+        arrival_time,length,cpus,instance_type
+        0.0,6300.0,1,RESERVED
+        100.0,6300.0,2, On_Demand
+        200.0,6300.0,4,SPOT
+    """)
+    path = _write_csv(tmp_path, csv)
+    tasks = load_tasks(_make_config(path))
+    assert [t.instance_type for t in tasks] == [
+        InstanceType.RESERVED,
+        InstanceType.ON_DEMAND,
+        InstanceType.SPOT,
+    ]
+
+
+def test_load_tasks_rejects_unknown_instance_type(tmp_path: Path) -> None:
+    csv = textwrap.dedent("""\
+        arrival_time,length,cpus,instance_type
+        0.0,6300.0,1,reserved
+        100.0,6300.0,2,premium
+    """)
+    path = _write_csv(tmp_path, csv)
+    with pytest.raises(ValueError, match="instance_type"):
+        load_tasks(_make_config(path))

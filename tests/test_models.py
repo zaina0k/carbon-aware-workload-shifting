@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from src.models import (
+    INSTANCE_TYPE_PRICES,
     RESERVED_PRICE_PER_CPU_HOUR,
     ON_DEMAND_PRICE_PER_CPU_HOUR,
     SHORT_QUEUE_THRESHOLD,
@@ -17,6 +18,7 @@ from src.models import (
     CarbonWindow,
     ExperimentConfig,
     ExperimentResults,
+    InstanceType,
     ScheduleDecision,
     SimulationConfig,
     SimulationSummary,
@@ -63,6 +65,48 @@ def test_on_demand_more_expensive_than_reserved():
 
 def test_spot_discount_factor_less_than_one():
     assert SPOT_DISCOUNT_FACTOR < 1.0
+
+
+# ---------------------------------------------------------------------------
+# InstanceType enum and price lookup
+# ---------------------------------------------------------------------------
+
+
+def test_instance_type_members():
+    assert {m.name for m in InstanceType} == {"RESERVED", "ON_DEMAND", "SPOT"}
+
+
+def test_instance_type_values_are_stable_strings():
+    assert InstanceType.RESERVED.value == "reserved"
+    assert InstanceType.ON_DEMAND.value == "on_demand"
+    assert InstanceType.SPOT.value == "spot"
+
+
+def test_instance_type_prices_reserved_matches_constant():
+    assert INSTANCE_TYPE_PRICES[InstanceType.RESERVED] == RESERVED_PRICE_PER_CPU_HOUR
+
+
+def test_instance_type_prices_on_demand_matches_constant():
+    assert INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND] == ON_DEMAND_PRICE_PER_CPU_HOUR
+
+
+def test_instance_type_prices_spot_applies_discount():
+    expected = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    assert INSTANCE_TYPE_PRICES[InstanceType.SPOT] == pytest.approx(expected)
+
+
+def test_instance_type_prices_spot_cheaper_than_on_demand():
+    assert INSTANCE_TYPE_PRICES[InstanceType.SPOT] < INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND]
+
+
+def test_instance_type_prices_reserved_cheapest():
+    reserved = INSTANCE_TYPE_PRICES[InstanceType.RESERVED]
+    assert reserved < INSTANCE_TYPE_PRICES[InstanceType.ON_DEMAND]
+    assert reserved < INSTANCE_TYPE_PRICES[InstanceType.SPOT]
+
+
+def test_instance_type_prices_covers_every_member():
+    assert set(INSTANCE_TYPE_PRICES.keys()) == set(InstanceType)
 
 
 # ---------------------------------------------------------------------------
@@ -119,6 +163,17 @@ def test_task_resource_class_values():
     for rc in ("small", "medium", "large"):
         t = _make_task(resource_class=rc)
         assert t.resource_class == rc
+
+
+def test_task_instance_type_default_is_reserved():
+    t = _make_task()
+    assert t.instance_type is InstanceType.RESERVED
+
+
+def test_task_instance_type_accepts_every_member():
+    for it in InstanceType:
+        t = _make_task(instance_type=it)
+        assert t.instance_type is it
 
 
 def test_task_zero_arrival_tick():
@@ -315,6 +370,31 @@ def test_simulation_config_is_frozen():
 def test_simulation_config_uniform_waiting_times():
     cfg = _make_config(waiting_times=(17280,))
     assert len(cfg.waiting_times) == 1
+
+
+def test_simulation_config_price_defaults_match_constants():
+    cfg = _make_config()
+    assert cfg.price_reserved == RESERVED_PRICE_PER_CPU_HOUR
+    assert cfg.price_on_demand == ON_DEMAND_PRICE_PER_CPU_HOUR
+    assert cfg.price_spot == pytest.approx(
+        ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    )
+
+
+def test_simulation_config_price_defaults_match_lookup():
+    from src.models import INSTANCE_TYPE_PRICES, InstanceType as IT
+
+    cfg = _make_config()
+    assert cfg.price_reserved == INSTANCE_TYPE_PRICES[IT.RESERVED]
+    assert cfg.price_on_demand == INSTANCE_TYPE_PRICES[IT.ON_DEMAND]
+    assert cfg.price_spot == pytest.approx(INSTANCE_TYPE_PRICES[IT.SPOT])
+
+
+def test_simulation_config_price_overrides_respected():
+    cfg = _make_config(price_reserved=0.01, price_on_demand=0.02, price_spot=0.005)
+    assert cfg.price_reserved == 0.01
+    assert cfg.price_on_demand == 0.02
+    assert cfg.price_spot == 0.005
 
 
 def test_simulation_config_dual_waiting_times():

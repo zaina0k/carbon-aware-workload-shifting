@@ -1,0 +1,4 @@
+arrival_time,length,cpus,instance_type
+0.0,600.0,1,reserved
+0.0,600.0,2,on_demand
+0.0,600.0,4,spot

@@ -9,6 +9,7 @@ used across the simulation system.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import numpy as np
@@ -49,6 +50,28 @@ ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
 SPOT_DISCOUNT_FACTOR: float = 0.40
 """Fraction by which on-demand price is reduced for spot instances."""
 
+
+class InstanceType(Enum):
+    """Compute-instance pricing tier assignable per-task.
+
+    Values are lowercase strings for stable CSV serialisation. The enum
+    carries no runtime behaviour beyond identity; price lookup is delegated
+    to INSTANCE_TYPE_PRICES.
+    """
+
+    RESERVED = "reserved"
+    ON_DEMAND = "on_demand"
+    SPOT = "spot"
+
+
+INSTANCE_TYPE_PRICES: dict[InstanceType, float] = {
+    InstanceType.RESERVED: RESERVED_PRICE_PER_CPU_HOUR,
+    InstanceType.ON_DEMAND: ON_DEMAND_PRICE_PER_CPU_HOUR,
+    InstanceType.SPOT: ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR),
+}
+"""Per-CPU-hour £ price for each instance type. Spot is derived from on-demand."""
+
+
 # ---------------------------------------------------------------------------
 # Dataclasses
 # ---------------------------------------------------------------------------
@@ -74,6 +97,10 @@ class Task:
             or "12h+". Derived from duration_ticks using inclusive upper
             boundaries.
         resource_class: Bucketed CPU label: "small", "medium", or "large".
+        instance_type: Compute pricing tier for this task. Defaults to
+            InstanceType.RESERVED so every existing fixture and workload
+            without an explicit instance_type column is priced at the
+            reserved rate under CP10 per-type pricing.
     """
 
     task_id: int
@@ -84,6 +111,7 @@ class Task:
     queue_class: str
     duration_class: str
     resource_class: str
+    instance_type: InstanceType = InstanceType.RESERVED
 
 
 @dataclass
@@ -221,6 +249,15 @@ class SimulationConfig:
             (terminal output + chart 7 when charts are emitted). None disables
             the CP8 --explain-task audit renderer. Validated at CLI parse time
             for non-negativity; existence of the id is validated at render time.
+        price_reserved: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.RESERVED. Defaults to
+            RESERVED_PRICE_PER_CPU_HOUR.
+        price_on_demand: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.ON_DEMAND. Defaults to
+            ON_DEMAND_PRICE_PER_CPU_HOUR.
+        price_spot: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.SPOT. Defaults to the on-demand
+            rate discounted by SPOT_DISCOUNT_FACTOR.
     """
 
     carbon_trace_path: Path
@@ -239,6 +276,9 @@ class SimulationConfig:
     task_start_tick: int = 0
     task_window_ticks: int = 0
     explain_task_id: int | None = None
+    price_reserved: float = RESERVED_PRICE_PER_CPU_HOUR
+    price_on_demand: float = ON_DEMAND_PRICE_PER_CPU_HOUR
+    price_spot: float = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
@@ -281,6 +321,10 @@ class TaskResult:
         best_alternative_carbon: Carbon cost of the second-best candidate in
             kgCO2, or None if only one candidate was considered (mirrors
             ScheduleDecision.best_alternative_carbon).
+        instance_type: Compute pricing tier used to produce money_cost.
+            Copied from Task.instance_type at record time. Defaults to
+            InstanceType.RESERVED so legacy test fixtures that predate
+            CP10 remain valid.
     """
 
     task_id: int
@@ -298,6 +342,7 @@ class TaskResult:
     queue_class: str
     candidates_evaluated: int = 1
     best_alternative_carbon: float | None = None
+    instance_type: InstanceType = InstanceType.RESERVED
 
 
 @dataclass(frozen=True)
@@ -318,6 +363,13 @@ class SimulationSummary:
         max_delay_ticks: Maximum delay_ticks across all executed tasks.
         policy_name: Name of the scheduling policy used.
         config: The SimulationConfig that produced this run.
+        cost_reserved: Sum of money_cost across tasks with
+            instance_type == InstanceType.RESERVED (£). Defaults to 0.0
+            so legacy test fixtures constructed before CP10 remain valid.
+        cost_on_demand: Sum of money_cost across tasks with
+            instance_type == InstanceType.ON_DEMAND (£).
+        cost_spot: Sum of money_cost across tasks with
+            instance_type == InstanceType.SPOT (£).
     """
 
     total_carbon: float
@@ -330,6 +382,9 @@ class SimulationSummary:
     max_delay_ticks: int
     policy_name: str
     config: SimulationConfig
+    cost_reserved: float = 0.0
+    cost_on_demand: float = 0.0
+    cost_spot: float = 0.0
 
 
 @dataclass(frozen=True)

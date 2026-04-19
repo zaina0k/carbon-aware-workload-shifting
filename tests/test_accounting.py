@@ -11,6 +11,7 @@ from src.models import (
     SPOT_DISCOUNT_FACTOR,
     TICKS_PER_HOUR,
     CarbonTrace,
+    InstanceType,
     ScheduleDecision,
     SimulationConfig,
     Task,
@@ -29,6 +30,7 @@ def make_task(
     arrival_tick: int = 0,
     duration_ticks: int = 720,
     cpus: int = 1,
+    instance_type: InstanceType = InstanceType.RESERVED,
 ) -> Task:
     return Task(
         task_id=task_id,
@@ -39,6 +41,7 @@ def make_task(
         queue_class="uniform",
         duration_class="0-2h",
         resource_class="small",
+        instance_type=instance_type,
     )
 
 
@@ -122,95 +125,106 @@ def test_carbon_accountant_start_tick_offsets_window():
 
 
 # ---------------------------------------------------------------------------
-# CostAccountant — reserved pricing
+# CostAccountant — per-type pricing (CP10)
 # ---------------------------------------------------------------------------
+# Rate is selected by task.instance_type from config.price_{reserved,on_demand,
+# spot}. Legacy reserved_instances / allow_spot fields are ignored.
+# These 9 tests refresh the anchors enumerated in the CP10 pre-increment audit
+# (Appendix A) under the new pricing contract.
 
 
 def test_cost_accountant_reserved_pricing_one_cpu_one_hour():
     """1 CPU * 720 ticks = 1 CPU-hour at reserved price."""
-    config = make_config(reserved_instances=4, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+    config = make_config()
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED
+    )
+    result = CostAccountant(config).compute(task)
     assert result == pytest.approx(RESERVED_PRICE_PER_CPU_HOUR)
 
 
 def test_cost_accountant_reserved_pricing_scales_with_cpus():
-    config = make_config(reserved_instances=4, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=4)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+    config = make_config()
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=4, instance_type=InstanceType.RESERVED
+    )
+    result = CostAccountant(config).compute(task)
     assert result == pytest.approx(4 * RESERVED_PRICE_PER_CPU_HOUR)
 
 
 def test_cost_accountant_reserved_pricing_scales_with_duration():
-    config = make_config(reserved_instances=4, allow_spot=False)
-    task = make_task(duration_ticks=2 * TICKS_PER_HOUR, cpus=1)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+    config = make_config()
+    task = make_task(
+        duration_ticks=2 * TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED
+    )
+    result = CostAccountant(config).compute(task)
     assert result == pytest.approx(2 * RESERVED_PRICE_PER_CPU_HOUR)
 
 
-def test_cost_accountant_reserved_at_exact_threshold():
-    """task.cpus == reserved_instances should still use reserved pricing."""
-    config = make_config(reserved_instances=2, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=2)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
-    assert result == pytest.approx(2 * RESERVED_PRICE_PER_CPU_HOUR)
-
-
-# ---------------------------------------------------------------------------
-# CostAccountant — on-demand pricing
-# ---------------------------------------------------------------------------
-
-
-def test_cost_accountant_on_demand_when_cpus_exceed_reserved():
-    config = make_config(reserved_instances=1, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=2)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+def test_cost_accountant_on_demand_pricing():
+    """Task tagged ON_DEMAND is priced at the on-demand rate regardless of CPUs."""
+    config = make_config()
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=2, instance_type=InstanceType.ON_DEMAND
+    )
+    result = CostAccountant(config).compute(task)
     assert result == pytest.approx(2 * ON_DEMAND_PRICE_PER_CPU_HOUR)
 
 
-def test_cost_accountant_on_demand_when_no_reserved_instances():
-    config = make_config(reserved_instances=0, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+def test_cost_accountant_on_demand_pricing_one_cpu():
+    config = make_config()
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.ON_DEMAND
+    )
+    result = CostAccountant(config).compute(task)
     assert result == pytest.approx(ON_DEMAND_PRICE_PER_CPU_HOUR)
 
 
-# ---------------------------------------------------------------------------
-# CostAccountant — spot pricing
-# ---------------------------------------------------------------------------
-
-
-def test_cost_accountant_spot_pricing_when_allowed():
-    config = make_config(reserved_instances=0, allow_spot=True)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
-    accountant = CostAccountant(config)
-    result = accountant.compute(task)
+def test_cost_accountant_spot_pricing():
+    """Spot rate equals on-demand x (1 - SPOT_DISCOUNT_FACTOR)."""
+    config = make_config()
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
+    )
+    result = CostAccountant(config).compute(task)
     expected = ON_DEMAND_PRICE_PER_CPU_HOUR * (1 - SPOT_DISCOUNT_FACTOR)
     assert result == pytest.approx(expected)
 
 
 def test_cost_accountant_spot_cheaper_than_on_demand():
-    config_spot = make_config(reserved_instances=0, allow_spot=True)
-    config_od = make_config(reserved_instances=0, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
-    spot_cost = CostAccountant(config_spot).compute(task)
-    od_cost = CostAccountant(config_od).compute(task)
-    assert spot_cost < od_cost
+    config = make_config()
+    spot_task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
+    )
+    od_task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.ON_DEMAND
+    )
+    accountant = CostAccountant(config)
+    assert accountant.compute(spot_task) < accountant.compute(od_task)
 
 
 def test_cost_accountant_reserved_cheaper_than_on_demand():
-    config_res = make_config(reserved_instances=4, allow_spot=False)
-    config_od = make_config(reserved_instances=0, allow_spot=False)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
-    reserved_cost = CostAccountant(config_res).compute(task)
-    od_cost = CostAccountant(config_od).compute(task)
-    assert reserved_cost < od_cost
+    config = make_config()
+    res_task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED
+    )
+    od_task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.ON_DEMAND
+    )
+    accountant = CostAccountant(config)
+    assert accountant.compute(res_task) < accountant.compute(od_task)
+
+
+def test_cost_accountant_ignores_legacy_reserved_instances():
+    """reserved_instances is a deprecated Path-B field under CP10; pricing is
+    driven by task.instance_type only. A RESERVED task must still price at
+    the reserved rate even when config.reserved_instances=0."""
+    config = make_config(reserved_instances=0, allow_spot=False)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=4, instance_type=InstanceType.RESERVED
+    )
+    result = CostAccountant(config).compute(task)
+    assert result == pytest.approx(4 * RESERVED_PRICE_PER_CPU_HOUR)
 
 
 # ---------------------------------------------------------------------------
@@ -512,3 +526,84 @@ def test_accounting_engine_finalise_returns_results_list():
         engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
     results, _ = engine.finalise()
     assert len(results) == 4
+
+
+# ---------------------------------------------------------------------------
+# instance_type propagation and per-type aggregation (CP10)
+# ---------------------------------------------------------------------------
+
+
+def test_accounting_engine_record_copies_instance_type():
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
+    )
+    result = engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+    assert result.instance_type is InstanceType.SPOT
+
+
+def test_accounting_engine_finalise_per_type_cost_mixed_trace():
+    """Mixed-type trace: cost_reserved / cost_on_demand / cost_spot match
+    hand-computed per-type totals and sum to total_cost."""
+    trace = make_trace([0.1] * 4000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+
+    reserved_task = make_task(
+        task_id=1, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=2,
+        instance_type=InstanceType.RESERVED,
+    )
+    od_task = make_task(
+        task_id=2, arrival_tick=0, duration_ticks=2 * TICKS_PER_HOUR, cpus=1,
+        instance_type=InstanceType.ON_DEMAND,
+    )
+    spot_task = make_task(
+        task_id=3, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=4,
+        instance_type=InstanceType.SPOT,
+    )
+    for task in (reserved_task, od_task, spot_task):
+        engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+
+    _, summary = engine.finalise()
+
+    expected_reserved = 2 * RESERVED_PRICE_PER_CPU_HOUR
+    expected_od = 2 * ON_DEMAND_PRICE_PER_CPU_HOUR
+    expected_spot = 4 * ON_DEMAND_PRICE_PER_CPU_HOUR * (1 - SPOT_DISCOUNT_FACTOR)
+
+    assert summary.cost_reserved == pytest.approx(expected_reserved)
+    assert summary.cost_on_demand == pytest.approx(expected_od)
+    assert summary.cost_spot == pytest.approx(expected_spot)
+    assert summary.total_cost == pytest.approx(
+        expected_reserved + expected_od + expected_spot
+    )
+
+
+def test_accounting_engine_finalise_per_type_cost_all_reserved():
+    """All-RESERVED trace: cost_reserved == total_cost, others zero."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    for i in range(3):
+        task = make_task(
+            task_id=i, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=1,
+            instance_type=InstanceType.RESERVED,
+        )
+        engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+    _, summary = engine.finalise()
+    assert summary.cost_reserved == pytest.approx(summary.total_cost)
+    assert summary.cost_on_demand == 0.0
+    assert summary.cost_spot == 0.0
+
+
+def test_accounting_engine_finalise_per_type_cost_empty_run():
+    """Empty run: all per-type costs are zero and agree with total_cost."""
+    trace = make_trace([0.1] * 10)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    _, summary = engine.finalise()
+    assert summary.cost_reserved == 0.0
+    assert summary.cost_on_demand == 0.0
+    assert summary.cost_spot == 0.0
+    assert summary.total_cost == 0.0

@@ -11,7 +11,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.models import SHORT_QUEUE_THRESHOLD, TICK_SECONDS, TICKS_PER_HOUR, Task, SimulationConfig
+from src.models import (
+    SHORT_QUEUE_THRESHOLD,
+    TICK_SECONDS,
+    TICKS_PER_HOUR,
+    InstanceType,
+    SimulationConfig,
+    Task,
+)
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -83,12 +90,30 @@ def _load_raw_tasks(path: Path) -> pd.DataFrame:
                 f"value(s) in '{path}'."
             )
 
+    if "instance_type" in df.columns:
+        raw = df["instance_type"].astype(str).str.strip().str.lower()
+        valid = {it.value for it in InstanceType}
+        bad_mask = ~raw.isin(valid)
+        n_bad = int(bad_mask.sum())
+        if n_bad > 0:
+            sample = raw[bad_mask].head(3).tolist()
+            raise ValueError(
+                f"workload: column 'instance_type' contains {n_bad} value(s) "
+                f"not in {sorted(valid)} in '{path}'. Examples: {sample}"
+            )
+        instance_type_col = raw
+    else:
+        instance_type_col = pd.Series(
+            [InstanceType.RESERVED.value] * len(df), index=df.index
+        )
+
     out = pd.DataFrame(
         {
             "task_id": df.index,
             "arrival_tick": (df["arrival_time"] / TICK_SECONDS).astype(int),
             "duration_ticks": (df["length"] / TICK_SECONDS).astype(int),
             "cpus": df["cpus"].astype(int),
+            "instance_type": instance_type_col,
         }
     )
     return out
@@ -262,6 +287,7 @@ def load_tasks(config: SimulationConfig) -> list[Task]:
                 queue_class=queue_class,
                 duration_class=_classify_duration(row.duration_ticks),
                 resource_class=_classify_resource(row.cpus),
+                instance_type=InstanceType(row.instance_type),
             )
         )
     return tasks
