@@ -879,3 +879,110 @@ def test_cp9_canonical_preserves_existing_dirs():
         assert ref_dir.is_dir(), f"reference dir missing: {ref_dir}"
         summary = ref_dir / "summary.csv"
         assert summary.exists(), f"summary.csv missing in {ref_dir}"
+
+
+# ---------------------------------------------------------------------------
+# CP10 — cost differentiation end-to-end
+#
+# The CP9 canonical carbon anchors above are retained unchanged by CP10 —
+# test_cp9_canonical_carbon_totals running green is the carbon-invariance
+# proof the CP10 plan calls for.
+# ---------------------------------------------------------------------------
+
+from src.models import (
+    INSTANCE_TYPE_PRICES,
+    RESERVED_PRICE_PER_CPU_HOUR,
+    InstanceType,
+)
+
+_CP10_MIXED_TASKS = Path("tests/fixtures/cp10_mixed_types_tasks.csv")
+
+
+def _cp10_mixed_argv(output_dir: Path) -> list[str]:
+    return [
+        "--carbon-trace", "data/small-GB-5min.csv",
+        "--task-trace", str(_CP10_MIXED_TASKS),
+        "--policy", "baseline",
+        "--output-dir", str(output_dir),
+        "--waiting-times", "24",
+        "--carbon-window-hours", "1",
+    ]
+
+
+def test_cp10_all_reserved_matches_structural_formula(tmp_path) -> None:
+    """All-RESERVED trace (instance_type column absent → default): total_cost
+    equals sum of (cpus × duration_h × price_reserved) over every task."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        summary_row = next(csv.DictReader(f))
+    with open(tmp_path / "details.csv", newline="") as f:
+        detail_rows = list(csv.DictReader(f))
+    expected = sum(
+        int(r["cpus"]) * (int(r["duration_ticks"]) / TICKS_PER_HOUR)
+        * RESERVED_PRICE_PER_CPU_HOUR
+        for r in detail_rows
+    )
+    assert float(summary_row["total_cost"]) == pytest.approx(expected, rel=1e-9)
+    assert float(summary_row["cost_reserved"]) == pytest.approx(expected, rel=1e-9)
+    assert float(summary_row["cost_on_demand"]) == 0.0
+    assert float(summary_row["cost_spot"]) == 0.0
+
+
+def test_cp10_all_reserved_details_tagged_reserved(tmp_path) -> None:
+    """Absent instance_type column → every details row serialises 'reserved'."""
+    main(_small_argv(tmp_path))
+    with open(tmp_path / "details.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert rows, "details.csv must contain at least one task"
+    assert all(r["instance_type"] == InstanceType.RESERVED.value for r in rows)
+
+
+def test_cp10_mixed_types_per_type_totals_match_hand_computed(tmp_path) -> None:
+    """Mixed-type fixture yields per-type totals matching the price formula."""
+    main(_cp10_mixed_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        summary_row = next(csv.DictReader(f))
+
+    # Fixture rows: (cpus, duration_s, instance_type)
+    fixture = [
+        (1, 600.0, InstanceType.RESERVED),
+        (2, 600.0, InstanceType.ON_DEMAND),
+        (4, 600.0, InstanceType.SPOT),
+    ]
+    per_type: dict[InstanceType, float] = {it: 0.0 for it in InstanceType}
+    for cpus, dur_s, it in fixture:
+        per_type[it] += cpus * (dur_s / 3600.0) * INSTANCE_TYPE_PRICES[it]
+
+    assert float(summary_row["cost_reserved"]) == pytest.approx(
+        per_type[InstanceType.RESERVED], rel=1e-9
+    )
+    assert float(summary_row["cost_on_demand"]) == pytest.approx(
+        per_type[InstanceType.ON_DEMAND], rel=1e-9
+    )
+    assert float(summary_row["cost_spot"]) == pytest.approx(
+        per_type[InstanceType.SPOT], rel=1e-9
+    )
+    assert float(summary_row["total_cost"]) == pytest.approx(
+        sum(per_type.values()), rel=1e-9
+    )
+
+
+def test_cp10_mixed_types_details_tag_each_task(tmp_path) -> None:
+    """Mixed-type fixture round-trips each task's instance_type through details.csv."""
+    main(_cp10_mixed_argv(tmp_path))
+    with open(tmp_path / "details.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert {r["instance_type"] for r in rows} == {it.value for it in InstanceType}
+
+
+def test_cp10_mixed_types_per_type_totals_sum_to_total_cost(tmp_path) -> None:
+    """Invariant: cost_reserved + cost_on_demand + cost_spot == total_cost."""
+    main(_cp10_mixed_argv(tmp_path))
+    with open(tmp_path / "summary.csv", newline="") as f:
+        row = next(csv.DictReader(f))
+    per_type_sum = (
+        float(row["cost_reserved"])
+        + float(row["cost_on_demand"])
+        + float(row["cost_spot"])
+    )
+    assert float(row["total_cost"]) == pytest.approx(per_type_sum, rel=1e-9)
