@@ -249,6 +249,15 @@ class SimulationConfig:
             (terminal output + chart 7 when charts are emitted). None disables
             the CP8 --explain-task audit renderer. Validated at CLI parse time
             for non-negativity; existence of the id is validated at render time.
+        price_reserved: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.RESERVED. Defaults to
+            RESERVED_PRICE_PER_CPU_HOUR.
+        price_on_demand: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.ON_DEMAND. Defaults to
+            ON_DEMAND_PRICE_PER_CPU_HOUR.
+        price_spot: £/CPU-hour applied to tasks with
+            instance_type == InstanceType.SPOT. Defaults to the on-demand
+            rate discounted by SPOT_DISCOUNT_FACTOR.
     """
 
     carbon_trace_path: Path
@@ -267,6 +276,9 @@ class SimulationConfig:
     task_start_tick: int = 0
     task_window_ticks: int = 0
     explain_task_id: int | None = None
+    price_reserved: float = RESERVED_PRICE_PER_CPU_HOUR
+    price_on_demand: float = ON_DEMAND_PRICE_PER_CPU_HOUR
+    price_spot: float = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:

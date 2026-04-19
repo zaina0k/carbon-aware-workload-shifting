@@ -372,6 +372,31 @@ def test_simulation_config_uniform_waiting_times():
     assert len(cfg.waiting_times) == 1
 
 
+def test_simulation_config_price_defaults_match_constants():
+    cfg = _make_config()
+    assert cfg.price_reserved == RESERVED_PRICE_PER_CPU_HOUR
+    assert cfg.price_on_demand == ON_DEMAND_PRICE_PER_CPU_HOUR
+    assert cfg.price_spot == pytest.approx(
+        ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    )
+
+
+def test_simulation_config_price_defaults_match_lookup():
+    from src.models import INSTANCE_TYPE_PRICES, InstanceType as IT
+
+    cfg = _make_config()
+    assert cfg.price_reserved == INSTANCE_TYPE_PRICES[IT.RESERVED]
+    assert cfg.price_on_demand == INSTANCE_TYPE_PRICES[IT.ON_DEMAND]
+    assert cfg.price_spot == pytest.approx(INSTANCE_TYPE_PRICES[IT.SPOT])
+
+
+def test_simulation_config_price_overrides_respected():
+    cfg = _make_config(price_reserved=0.01, price_on_demand=0.02, price_spot=0.005)
+    assert cfg.price_reserved == 0.01
+    assert cfg.price_on_demand == 0.02
+    assert cfg.price_spot == 0.005
+
+
 def test_simulation_config_dual_waiting_times():
     cfg = _make_config(waiting_times=(4320, 17280))
     assert len(cfg.waiting_times) == 2
