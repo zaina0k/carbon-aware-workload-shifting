@@ -44,8 +44,6 @@ def _load_summary(path: Path) -> tuple[SimulationSummary, CarbonTrace]:
         carbon_window_hours=720,
         waiting_times=(720,),
         policy_name=str(row["policy_name"]),
-        reserved_instances=0,
-        allow_spot=False,
         output_dir=path.parent,
         verbose=False,
         random_seed=0,

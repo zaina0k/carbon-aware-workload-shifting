@@ -286,8 +286,6 @@ def test_enumerate_runs_waiting_times_stored_as_ticks(enumerate_cfg):
 def test_enumerate_runs_defaults_applied(enumerate_cfg):
     runs = _enumerate_runs(enumerate_cfg)
     for run in runs:
-        assert run.reserved_instances == 0
-        assert run.allow_spot is False
         assert run.verbose is False
         assert run.tick_seconds == 5
         assert run.source_resolution_minutes == 5

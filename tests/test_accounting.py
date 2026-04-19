@@ -56,7 +56,7 @@ def make_trace(intensities: list[float]) -> CarbonTrace:
     )
 
 
-def make_config(reserved_instances: int = 4, allow_spot: bool = False) -> SimulationConfig:
+def make_config() -> SimulationConfig:
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
         task_trace_path=Path("data/feed-input.csv"),
@@ -64,8 +64,6 @@ def make_config(reserved_instances: int = 4, allow_spot: bool = False) -> Simula
         carbon_window_hours=720,
         waiting_times=(4320,),
         policy_name="baseline",
-        reserved_instances=reserved_instances,
-        allow_spot=allow_spot,
         output_dir=Path("experiments/out"),
         verbose=False,
         random_seed=42,
@@ -128,9 +126,8 @@ def test_carbon_accountant_start_tick_offsets_window():
 # CostAccountant — per-type pricing (CP10)
 # ---------------------------------------------------------------------------
 # Rate is selected by task.instance_type from config.price_{reserved,on_demand,
-# spot}. Legacy reserved_instances / allow_spot fields are ignored.
-# These 9 tests refresh the anchors enumerated in the CP10 pre-increment audit
-# (Appendix A) under the new pricing contract.
+# spot}. These 9 tests refresh the anchors enumerated in the CP10 pre-increment
+# audit (Appendix A) under the per-type pricing contract.
 
 
 def test_cost_accountant_reserved_pricing_one_cpu_one_hour():
@@ -213,18 +210,6 @@ def test_cost_accountant_reserved_cheaper_than_on_demand():
     )
     accountant = CostAccountant(config)
     assert accountant.compute(res_task) < accountant.compute(od_task)
-
-
-def test_cost_accountant_ignores_legacy_reserved_instances():
-    """reserved_instances is a deprecated Path-B field under CP10; pricing is
-    driven by task.instance_type only. A RESERVED task must still price at
-    the reserved rate even when config.reserved_instances=0."""
-    config = make_config(reserved_instances=0, allow_spot=False)
-    task = make_task(
-        duration_ticks=TICKS_PER_HOUR, cpus=4, instance_type=InstanceType.RESERVED
-    )
-    result = CostAccountant(config).compute(task)
-    assert result == pytest.approx(4 * RESERVED_PRICE_PER_CPU_HOUR)
 
 
 # ---------------------------------------------------------------------------
@@ -335,7 +320,7 @@ def test_accounting_engine_record_carbon_cost_matches_accountant():
 def test_accounting_engine_record_money_cost_matches_accountant():
     """money_cost equals CostAccountant.compute() for same inputs."""
     trace = make_trace([0.1] * 2000)
-    config = make_config(reserved_instances=4)
+    config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
     task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1)
     entry = make_queue_entry(task, scheduled_tick=0)

@@ -231,8 +231,6 @@ class SimulationConfig:
             two values → (short_queue_ticks, long_queue_ticks). Converted from
             hours at parse time using TICKS_PER_HOUR.
         policy_name: Name of the scheduling policy to use.
-        reserved_instances: Number of reserved compute instances available.
-        allow_spot: Whether spot instances may be used for overflow.
         output_dir: Directory where result CSVs are written.
         verbose: Whether to emit per-tick progress output.
         random_seed: Seed for any non-deterministic behaviour.
@@ -266,8 +264,6 @@ class SimulationConfig:
     carbon_window_hours: int
     waiting_times: tuple[int, ...]
     policy_name: str
-    reserved_instances: int
-    allow_spot: bool
     output_dir: Path
     verbose: bool
     random_seed: int

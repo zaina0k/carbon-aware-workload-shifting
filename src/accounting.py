@@ -47,9 +47,7 @@ class CostAccountant:
 
     The per-CPU-hour rate is selected from SimulationConfig's per-type
     pricing fields (price_reserved / price_on_demand / price_spot)
-    according to the task's instance_type. Legacy SimulationConfig fields
-    (reserved_instances, allow_spot) are ignored under CP10 Path B; they
-    are scheduled for removal during CP11 debt cleanup.
+    according to the task's instance_type.
     """
 
     def __init__(self, config: SimulationConfig) -> None:

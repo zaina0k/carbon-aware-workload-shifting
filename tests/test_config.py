@@ -108,8 +108,6 @@ def test_parse_config_defaults(carbon_file, task_file):
     assert cfg.task_window_ticks == 0
     assert cfg.waiting_times == (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
     assert cfg.policy_name == "baseline"
-    assert cfg.reserved_instances == 0
-    assert cfg.allow_spot is False
     assert cfg.output_dir == Path(".")
     assert cfg.verbose is False
     assert cfg.random_seed == 42
@@ -167,16 +165,6 @@ def test_parse_config_waiting_times_uniform(carbon_file, task_file):
 def test_parse_config_waiting_times_dual(carbon_file, task_file):
     cfg = parse_config(_args(carbon_file, task_file, "--waiting-times", "12x48"))
     assert cfg.waiting_times == (12 * TICKS_PER_HOUR, 48 * TICKS_PER_HOUR)
-
-
-def test_parse_config_reserved_instances(carbon_file, task_file):
-    cfg = parse_config(_args(carbon_file, task_file, "--reserved-instances", "4"))
-    assert cfg.reserved_instances == 4
-
-
-def test_parse_config_allow_spot(carbon_file, task_file):
-    cfg = parse_config(_args(carbon_file, task_file, "--allow-spot"))
-    assert cfg.allow_spot is True
 
 
 def test_parse_config_verbose(carbon_file, task_file):
@@ -259,11 +247,6 @@ def test_negative_task_start_tick_exits(carbon_file, task_file):
 def test_negative_task_window_ticks_exits(carbon_file, task_file):
     with pytest.raises(SystemExit):
         parse_config(_args(carbon_file, task_file, "--task-window-ticks", "-1"))
-
-
-def test_negative_reserved_instances_exits(carbon_file, task_file):
-    with pytest.raises(SystemExit):
-        parse_config(_args(carbon_file, task_file, "--reserved-instances", "-1"))
 
 
 def test_negative_seed_exits(carbon_file, task_file):

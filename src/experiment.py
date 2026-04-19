@@ -366,8 +366,6 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                         carbon_window_hours=window.window_hours,
                         waiting_times=waiting_ticks,
                         policy_name=policy,
-                        reserved_instances=0,
-                        allow_spot=False,
                         output_dir=cfg.output_dir / "runs" / dir_name,
                         verbose=False,
                         random_seed=cfg.random_seed,

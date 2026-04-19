@@ -106,8 +106,6 @@ def _make_summary(name: str, total_carbon: float, mean_delay: float) -> Simulati
         carbon_window_hours=24,
         waiting_times=(TICKS_PER_HOUR * 6,),
         policy_name=name,
-        reserved_instances=10,
-        allow_spot=False,
         output_dir=Path("/tmp"),
         verbose=False,
         random_seed=0,
