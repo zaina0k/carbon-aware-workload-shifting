@@ -3,11 +3,12 @@
 import numpy as np
 import pytest
 
-from src.models import CarbonTrace, ScheduleDecision, Task
+from src.models import CarbonTrace, DEFAULT_THRESHOLD_INTENSITY, ScheduleDecision, Task
 from src.policy import (
     BaselinePolicy,
     LowestIntensityPolicy,
     SchedulingPolicy,
+    ThresholdDeferralPolicy,
     WindowOptimalPolicy,
 )
 
@@ -836,3 +837,108 @@ def test_window_scan_candidates_argmin_matches_schedule_start_offset():
     scan = policy.scan_candidates(task, current_tick=0, trace=trace)
     argmin_offset = min(scan, key=lambda p: p[1])[0]
     assert argmin_offset == decision.start_offset == 720
+
+
+# ---------------------------------------------------------------------------
+# ThresholdDeferralPolicy
+# ---------------------------------------------------------------------------
+
+
+def _make_threshold_trace(intensities: list[float]) -> CarbonTrace:
+    arr = np.array(intensities, dtype=float)
+    return CarbonTrace(
+        name="threshold-test",
+        source_intensities=arr,
+        tick_intensities=arr,
+        start_index=0,
+        ticks_per_hour=720,
+    )
+
+
+def test_threshold_policy_registry_entry():
+    from src.policy import POLICY_REGISTRY
+    assert "threshold" in POLICY_REGISTRY
+    assert POLICY_REGISTRY["threshold"] is ThresholdDeferralPolicy
+
+
+def test_threshold_policy_no_arg_instantiation():
+    policy = ThresholdDeferralPolicy()
+    assert policy._threshold == DEFAULT_THRESHOLD_INTENSITY
+
+
+def test_threshold_policy_returns_schedule_decision():
+    trace = _make_threshold_trace([0.1] * 10)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+    decision = ThresholdDeferralPolicy().schedule(task, current_tick=0, trace=trace)
+    assert isinstance(decision, ScheduleDecision)
+
+
+def test_threshold_policy_name_is_threshold():
+    trace = _make_threshold_trace([0.1] * 10)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+    decision = ThresholdDeferralPolicy().schedule(task, current_tick=0, trace=trace)
+    assert decision.policy_name == "threshold"
+
+
+def test_threshold_policy_immediate_when_intensity_at_or_below_threshold():
+    # Intensity 0.10 ≤ threshold 0.15 → start_offset=0
+    trace = _make_threshold_trace([0.10] * 10)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+        task, current_tick=0, trace=trace
+    )
+    assert decision.start_offset == 0
+
+
+def test_threshold_policy_immediate_when_intensity_equals_threshold_exactly():
+    trace = _make_threshold_trace([0.15] * 10)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=5)
+    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+        task, current_tick=0, trace=trace
+    )
+    assert decision.start_offset == 0
+
+
+def test_threshold_policy_defers_when_intensity_above_threshold():
+    # Hour 0 is hot (0.30 > 0.15), hour 1 is cheap (0.01).
+    # Waiting window spans both hours → should defer to hour 1.
+    hot = [0.30] * 720
+    cheap = [0.01] * 720
+    trace = _make_threshold_trace(hot + cheap)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=720)
+    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+        task, current_tick=0, trace=trace
+    )
+    assert decision.start_offset == 720
+
+
+def test_threshold_inf_behaves_like_baseline():
+    # threshold=inf → always immediate, regardless of intensity
+    intensities = [0.30] * 1440
+    trace = _make_threshold_trace(intensities)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=720)
+    threshold_decision = ThresholdDeferralPolicy(threshold=float("inf")).schedule(
+        task, current_tick=0, trace=trace
+    )
+    baseline_decision = BaselinePolicy().schedule(task, current_tick=0, trace=trace)
+    assert threshold_decision.start_offset == baseline_decision.start_offset == 0
+    assert threshold_decision.estimated_carbon == pytest.approx(
+        baseline_decision.estimated_carbon
+    )
+
+
+def test_threshold_zero_defers_like_window_optimal():
+    # threshold=0 → current_intensity > 0 always (unless trace is all-zero),
+    # so always defers to WindowOptimalPolicy winner.
+    hot = [0.30] * 720
+    cheap = [0.01] * 720
+    trace = _make_threshold_trace(hot + cheap)
+    task = _make_task(duration_ticks=2, waiting_window_ticks=720)
+    threshold_decision = ThresholdDeferralPolicy(threshold=0.0).schedule(
+        task, current_tick=0, trace=trace
+    )
+    window_decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
+    assert threshold_decision.start_offset == window_decision.start_offset
+    assert threshold_decision.estimated_carbon == pytest.approx(
+        window_decision.estimated_carbon
+    )

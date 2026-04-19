@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from src.models import CarbonTrace, ScheduleDecision, Task
+from src.models import DEFAULT_THRESHOLD_INTENSITY, CarbonTrace, ScheduleDecision, Task
 
 
 class SchedulingPolicy(ABC):
@@ -330,8 +330,83 @@ class WindowOptimalPolicy(SchedulingPolicy):
         return candidates
 
 
+class ThresholdDeferralPolicy(SchedulingPolicy):
+    """Gate-then-optimise scheduling policy, per blueprint §6.2.4.
+
+    If the carbon intensity at the task's arrival tick is at or below
+    ``threshold``, the task is scheduled immediately (identical to
+    BaselinePolicy). If it exceeds the threshold, the policy defers to
+    the hourly-aligned tick that minimises integrated carbon over the
+    task's runtime within its waiting window (identical to the
+    WindowOptimalPolicy scan).
+
+    Degenerate cases (blueprint validation criteria):
+    - ``threshold = float('inf')`` → always immediate → identical to Baseline
+    - ``threshold = 0``            → always defers    → identical to WindowOptimal
+
+    Args:
+        threshold: Carbon intensity gate in kgCO2/kWh. Defaults to
+            DEFAULT_THRESHOLD_INTENSITY (0.150 kgCO2/kWh).
+    """
+
+    def __init__(self, threshold: float = DEFAULT_THRESHOLD_INTENSITY) -> None:
+        self._threshold = threshold
+        self._window = WindowOptimalPolicy()
+
+    def schedule(
+        self,
+        task: Task,
+        current_tick: int,
+        trace: CarbonTrace,
+    ) -> ScheduleDecision:
+        """Schedule immediately if intensity ≤ threshold, else defer to window optimal.
+
+        Args:
+            task: The task to be scheduled.
+            current_tick: The tick at which the decision is made.
+            trace: The carbon intensity trace for the simulation window.
+
+        Returns:
+            ScheduleDecision with start_offset=0 when intensity is within the
+            gate, or the WindowOptimalPolicy result when above it.
+        """
+        current_intensity = trace.intensity_at(current_tick)
+
+        if current_intensity <= self._threshold:
+            estimated_carbon = trace.total_carbon(
+                current_tick, task.duration_ticks, task.cpus
+            )
+            return ScheduleDecision(
+                start_offset=0,
+                estimated_carbon=estimated_carbon,
+                policy_name="threshold",
+                reason=(
+                    f"intensity {current_intensity:.4f} kgCO2/kWh "
+                    f"\u2264 threshold {self._threshold:.4f} kgCO2/kWh "
+                    f"\u2014 immediate execution"
+                ),
+                candidates_evaluated=1,
+                best_alternative_carbon=None,
+            )
+
+        window_decision = self._window.schedule(task, current_tick, trace)
+        return ScheduleDecision(
+            start_offset=window_decision.start_offset,
+            estimated_carbon=window_decision.estimated_carbon,
+            policy_name="threshold",
+            reason=(
+                f"intensity {current_intensity:.4f} kgCO2/kWh "
+                f"> threshold {self._threshold:.4f} kgCO2/kWh "
+                f"\u2014 {window_decision.reason}"
+            ),
+            candidates_evaluated=window_decision.candidates_evaluated,
+            best_alternative_carbon=window_decision.best_alternative_carbon,
+        )
+
+
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {
     "baseline": BaselinePolicy,
     "lowest": LowestIntensityPolicy,
     "window": WindowOptimalPolicy,
+    "threshold": ThresholdDeferralPolicy,
 }

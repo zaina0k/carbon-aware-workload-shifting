@@ -50,6 +50,15 @@ ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
 SPOT_DISCOUNT_FACTOR: float = 0.40
 """Fraction by which on-demand price is reduced for spot instances."""
 
+DEFAULT_THRESHOLD_INTENSITY: float = 0.150
+"""Default carbon-intensity gate for ThresholdDeferralPolicy, in kgCO2/kWh.
+
+Approximately equal to the GB 2025 annual mean intensity. When current
+intensity is at or below this value, ThresholdDeferralPolicy schedules the
+task immediately; above it, the policy defers to the hourly-aligned minimum
+integrated-carbon slot (WindowOptimalPolicy scan).
+"""
+
 
 class InstanceType(Enum):
     """Compute-instance pricing tier assignable per-task.
