@@ -526,3 +526,84 @@ def test_accounting_engine_finalise_returns_results_list():
         engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
     results, _ = engine.finalise()
     assert len(results) == 4
+
+
+# ---------------------------------------------------------------------------
+# instance_type propagation and per-type aggregation (CP10)
+# ---------------------------------------------------------------------------
+
+
+def test_accounting_engine_record_copies_instance_type():
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
+    )
+    result = engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+    assert result.instance_type is InstanceType.SPOT
+
+
+def test_accounting_engine_finalise_per_type_cost_mixed_trace():
+    """Mixed-type trace: cost_reserved / cost_on_demand / cost_spot match
+    hand-computed per-type totals and sum to total_cost."""
+    trace = make_trace([0.1] * 4000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+
+    reserved_task = make_task(
+        task_id=1, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=2,
+        instance_type=InstanceType.RESERVED,
+    )
+    od_task = make_task(
+        task_id=2, arrival_tick=0, duration_ticks=2 * TICKS_PER_HOUR, cpus=1,
+        instance_type=InstanceType.ON_DEMAND,
+    )
+    spot_task = make_task(
+        task_id=3, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=4,
+        instance_type=InstanceType.SPOT,
+    )
+    for task in (reserved_task, od_task, spot_task):
+        engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+
+    _, summary = engine.finalise()
+
+    expected_reserved = 2 * RESERVED_PRICE_PER_CPU_HOUR
+    expected_od = 2 * ON_DEMAND_PRICE_PER_CPU_HOUR
+    expected_spot = 4 * ON_DEMAND_PRICE_PER_CPU_HOUR * (1 - SPOT_DISCOUNT_FACTOR)
+
+    assert summary.cost_reserved == pytest.approx(expected_reserved)
+    assert summary.cost_on_demand == pytest.approx(expected_od)
+    assert summary.cost_spot == pytest.approx(expected_spot)
+    assert summary.total_cost == pytest.approx(
+        expected_reserved + expected_od + expected_spot
+    )
+
+
+def test_accounting_engine_finalise_per_type_cost_all_reserved():
+    """All-RESERVED trace: cost_reserved == total_cost, others zero."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    for i in range(3):
+        task = make_task(
+            task_id=i, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=1,
+            instance_type=InstanceType.RESERVED,
+        )
+        engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+    _, summary = engine.finalise()
+    assert summary.cost_reserved == pytest.approx(summary.total_cost)
+    assert summary.cost_on_demand == 0.0
+    assert summary.cost_spot == 0.0
+
+
+def test_accounting_engine_finalise_per_type_cost_empty_run():
+    """Empty run: all per-type costs are zero and agree with total_cost."""
+    trace = make_trace([0.1] * 10)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    _, summary = engine.finalise()
+    assert summary.cost_reserved == 0.0
+    assert summary.cost_on_demand == 0.0
+    assert summary.cost_spot == 0.0
+    assert summary.total_cost == 0.0

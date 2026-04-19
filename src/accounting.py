@@ -134,6 +134,7 @@ class AccountingEngine:
             queue_class=task.queue_class,
             candidates_evaluated=decision.candidates_evaluated,
             best_alternative_carbon=decision.best_alternative_carbon,
+            instance_type=task.instance_type,
         )
         self._results.append(result)
         return result
@@ -149,6 +150,13 @@ class AccountingEngine:
         n = len(results)
         total_carbon = sum(r.carbon_cost for r in results)
         total_cost = sum(r.money_cost for r in results)
+        cost_by_type: dict[InstanceType, float] = {
+            InstanceType.RESERVED: 0.0,
+            InstanceType.ON_DEMAND: 0.0,
+            InstanceType.SPOT: 0.0,
+        }
+        for r in results:
+            cost_by_type[r.instance_type] += r.money_cost
         delays = [r.delay_ticks for r in results]
         mean_delay: float = sum(delays) / n if n > 0 else 0.0
         max_delay: int = max(delays) if delays else 0
@@ -165,5 +173,8 @@ class AccountingEngine:
             max_delay_ticks=max_delay,
             policy_name=self._config.policy_name,
             config=self._config,
+            cost_reserved=cost_by_type[InstanceType.RESERVED],
+            cost_on_demand=cost_by_type[InstanceType.ON_DEMAND],
+            cost_spot=cost_by_type[InstanceType.SPOT],
         )
         return results, summary

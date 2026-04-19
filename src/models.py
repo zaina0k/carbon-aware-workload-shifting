@@ -321,6 +321,10 @@ class TaskResult:
         best_alternative_carbon: Carbon cost of the second-best candidate in
             kgCO2, or None if only one candidate was considered (mirrors
             ScheduleDecision.best_alternative_carbon).
+        instance_type: Compute pricing tier used to produce money_cost.
+            Copied from Task.instance_type at record time. Defaults to
+            InstanceType.RESERVED so legacy test fixtures that predate
+            CP10 remain valid.
     """
 
     task_id: int
@@ -338,6 +342,7 @@ class TaskResult:
     queue_class: str
     candidates_evaluated: int = 1
     best_alternative_carbon: float | None = None
+    instance_type: InstanceType = InstanceType.RESERVED
 
 
 @dataclass(frozen=True)
@@ -358,6 +363,13 @@ class SimulationSummary:
         max_delay_ticks: Maximum delay_ticks across all executed tasks.
         policy_name: Name of the scheduling policy used.
         config: The SimulationConfig that produced this run.
+        cost_reserved: Sum of money_cost across tasks with
+            instance_type == InstanceType.RESERVED (£). Defaults to 0.0
+            so legacy test fixtures constructed before CP10 remain valid.
+        cost_on_demand: Sum of money_cost across tasks with
+            instance_type == InstanceType.ON_DEMAND (£).
+        cost_spot: Sum of money_cost across tasks with
+            instance_type == InstanceType.SPOT (£).
     """
 
     total_carbon: float
@@ -370,6 +382,9 @@ class SimulationSummary:
     max_delay_ticks: int
     policy_name: str
     config: SimulationConfig
+    cost_reserved: float = 0.0
+    cost_on_demand: float = 0.0
+    cost_spot: float = 0.0
 
 
 @dataclass(frozen=True)
