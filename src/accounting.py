@@ -10,11 +10,9 @@ from __future__ import annotations
 
 from src.scheduler import QueueEntry
 from src.models import (
-    ON_DEMAND_PRICE_PER_CPU_HOUR,
-    RESERVED_PRICE_PER_CPU_HOUR,
-    SPOT_DISCOUNT_FACTOR,
     TICKS_PER_HOUR,
     CarbonTrace,
+    InstanceType,
     SimulationConfig,
     SimulationSummary,
     Task,
@@ -47,41 +45,36 @@ class CarbonAccountant:
 class CostAccountant:
     """Computes monetary cost for a single task execution.
 
-    Applies reserved-instance pricing when the task's CPU count fits within
-    the configured reserved capacity; otherwise uses on-demand pricing (or
-    spot pricing if spot instances are permitted).
-
-    Pricing tiers (per CPU-hour):
-    - Reserved:  RESERVED_PRICE_PER_CPU_HOUR
-    - On-demand: ON_DEMAND_PRICE_PER_CPU_HOUR
-    - Spot:      ON_DEMAND_PRICE_PER_CPU_HOUR * (1 - SPOT_DISCOUNT_FACTOR)
+    The per-CPU-hour rate is selected from SimulationConfig's per-type
+    pricing fields (price_reserved / price_on_demand / price_spot)
+    according to the task's instance_type. Legacy SimulationConfig fields
+    (reserved_instances, allow_spot) are ignored under CP10 Path B; they
+    are scheduled for removal during CP11 debt cleanup.
     """
 
     def __init__(self, config: SimulationConfig) -> None:
         """Initialise with simulation configuration.
 
         Args:
-            config: Provides reserved_instances and allow_spot settings.
+            config: Provides per-type price fields consumed by compute().
         """
-        self._reserved_instances = config.reserved_instances
-        self._allow_spot = config.allow_spot
+        self._prices: dict[InstanceType, float] = {
+            InstanceType.RESERVED: config.price_reserved,
+            InstanceType.ON_DEMAND: config.price_on_demand,
+            InstanceType.SPOT: config.price_spot,
+        }
 
     def compute(self, task: Task) -> float:
         """Return monetary cost for a task execution in £.
 
         Args:
-            task: The task that executed.
+            task: The task that executed; its instance_type selects the rate.
 
         Returns:
             Monetary cost in £.
         """
         cpu_hours = task.cpus * task.duration_ticks / TICKS_PER_HOUR
-        if task.cpus <= self._reserved_instances:
-            return cpu_hours * RESERVED_PRICE_PER_CPU_HOUR
-        elif self._allow_spot:
-            return cpu_hours * ON_DEMAND_PRICE_PER_CPU_HOUR * (1 - SPOT_DISCOUNT_FACTOR)
-        else:
-            return cpu_hours * ON_DEMAND_PRICE_PER_CPU_HOUR
+        return cpu_hours * self._prices[task.instance_type]
 
 
 class AccountingEngine:
