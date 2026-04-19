@@ -8,6 +8,7 @@ import pytest
 
 from src.models import (
     TICKS_PER_HOUR,
+    InstanceType,
     SimulationConfig,
     SimulationSummary,
     TaskResult,
@@ -286,7 +287,7 @@ def test_write_details_schema_has_required_columns(tmp_path):
         "task_id", "arrival_tick", "scheduled_tick", "actual_start_tick",
         "finish_tick", "duration_ticks", "cpus", "carbon_cost", "money_cost",
         "delay_ticks", "policy_name", "decision_reason", "queue_class",
-        "candidates_evaluated", "best_alternative_carbon",
+        "candidates_evaluated", "best_alternative_carbon", "instance_type",
     }
     path = write_details([make_result()], tmp_path)
     with open(path, newline="") as f:
@@ -342,3 +343,64 @@ def test_write_details_empty_list_writes_header_only(tmp_path):
         rows = list(reader)
     assert len(rows) == 0
     assert reader.fieldnames is not None and len(reader.fieldnames) > 0
+
+
+# ---------------------------------------------------------------------------
+# CP10 — instance_type column + per-type cost breakdown
+# ---------------------------------------------------------------------------
+
+
+def test_write_details_instance_type_column_round_trips(tmp_path):
+    """instance_type serialises as its string value, round-trippable via enum."""
+    rows = []
+    for it in InstanceType:
+        rows.append(
+            TaskResult(
+                task_id=it.value.__hash__() & 0xFFFF,
+                arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
+                finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.0,
+                money_cost=0.0, delay_ticks=0, policy_name="baseline",
+                decision_reason="test", queue_class="uniform",
+                candidates_evaluated=1, best_alternative_carbon=None,
+                instance_type=it,
+            )
+        )
+    path = write_details(rows, tmp_path)
+    with open(path, newline="") as f:
+        parsed = [InstanceType(r["instance_type"]) for r in csv.DictReader(f)]
+    assert parsed == list(InstanceType)
+
+
+def test_write_details_instance_type_defaults_for_legacy_task_result(tmp_path):
+    """make_result() omits instance_type; it serialises as 'reserved'."""
+    path = write_details([make_result()], tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert row["instance_type"] == InstanceType.RESERVED.value
+
+
+def test_write_summary_per_type_cost_columns_present(tmp_path):
+    summary = SimulationSummary(
+        total_carbon=1.0, total_cost=0.3,
+        tasks_executed=3, tasks_filtered=0,
+        simulation_start_tick=0, simulation_end_tick=100,
+        mean_delay_ticks=0.0, max_delay_ticks=0,
+        policy_name="baseline", config=make_config(tmp_path),
+        cost_reserved=0.1, cost_on_demand=0.15, cost_spot=0.05,
+    )
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert float(row["cost_reserved"]) == pytest.approx(0.1)
+    assert float(row["cost_on_demand"]) == pytest.approx(0.15)
+    assert float(row["cost_spot"]) == pytest.approx(0.05)
+
+
+def test_write_summary_retains_aggregate_total_cost_column(tmp_path):
+    """money_cost aggregate column (total_cost) is retained alongside per-type."""
+    summary = make_summary(make_config(tmp_path))
+    path = write_summary(summary, tmp_path)
+    with open(path, newline="") as f:
+        row = next(csv.DictReader(f))
+    assert "total_cost" in row
+    assert float(row["total_cost"]) == pytest.approx(0.456)

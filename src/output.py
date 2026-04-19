@@ -43,6 +43,7 @@ _DETAILS_FIELDS = [
     "queue_class",
     "candidates_evaluated",
     "best_alternative_carbon",
+    "instance_type",
 ]
 
 # Column order for summary.csv — scalar fields of SimulationSummary plus
@@ -54,6 +55,9 @@ _SUMMARY_FIELDS = [
     "tasks_filtered",
     "total_carbon",
     "total_cost",
+    "cost_reserved",
+    "cost_on_demand",
+    "cost_spot",
     "simulation_start_tick",
     "simulation_end_tick",
     "mean_delay_ticks",
@@ -98,6 +102,9 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
             "tasks_filtered": summary.tasks_filtered,
             "total_carbon": summary.total_carbon,
             "total_cost": summary.total_cost,
+            "cost_reserved": summary.cost_reserved,
+            "cost_on_demand": summary.cost_on_demand,
+            "cost_spot": summary.cost_spot,
             "simulation_start_tick": summary.simulation_start_tick,
             "simulation_end_tick": summary.simulation_end_tick,
             "mean_delay_ticks": summary.mean_delay_ticks,
@@ -146,6 +153,7 @@ def write_details(results: list[TaskResult], output_dir: Path) -> Path:
                     "" if r.best_alternative_carbon is None
                     else r.best_alternative_carbon
                 ),
+                "instance_type": r.instance_type.value,
             })
     return path
 
