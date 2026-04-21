@@ -978,3 +978,72 @@ def test_cp10_mixed_types_per_type_totals_sum_to_total_cost(tmp_path) -> None:
         + float(row["cost_spot"])
     )
     assert float(row["total_cost"]) == pytest.approx(per_type_sum, rel=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# CP12 — 60-cell recommendation matrix policy-ordering invariant
+#
+# After the sweep is executed and output CSVs are committed, each of the 15
+# (profile × window) slices must satisfy window_carbon <= baseline_carbon.
+# This is the only ordering guaranteed by construction: WindowOptimalPolicy
+# always considers offset=0 (run at arrival, identical to Baseline) as a
+# candidate, so it can never produce more carbon than Baseline.
+#
+# LowestIntensityPolicy is NOT guaranteed to beat Baseline: for long-duration
+# tasks, deferred to a low instantaneous-intensity tick followed by many
+# high-intensity ticks can produce MORE integrated carbon than running at
+# arrival (instantaneous-intensity trap). Empirically, one autumn/long slice
+# exhibits lowest > baseline. Similarly, window > lowest in two slices where
+# Lowest's tick-resolution search finds a marginally lower instantaneous tick
+# that Window's hourly-aligned search does not consider.
+# ---------------------------------------------------------------------------
+
+_CP12_COMPARISONS_DIR = Path("experiments/cp12-matrix/comparisons")
+
+
+def test_cp12_matrix_sweep_produces_15_slices() -> None:
+    """Sweep must emit exactly 15 comparison directories (3 profiles × 5 windows)."""
+    assert _CP12_COMPARISONS_DIR.is_dir(), (
+        "cp12 comparisons directory missing — run the sweep first"
+    )
+    slice_dirs = [d for d in _CP12_COMPARISONS_DIR.iterdir() if d.is_dir()]
+    assert len(slice_dirs) == 15, (
+        f"expected 15 slices, got {len(slice_dirs)}: {sorted(d.name for d in slice_dirs)}"
+    )
+
+
+def test_cp12_matrix_window_beats_baseline_all_slices() -> None:
+    """WindowOptimalPolicy carbon <= Baseline carbon for all 15 (profile, window) slices.
+
+    This is the dissertation's primary ordering claim: integrated-carbon search
+    (Window) always achieves at least as much savings as running at arrival time
+    (Baseline), because offset=0 is always in Window's candidate set.
+    """
+    assert _CP12_COMPARISONS_DIR.is_dir(), (
+        "cp12 comparisons directory missing — run the sweep first"
+    )
+    slice_dirs = sorted(d for d in _CP12_COMPARISONS_DIR.iterdir() if d.is_dir())
+    assert slice_dirs, "no slice directories found under comparisons/"
+
+    failures: list[str] = []
+    for slice_dir in slice_dirs:
+        comparison_csv = slice_dir / "comparison.csv"
+        assert comparison_csv.exists(), f"missing {comparison_csv}"
+
+        with open(comparison_csv, newline="") as f:
+            rows = {r["policy_name"]: float(r["total_carbon"]) for r in csv.DictReader(f)}
+
+        for policy in ("baseline", "window"):
+            if policy not in rows:
+                failures.append(f"{slice_dir.name}: policy '{policy}' missing from comparison.csv")
+
+        if len(failures) > 0:
+            continue
+
+        b, w = rows["baseline"], rows["window"]
+        if w > b + 1e-9:
+            failures.append(
+                f"{slice_dir.name}: window ({w:.4f}) > baseline ({b:.4f})"
+            )
+
+    assert not failures, "Window-beats-Baseline invariant violated:\n" + "\n".join(failures)
