@@ -1,0 +1,55 @@
+python_version: 3.12.7
+packages:
+  numpy: 1.26.4
+  pandas: 2.2.2
+  matplotlib: 3.9.2
+  pyyaml: 6.0.1
+carbon_trace_sha256: aa350a0532005b58391455036d24347e8d91f03c8f27c3392990938a7c43dacf
+experiment_config:
+  name: cp12-recommendation-matrix
+  description: '4 × 3 × 5 = 60-cell recommendation matrix sweep. Policies: baseline,
+    lowest, window, threshold. Workload profiles: short-queue, long-queue, mixed (full
+    RICC-2010-2 trace). Carbon windows: week-27 representative plus four seasonal
+    7-day slices. Waiting times: 6 h (short queue), 24 h (long queue) — fixed across
+    all runs.
+
+    '
+  random_seed: 42
+  carbon_trace_path: /Users/zain.a/Desktop/Revised FYP/mza16/data/snapshots_2026-02-10_GB-2025-5_minute.csv
+  carbon_windows:
+  - start_hour: 4536
+    window_hours: 168
+  - start_hour: 120
+    window_hours: 168
+  - start_hour: 2304
+    window_hours: 168
+  - start_hour: 4824
+    window_hours: 168
+  - start_hour: 6672
+    window_hours: 168
+  task_traces:
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-short.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: dbf3c02dd5751b5d5260834b0088522278ac9678cc31ff5e26d9364515cd76c5
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-long.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: ebc182c0d2ecb37e7e8dbf476a1b7ddeb83c752ce8f39ffa501ce7460830db26
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-mixed.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: 24d5f6692d52c81fddb9ee29cfd8c238f387a00360ca7de3679dbfadf31fed9c
+  policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+  waiting_times:
+  - 6x24
+  output_dir: /Users/zain.a/Desktop/Revised FYP/mza16/experiments/cp12-matrix
+  generate_charts: false
+started_at: '2026-04-24T19:33:44.662723+00:00'
+ended_at: '2026-04-24T19:35:06.592366+00:00'
+duration_seconds: 81.929643
+run_count: 60

@@ -1,0 +1,2 @@
+policy_name,tasks_executed,tasks_filtered,total_carbon,total_cost,cost_reserved,cost_on_demand,cost_spot,simulation_start_tick,simulation_end_tick,mean_delay_ticks,max_delay_ticks,carbon_trace_path,carbon_trace_hash
+window,4995,0,95949.93853565278,49811.5668,49811.56679999978,0.0,0.0,142,164945,6432.0,17280,/Users/zain.a/Desktop/Revised FYP/mza16/data/snapshots_2026-02-10_GB-2025-5_minute.csv,aa350a0532005b58391455036d24347e8d91f03c8f27c3392990938a7c43dacf

@@ -160,23 +160,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Scheduling policy name (default: baseline).",
     )
 
-    # Instance configuration
-    parser.add_argument(
-        "--reserved-instances",
-        dest="reserved_instances",
-        type=int,
-        default=0,
-        metavar="N",
-        help="Number of reserved compute instances (default: 0).",
-    )
-    parser.add_argument(
-        "--allow-spot",
-        dest="allow_spot",
-        action="store_true",
-        default=False,
-        help="Allow spot instances for overflow (default: False).",
-    )
-
     # Output
     parser.add_argument(
         "--output-dir",
@@ -298,9 +281,6 @@ def _validate(args: argparse.Namespace) -> None:
         if args.explain_task_id is not None and args.explain_task_id < 0:
             errors.append("--explain-task must be non-negative.")
 
-        if args.reserved_instances < 0:
-            errors.append("--reserved-instances must be non-negative.")
-
         if args.random_seed < 0:
             errors.append("--seed must be non-negative.")
 
@@ -371,8 +351,6 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         carbon_window_hours=args.carbon_window_hours,
         waiting_times=waiting_times,
         policy_name=args.policy_name,
-        reserved_instances=args.reserved_instances,
-        allow_spot=args.allow_spot,
         output_dir=args.output_dir,
         verbose=args.verbose,
         random_seed=args.random_seed,

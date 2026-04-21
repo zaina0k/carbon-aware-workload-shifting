@@ -21,8 +21,6 @@ def _make_summary(
         carbon_window_hours=24,
         waiting_times=(720,),
         policy_name=policy_name,
-        reserved_instances=10,
-        allow_spot=False,
         output_dir=Path("experiments/stub"),
         verbose=False,
         random_seed=42,

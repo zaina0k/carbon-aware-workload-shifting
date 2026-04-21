@@ -338,8 +338,6 @@ def _make_config(**overrides) -> SimulationConfig:
         carbon_window_hours=720,
         waiting_times=(4320, 17280),
         policy_name="baseline",
-        reserved_instances=0,
-        allow_spot=False,
         output_dir=Path("/out"),
         verbose=False,
         random_seed=42,
@@ -355,8 +353,6 @@ def test_simulation_config_construction():
     assert cfg.carbon_window_hours == 720
     assert cfg.waiting_times == (4320, 17280)
     assert cfg.policy_name == "baseline"
-    assert cfg.reserved_instances == 0
-    assert cfg.allow_spot is False
     assert cfg.random_seed == 42
     assert cfg.tick_seconds == 5
 
@@ -402,12 +398,6 @@ def test_simulation_config_dual_waiting_times():
     assert len(cfg.waiting_times) == 2
     assert cfg.waiting_times[0] == 4320
     assert cfg.waiting_times[1] == 17280
-
-
-def test_simulation_config_allow_spot_true():
-    cfg = _make_config(allow_spot=True, reserved_instances=2)
-    assert cfg.allow_spot is True
-    assert cfg.reserved_instances == 2
 
 
 def test_simulation_config_source_resolution_minutes_default():

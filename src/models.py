@@ -50,6 +50,15 @@ ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
 SPOT_DISCOUNT_FACTOR: float = 0.40
 """Fraction by which on-demand price is reduced for spot instances."""
 
+DEFAULT_THRESHOLD_INTENSITY: float = 0.150
+"""Default carbon-intensity gate for ThresholdDeferralPolicy, in kgCO2/kWh.
+
+Approximately equal to the GB 2025 annual mean intensity. When current
+intensity is at or below this value, ThresholdDeferralPolicy schedules the
+task immediately; above it, the policy defers to the hourly-aligned minimum
+integrated-carbon slot (WindowOptimalPolicy scan).
+"""
+
 
 class InstanceType(Enum):
     """Compute-instance pricing tier assignable per-task.
@@ -231,8 +240,6 @@ class SimulationConfig:
             two values → (short_queue_ticks, long_queue_ticks). Converted from
             hours at parse time using TICKS_PER_HOUR.
         policy_name: Name of the scheduling policy to use.
-        reserved_instances: Number of reserved compute instances available.
-        allow_spot: Whether spot instances may be used for overflow.
         output_dir: Directory where result CSVs are written.
         verbose: Whether to emit per-tick progress output.
         random_seed: Seed for any non-deterministic behaviour.
@@ -266,8 +273,6 @@ class SimulationConfig:
     carbon_window_hours: int
     waiting_times: tuple[int, ...]
     policy_name: str
-    reserved_instances: int
-    allow_spot: bool
     output_dir: Path
     verbose: bool
     random_seed: int

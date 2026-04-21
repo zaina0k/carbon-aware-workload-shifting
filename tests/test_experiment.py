@@ -286,8 +286,6 @@ def test_enumerate_runs_waiting_times_stored_as_ticks(enumerate_cfg):
 def test_enumerate_runs_defaults_applied(enumerate_cfg):
     runs = _enumerate_runs(enumerate_cfg)
     for run in runs:
-        assert run.reserved_instances == 0
-        assert run.allow_spot is False
         assert run.verbose is False
         assert run.tick_seconds == 5
         assert run.source_resolution_minutes == 5
@@ -547,3 +545,19 @@ def test_main_skip_charts_default_allows_charts(batch_yaml_charts):
     out_dir = Path(meta["experiment"]["output_dir"])
     main([str(batch_yaml_charts)])
     assert (out_dir / "charts").exists()
+
+
+# ---------------------------------------------------------------------------
+# CP12 matrix YAML — sweep enumeration
+# ---------------------------------------------------------------------------
+
+
+def test_cp12_matrix_yaml_enumerates_60_runs():
+    """cp12-matrix.yaml must expand to exactly 60 runs: 4 × 3 × 5 × 1."""
+    yaml_path = Path("experiments/cp12-matrix/cp12-matrix.yaml")
+    cfg = load_experiment_yaml(yaml_path)
+    runs = _enumerate_runs(cfg)
+    assert len(runs) == 60, (
+        f"Expected 60 runs (4 policies × 3 profiles × 5 windows × 1 waiting), "
+        f"got {len(runs)}"
+    )

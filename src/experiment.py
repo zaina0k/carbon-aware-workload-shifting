@@ -186,10 +186,6 @@ def main(argv: list[str] | None = None) -> None:
     _run_experiment(cfg)
 
 
-if __name__ == "__main__":
-    main()
-
-
 _TRACKED_PACKAGES: tuple[str, ...] = ("numpy", "pandas", "matplotlib", "PyYAML")
 
 
@@ -366,8 +362,6 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                         carbon_window_hours=window.window_hours,
                         waiting_times=waiting_ticks,
                         policy_name=policy,
-                        reserved_instances=0,
-                        allow_spot=False,
                         output_dir=cfg.output_dir / "runs" / dir_name,
                         verbose=False,
                         random_seed=cfg.random_seed,
@@ -448,3 +442,7 @@ def _validate_policies(policies: tuple[str, ...]) -> None:
                 "duplicates cause slice-key collisions in run output dirs"
             )
         seen.add(name)
+
+
+if __name__ == "__main__":
+    main()
