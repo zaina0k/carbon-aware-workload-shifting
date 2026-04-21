@@ -1,0 +1,34 @@
+experiment:
+  name: cp12-recommendation-matrix
+  description: >
+    4 × 3 × 5 = 60-cell recommendation matrix sweep.
+    Policies: baseline, lowest, window, threshold.
+    Workload profiles: short-queue, long-queue, mixed (full RICC-2010-2 trace).
+    Carbon windows: week-27 representative plus four seasonal 7-day slices.
+    Waiting times: 6 h (short queue), 24 h (long queue) — fixed across all runs.
+  random_seed: 42
+  output_dir: experiments/cp12-matrix
+  generate_charts: false
+
+carbon_trace: data/snapshots_2026-02-10_GB-2025-5_minute.csv
+
+carbon_windows:
+  - {start_hour: 4536, window_hours: 168}  # week-27  2025-07-09 (CP7 canonical)
+  - {start_hour: 120,  window_hours: 168}  # winter   2025-01-06
+  - {start_hour: 2304, window_hours: 168}  # spring   2025-04-07
+  - {start_hour: 4824, window_hours: 168}  # summer   2025-07-21
+  - {start_hour: 6672, window_hours: 168}  # autumn   2025-10-06
+
+task_traces:
+  - {path: data/profiles/ricc-short.csv, start_tick: 604800, window_ticks: 120960}
+  - {path: data/profiles/ricc-long.csv,  start_tick: 604800, window_ticks: 120960}
+  - {path: data/profiles/ricc-mixed.csv, start_tick: 604800, window_ticks: 120960}
+
+policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+
+waiting_times:
+  - "6x24"
