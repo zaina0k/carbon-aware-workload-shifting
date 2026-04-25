@@ -305,7 +305,7 @@ def _run_single_config(
         )
 
     carbon_trace = load_carbon_trace(config)
-    tasks = load_tasks(config)
+    tasks = load_tasks(config, mix=config.instance_mix, seed=config.random_seed)
     policy = POLICY_REGISTRY[config.policy_name]()
 
     summary, results = run_simulation(config, carbon_trace, tasks, policy)
