@@ -1,0 +1,42 @@
+# Instance Mix + Spot Preemption Pilot Experiment
+# 1 profile × 1 window × 4 policies × 3 mixes × 3 rates = 36 runs
+#
+# DO NOT run this experiment during CI — 36 runs × ~10 min each ≈ 6 hours wallclock.
+# Run manually: python -m src.experiment experiments/instance-mix-pilot/instance-mix-pilot.yaml --skip-charts
+# Then build the matrix: python scripts/build_matrix.py --runs-dir experiments/instance-mix-pilot/runs
+# Then plot: python scripts/plot_instance_mix.py
+
+experiment:
+  name: instance-mix-pilot
+  description: >
+    Pilot sweep over instance mix and spot preemption rate on the mixed
+    workload profile (week 27, canonical reference window). Produces Chapter 6
+    empirical evidence for the (policy × instance mix × preemption rate)
+    recommendation. Three instance mixes (reserved-only, 1% spot, 10% spot)
+    crossed with three preemption rates (0%, 1%, 5% per hour) and four
+    scheduling policies.
+  random_seed: 42
+  output_dir: experiments/instance-mix-pilot
+  generate_charts: false
+
+carbon_trace: data/snapshots_2026-02-10_GB-2025-5_minute.csv
+
+carbon_windows:
+  - start_hour: 4536   # week 27 — canonical reference week
+    window_hours: 168
+
+task_traces:
+  - path: data/profiles/ricc-mixed.csv
+    start_tick: 604800   # canonical week-27 RICC slice
+    window_ticks: 120960
+
+policies: [baseline, lowest, window, threshold]
+
+waiting_times: ["6x24"]   # 6h short queue / 24h long queue
+
+instance_mixes:
+  - {name: reserved-only,    reserved: 1.00, on_demand: 0.00, spot: 0.00}
+  - {name: mixed-1pct-spot,  reserved: 0.79, on_demand: 0.20, spot: 0.01}
+  - {name: mixed-10pct-spot, reserved: 0.70, on_demand: 0.20, spot: 0.10}
+
+preemption_rates_per_hour: [0.0, 0.01, 0.05]
