@@ -1,0 +1,48 @@
+python_version: 3.12.7
+packages:
+  numpy: 1.26.4
+  pandas: 2.2.2
+  matplotlib: 3.9.2
+  pyyaml: 6.0.1
+carbon_trace_sha256: aa350a0532005b58391455036d24347e8d91f03c8f27c3392990938a7c43dacf
+experiment_config:
+  name: dissertation-matrix
+  description: 'Full dissertation recommendation-matrix sweep. Three workload profiles
+    (short, long, mixed) × four seasonal windows (winter week 4, spring week 16, summer
+    week 28, autumn week 40) × three instance mixes (all-reserved, mixed-balanced,
+    spot-heavy) × four scheduling policies × two deferral windows (6 h and 24 h uniform)
+    × one preemption rate (0.01/hr). 288 total runs.
+
+    '
+  random_seed: 42
+  carbon_trace_path: /Users/zain.a/Desktop/Revised FYP/mza16/data/snapshots_2026-02-10_GB-2025-5_minute.csv
+  carbon_windows:
+  - start_hour: 0
+    window_hours: 168
+  task_traces:
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-short.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: dbf3c02dd5751b5d5260834b0088522278ac9678cc31ff5e26d9364515cd76c5
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-long.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: ebc182c0d2ecb37e7e8dbf476a1b7ddeb83c752ce8f39ffa501ce7460830db26
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-mixed.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: 24d5f6692d52c81fddb9ee29cfd8c238f387a00360ca7de3679dbfadf31fed9c
+  policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+  waiting_times:
+  - '6'
+  - '24'
+  output_dir: /Users/zain.a/Desktop/Revised FYP/mza16/experiments/dissertation-matrix
+  generate_charts: true
+started_at: '2026-04-25T22:29:26.621407+00:00'
+ended_at: '2026-04-25T22:36:35.822207+00:00'
+duration_seconds: 429.2008
+run_count: 288

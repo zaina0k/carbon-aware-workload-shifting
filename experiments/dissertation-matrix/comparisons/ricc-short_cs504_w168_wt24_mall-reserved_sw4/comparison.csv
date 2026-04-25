@@ -1,0 +1,5 @@
+policy_name,total_carbon,pct_vs_baseline,mean_delay_ticks,delay_p95,carbon_rank,on_pareto_frontier
+baseline,6939.449592902778,0.0,0.0,0.0,3,True
+lowest,2595.904913083333,-62.592063270576126,7752.5523520485585,17092.25,1,True
+window,2610.0813205694444,-62.38777606744391,7845.159332321699,17280.0,2,False
+threshold,6939.449592902778,0.0,0.0,0.0,4,True
