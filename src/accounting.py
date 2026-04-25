@@ -26,20 +26,30 @@ class CarbonAccountant:
     Stateless — delegates directly to CarbonTrace.total_carbon().
     """
 
-    def compute(self, task: Task, actual_start_tick: int, trace: CarbonTrace) -> float:
+    def compute(
+        self,
+        task: Task,
+        actual_start_tick: int,
+        trace: CarbonTrace,
+        completed_ticks: int | None = None,
+    ) -> float:
         """Return total carbon cost for a task execution in kgCO2.
 
-        Uses the formula: sum(tick_intensities[start:start+duration]) * cpus.
+        Uses the formula: sum(tick_intensities[start:start+ticks]) * cpus,
+        where ticks is completed_ticks when provided, else task.duration_ticks.
 
         Args:
             task: The task that executed.
             actual_start_tick: Tick at which execution actually began.
             trace: Carbon intensity trace for the simulation window.
+            completed_ticks: Ticks the task actually ran (< duration_ticks for
+                preempted tasks). Defaults to task.duration_ticks when None.
 
         Returns:
             Carbon cost in kgCO2.
         """
-        return trace.total_carbon(actual_start_tick, task.duration_ticks, task.cpus)
+        ticks = completed_ticks if completed_ticks is not None else task.duration_ticks
+        return trace.total_carbon(actual_start_tick, ticks, task.cpus)
 
 
 class CostAccountant:
@@ -62,16 +72,19 @@ class CostAccountant:
             InstanceType.SPOT: config.price_spot,
         }
 
-    def compute(self, task: Task) -> float:
+    def compute(self, task: Task, completed_ticks: int | None = None) -> float:
         """Return monetary cost for a task execution in £.
 
         Args:
             task: The task that executed; its instance_type selects the rate.
+            completed_ticks: Ticks the task actually ran (< duration_ticks for
+                preempted tasks). Defaults to task.duration_ticks when None.
 
         Returns:
             Monetary cost in £.
         """
-        cpu_hours = task.cpus * task.duration_ticks / TICKS_PER_HOUR
+        ticks = completed_ticks if completed_ticks is not None else task.duration_ticks
+        cpu_hours = task.cpus * ticks / TICKS_PER_HOUR
         return cpu_hours * self._prices[task.instance_type]
 
 
@@ -124,8 +137,8 @@ class AccountingEngine:
         task = entry.task
         decision = entry.decision
         actual_completed = completed_ticks if completed_ticks is not None else task.duration_ticks
-        carbon_cost = self._carbon.compute(task, actual_start_tick, self._trace)
-        money_cost = self._cost.compute(task)
+        carbon_cost = self._carbon.compute(task, actual_start_tick, self._trace, actual_completed)
+        money_cost = self._cost.compute(task, actual_completed)
         result = TaskResult(
             task_id=task.task_id,
             arrival_tick=task.arrival_tick,

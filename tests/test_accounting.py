@@ -592,3 +592,89 @@ def test_accounting_engine_finalise_per_type_cost_empty_run():
     assert summary.cost_on_demand == 0.0
     assert summary.cost_spot == 0.0
     assert summary.total_cost == 0.0
+
+
+# ---------------------------------------------------------------------------
+# Partial-completion accounting (Inc 5)
+# ---------------------------------------------------------------------------
+
+
+def test_partial_completion_full_task_unchanged():
+    """Non-preempted task: carbon and cost match pre-preemption formula."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    entry = make_queue_entry(task, scheduled_tick=0)
+    result = engine.record(entry, actual_start_tick=0, preempted=False)
+    assert result.carbon_cost == pytest.approx(0.1 * TICKS_PER_HOUR)
+    assert result.money_cost == pytest.approx(RESERVED_PRICE_PER_CPU_HOUR)
+
+
+def test_partial_completion_half_duration_half_cost():
+    """Preempted at 50%: carbon and cost are each 50% of the full values."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    entry = make_queue_entry(task, scheduled_tick=0)
+
+    engine_full = AccountingEngine(config=config, trace=trace)
+    full = engine_full.record(entry, actual_start_tick=0, preempted=False)
+
+    engine_half = AccountingEngine(config=config, trace=trace)
+    half = engine_half.record(
+        entry, actual_start_tick=0, preempted=True, completed_ticks=TICKS_PER_HOUR // 2
+    )
+
+    assert half.carbon_cost == pytest.approx(full.carbon_cost * 0.5)
+    assert half.money_cost == pytest.approx(full.money_cost * 0.5)
+
+
+def test_partial_completion_zero_ticks_zero_cost():
+    """Preempted at tick 0: carbon = 0, cost = 0."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=2, instance_type=InstanceType.SPOT)
+    entry = make_queue_entry(task, scheduled_tick=0)
+    result = engine.record(entry, actual_start_tick=0, preempted=True, completed_ticks=0)
+    assert result.carbon_cost == pytest.approx(0.0)
+    assert result.money_cost == pytest.approx(0.0)
+
+
+def test_partial_completion_sum_invariant():
+    """sum(r.carbon_cost) == summary.total_carbon for a mixed preempted/full run."""
+    trace = make_trace([0.1] * 4000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+
+    full_task = make_task(task_id=1, duration_ticks=TICKS_PER_HOUR, cpus=1)
+    preempted_task = make_task(task_id=2, duration_ticks=TICKS_PER_HOUR, cpus=2)
+    engine.record(make_queue_entry(full_task, scheduled_tick=0), actual_start_tick=0)
+    engine.record(
+        make_queue_entry(preempted_task, scheduled_tick=0),
+        actual_start_tick=0,
+        preempted=True,
+        completed_ticks=TICKS_PER_HOUR // 3,
+    )
+
+    results, summary = engine.finalise()
+    assert summary.total_carbon == pytest.approx(sum(r.carbon_cost for r in results))
+
+
+def test_partial_completion_preempted_cost_less_than_full():
+    """Preempted spot task costs less than a full-duration spot task."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT)
+    entry = make_queue_entry(task, scheduled_tick=0)
+
+    engine_full = AccountingEngine(config=config, trace=trace)
+    full = engine_full.record(entry, actual_start_tick=0, preempted=False)
+
+    engine_preempted = AccountingEngine(config=config, trace=trace)
+    preempted = engine_preempted.record(
+        entry, actual_start_tick=0, preempted=True, completed_ticks=TICKS_PER_HOUR // 4
+    )
+
+    assert preempted.money_cost < full.money_cost
