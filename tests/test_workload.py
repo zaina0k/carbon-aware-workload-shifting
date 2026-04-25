@@ -9,6 +9,7 @@ from src.models import (
     SHORT_QUEUE_THRESHOLD,
     TICK_SECONDS,
     TICKS_PER_HOUR,
+    InstanceMix,
     InstanceType,
     SimulationConfig,
     Task,
@@ -444,3 +445,53 @@ def test_load_tasks_rejects_unknown_instance_type(tmp_path: Path) -> None:
     path = _write_csv(tmp_path, csv)
     with pytest.raises(ValueError, match="instance_type"):
         load_tasks(_make_config(path))
+
+
+# ---------------------------------------------------------------------------
+# load_tasks — instance-mix override (Inc 3)
+# ---------------------------------------------------------------------------
+
+
+def test_mix_override_deterministic_same_seed(tmp_path: Path) -> None:
+    path = _write_csv(tmp_path, _VALID_CSV)
+    mix = InstanceMix(reserved_frac=0.5, on_demand_frac=0.3, spot_frac=0.2)
+    tasks_a = load_tasks(_make_config(path), mix=mix, seed=7)
+    tasks_b = load_tasks(_make_config(path), mix=mix, seed=7)
+    assert [t.instance_type for t in tasks_a] == [t.instance_type for t in tasks_b]
+
+
+def test_mix_override_observed_fractions_within_tolerance(tmp_path: Path) -> None:
+    n = 10_000
+    rows = "\n".join("0.0,600.0,1" for _ in range(n))
+    path = _write_csv(tmp_path, f"arrival_time,length,cpus\n{rows}\n")
+    mix = InstanceMix(reserved_frac=0.6, on_demand_frac=0.3, spot_frac=0.1)
+    tasks = load_tasks(_make_config(path), mix=mix, seed=42)
+    assert len(tasks) == n
+    n_reserved = sum(1 for t in tasks if t.instance_type is InstanceType.RESERVED)
+    n_on_demand = sum(1 for t in tasks if t.instance_type is InstanceType.ON_DEMAND)
+    n_spot = sum(1 for t in tasks if t.instance_type is InstanceType.SPOT)
+    assert abs(n_reserved / n - 0.6) < 0.02
+    assert abs(n_on_demand / n - 0.3) < 0.02
+    assert abs(n_spot / n - 0.1) < 0.02
+
+
+def test_mix_none_preserves_csv_instance_type_column(tmp_path: Path) -> None:
+    csv = textwrap.dedent("""\
+        arrival_time,length,cpus,instance_type
+        0.0,6300.0,1,reserved
+        100.0,6300.0,2,on_demand
+        200.0,6300.0,4,spot
+    """)
+    path = _write_csv(tmp_path, csv)
+    tasks = load_tasks(_make_config(path), mix=None, seed=0)
+    assert [t.instance_type for t in tasks] == [
+        InstanceType.RESERVED,
+        InstanceType.ON_DEMAND,
+        InstanceType.SPOT,
+    ]
+
+
+def test_mix_none_no_column_defaults_to_reserved(tmp_path: Path) -> None:
+    path = _write_csv(tmp_path, _VALID_CSV)
+    tasks = load_tasks(_make_config(path), mix=None, seed=0)
+    assert all(t.instance_type is InstanceType.RESERVED for t in tasks)

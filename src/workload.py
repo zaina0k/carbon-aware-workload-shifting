@@ -6,6 +6,8 @@ the minimum duration threshold, classifies tasks by duration and
 resource requirements, and assigns waiting windows.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +17,7 @@ from src.models import (
     SHORT_QUEUE_THRESHOLD,
     TICK_SECONDS,
     TICKS_PER_HOUR,
+    InstanceMix,
     InstanceType,
     SimulationConfig,
     Task,
@@ -248,7 +251,11 @@ def _apply_task_window(df: pd.DataFrame, config: SimulationConfig) -> pd.DataFra
     return filtered
 
 
-def load_tasks(config: SimulationConfig) -> list[Task]:
+def load_tasks(
+    config: SimulationConfig,
+    mix: InstanceMix | None = None,
+    seed: int = 0,
+) -> list[Task]:
     """Load, validate, filter, and classify tasks from a task trace CSV.
 
     Reads the CSV at config.task_trace_path, validates schema, converts
@@ -256,10 +263,19 @@ def load_tasks(config: SimulationConfig) -> list[Task]:
     applies the arrival-tick window from config, and constructs fully
     classified Task objects.
 
+    When ``mix`` is provided, each surviving task's ``instance_type`` is
+    overridden by drawing from ``[RESERVED, ON_DEMAND, SPOT]`` with
+    probabilities from the mix using ``numpy.random.default_rng(seed)``.
+    When ``mix`` is ``None``, the CSV column (or RESERVED default) is used
+    unchanged.
+
     Args:
         config: Simulation configuration supplying the task trace path,
             waiting_times for queue/window assignment, and task windowing
             parameters (task_start_tick, task_window_ticks).
+        mix: Optional instance-mix override applied after filtering.
+        seed: RNG seed used when ``mix`` is provided; typically the run's
+            ``SimulationConfig.random_seed``.
 
     Returns:
         List of Task objects in CSV row order (after filtering).
@@ -271,6 +287,17 @@ def load_tasks(config: SimulationConfig) -> list[Task]:
     df = _load_raw_tasks(config.task_trace_path)
     df = _filter_short_tasks(df)
     df = _apply_task_window(df, config)
+
+    if mix is not None and len(df) > 0:
+        rng = np.random.default_rng(seed)
+        type_values = [it.value for it in (InstanceType.RESERVED, InstanceType.ON_DEMAND, InstanceType.SPOT)]
+        chosen = rng.choice(
+            type_values,
+            size=len(df),
+            p=[mix.reserved_frac, mix.on_demand_frac, mix.spot_frac],
+        )
+        df = df.copy()
+        df["instance_type"] = chosen
 
     tasks: list[Task] = []
     for row in df.itertuples(index=False):
