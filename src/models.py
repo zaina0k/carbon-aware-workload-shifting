@@ -203,12 +203,12 @@ class CarbonTrace:
     """
 
     name: str
-    source_intensities: np.ndarray
-    tick_intensities: np.ndarray
+    source_intensities: np.ndarray  # type: ignore[type-arg]  # bare ndarray; full generic params would require numpy stubs upgrade
+    tick_intensities: np.ndarray  # type: ignore[type-arg]
     start_index: int
     ticks_per_hour: int
 
-    def subtrace(self, start_tick: int, length: int) -> np.ndarray:
+    def subtrace(self, start_tick: int, length: int) -> np.ndarray:  # type: ignore[type-arg]
         """Return a slice of tick_intensities for policy evaluation.
 
         Args:
