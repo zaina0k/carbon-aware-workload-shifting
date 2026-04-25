@@ -371,6 +371,27 @@ def test_enumerate_runs_empty_new_axes_count_unchanged(tmp_path):
     assert len(_enumerate_runs(cfg_explicit)) == 2
 
 
+# ---------------------------------------------------------------------------
+# preemption_rates_per_hour axis (Inc 7)
+# ---------------------------------------------------------------------------
+
+
+def test_enumerate_runs_preemption_rates_multiply_count(tmp_path):
+    """preemption_rates_per_hour: [0.0, 0.01, 0.05] produces 3 × base count."""
+    cfg = _base_cfg(tmp_path, preemption_rates_per_hour=(0.0, 0.01, 0.05))
+    runs = _enumerate_runs(cfg)
+    # base = 1 policy × 1 task × 1 window × 1 waiting = 1; × 3 rates = 3
+    assert len(runs) == 3
+
+
+def test_enumerate_runs_preemption_rate_propagated_to_sim_config(tmp_path):
+    """Each run's preemption_rate_per_hour matches its axis value."""
+    rates = (0.0, 0.01, 0.05)
+    cfg = _base_cfg(tmp_path, preemption_rates_per_hour=rates)
+    runs = _enumerate_runs(cfg)
+    assert [r.preemption_rate_per_hour for r in runs] == list(rates)
+
+
 def test_enumerate_runs_field_mapping(enumerate_cfg):
     runs = _enumerate_runs(enumerate_cfg)
     r = runs[0]  # baseline, alpha, (0, 168), 6x24

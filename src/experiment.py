@@ -101,6 +101,12 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
     raw_weeks = raw.get("start_weeks", []) or []
     start_weeks: tuple[int, ...] = tuple(int(w) for w in raw_weeks)
 
+    # --- preemption_rates_per_hour (optional; defaults to [0.0]) ---
+    raw_rates = raw.get("preemption_rates_per_hour")
+    preemption_rates: tuple[float, ...] = (
+        tuple(float(r) for r in raw_rates) if raw_rates is not None else (0.0,)
+    )
+
     return ExperimentConfig(
         name=name,
         description=description,
@@ -114,6 +120,7 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         generate_charts=generate_charts,
         instance_mixes=instance_mixes,
         start_weeks=start_weeks,
+        preemption_rates_per_hour=preemption_rates,
     )
 
 
@@ -362,6 +369,7 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
     """
     mixes: list[InstanceMix | None] = list(cfg.instance_mixes) if cfg.instance_mixes else [None]
     weeks: list[int | None] = list(cfg.start_weeks) if cfg.start_weeks else [None]
+    use_rate_tag = len(cfg.preemption_rates_per_hour) > 1
 
     runs: list[SimulationConfig] = []
     for policy in cfg.policies:
@@ -374,30 +382,33 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                             carbon_start = (week - 1) * 168 if week is not None else window.start_hour
                             mix_tag = f"_m{mix.name}" if mix is not None else ""
                             week_tag = f"_sw{week}" if week is not None else ""
-                            dir_name = (
-                                f"{policy}_{task.path.stem}"
-                                f"_cs{carbon_start}"
-                                f"_w{window.window_hours}"
-                                f"_wt{waiting_str}"
-                                f"{mix_tag}{week_tag}"
-                            )
-                            runs.append(SimulationConfig(
-                                carbon_trace_path=cfg.carbon_trace_path,
-                                task_trace_path=task.path,
-                                carbon_start_hour=carbon_start,
-                                carbon_window_hours=window.window_hours,
-                                waiting_times=waiting_ticks,
-                                policy_name=policy,
-                                output_dir=cfg.output_dir / "runs" / dir_name,
-                                verbose=False,
-                                random_seed=cfg.random_seed,
-                                tick_seconds=5,
-                                source_resolution_minutes=5,
-                                task_start_tick=task.start_tick,
-                                task_window_ticks=task.window_ticks,
-                                explain_task_id=None,
-                                instance_mix=mix,
-                            ))
+                            for rate in cfg.preemption_rates_per_hour:
+                                rate_tag = f"_pr{rate}" if use_rate_tag else ""
+                                dir_name = (
+                                    f"{policy}_{task.path.stem}"
+                                    f"_cs{carbon_start}"
+                                    f"_w{window.window_hours}"
+                                    f"_wt{waiting_str}"
+                                    f"{mix_tag}{week_tag}{rate_tag}"
+                                )
+                                runs.append(SimulationConfig(
+                                    carbon_trace_path=cfg.carbon_trace_path,
+                                    task_trace_path=task.path,
+                                    carbon_start_hour=carbon_start,
+                                    carbon_window_hours=window.window_hours,
+                                    waiting_times=waiting_ticks,
+                                    policy_name=policy,
+                                    output_dir=cfg.output_dir / "runs" / dir_name,
+                                    verbose=False,
+                                    random_seed=cfg.random_seed,
+                                    tick_seconds=5,
+                                    source_resolution_minutes=5,
+                                    task_start_tick=task.start_tick,
+                                    task_window_ticks=task.window_ticks,
+                                    explain_task_id=None,
+                                    instance_mix=mix,
+                                    preemption_rate_per_hour=rate,
+                                ))
     return runs
 
 

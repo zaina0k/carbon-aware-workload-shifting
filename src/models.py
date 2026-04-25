@@ -551,6 +551,7 @@ class ExperimentConfig:
     generate_charts: bool = True
     instance_mixes: tuple[InstanceMix, ...] = ()
     start_weeks: tuple[int, ...] = ()
+    preemption_rates_per_hour: tuple[float, ...] = (0.0,)
 
     def __post_init__(self) -> None:
         if not self.carbon_windows:
