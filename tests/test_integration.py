@@ -21,7 +21,9 @@ import yaml
 from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
 from src.experiment import run_experiment
 from src.main import main
-from src.models import TICKS_PER_HOUR, SimulationConfig
+from src.models import TICKS_PER_HOUR, InstanceMix, SimulationConfig
+from src.policy import BaselinePolicy, POLICY_REGISTRY
+from src.simulator import run_simulation
 from src.workload import load_tasks
 
 _SMOKE_CARBON = Path("tests/fixtures/cp9_smoke_carbon.csv")
@@ -1011,6 +1013,66 @@ def test_cp12_matrix_sweep_produces_15_slices() -> None:
     assert len(slice_dirs) == 15, (
         f"expected 15 slices, got {len(slice_dirs)}: {sorted(d.name for d in slice_dirs)}"
     )
+
+
+# ---------------------------------------------------------------------------
+# CP13 — Seeded preemption determinism (Inc 9)
+# ---------------------------------------------------------------------------
+
+
+def test_cp13_seeded_preemption_reproducible() -> None:
+    """Two runs with identical seed produce byte-identical TaskResult sequences."""
+    config = SimulationConfig(
+        carbon_trace_path=Path("data/small-GB-5min.csv"),
+        task_trace_path=Path("data/small-ricc-input.csv"),
+        carbon_start_hour=0,
+        carbon_window_hours=1,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        output_dir=Path("experiments/out"),
+        verbose=False,
+        random_seed=99,
+        tick_seconds=5,
+        preemption_rate_per_hour=0.05,
+    )
+    all_spot = InstanceMix(reserved_frac=0.0, on_demand_frac=0.0, spot_frac=1.0)
+    trace = load_carbon_trace(config)
+    tasks = load_tasks(config, mix=all_spot, seed=config.random_seed)
+    policy = BaselinePolicy()
+
+    _, results_a = run_simulation(config, trace, tasks, policy)
+    _, results_b = run_simulation(config, trace, tasks, policy)
+
+    assert len(results_a) == len(results_b)
+    for ra, rb in zip(results_a, results_b):
+        assert ra.task_id == rb.task_id
+        assert ra.preempted == rb.preempted
+        assert ra.completed_ticks == rb.completed_ticks
+        assert ra.carbon_cost == pytest.approx(rb.carbon_cost)
+
+
+def test_cp13_preemption_rate_zero_invariance_on_canonical_baseline() -> None:
+    """preemption_rate_per_hour=0.0 preserves the CP9 canonical baseline total_carbon."""
+    config = SimulationConfig(
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
+        carbon_start_hour=4536,
+        carbon_window_hours=168,
+        waiting_times=(6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR),
+        policy_name="baseline",
+        output_dir=Path("experiments/out"),
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+        source_resolution_minutes=5,
+        task_start_tick=604800,
+        task_window_ticks=120960,
+        preemption_rate_per_hour=0.0,
+    )
+    trace = load_carbon_trace(config)
+    tasks = load_tasks(config)
+    summary, _ = run_simulation(config, trace, tasks, POLICY_REGISTRY["baseline"]())
+    assert abs(summary.total_carbon - _CANONICAL_TOTALS["baseline"]) <= 1e-6
 
 
 def test_cp12_matrix_window_beats_baseline_all_slices() -> None:
