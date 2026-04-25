@@ -214,8 +214,7 @@ class VisualisationEngine:
         policies = [r.summary.policy_name for r in comparison.reports]
         carbon = [r.summary.total_carbon for r in comparison.reports]
         delay_hours = [
-            r.summary.mean_delay_ticks / TICKS_PER_HOUR
-            for r in comparison.reports
+            r.summary.mean_delay_ticks / TICKS_PER_HOUR for r in comparison.reports
         ]
         colours = [policy_color(p) for p in policies]
 
@@ -258,7 +257,9 @@ class VisualisationEngine:
             y = report.summary.total_carbon
             colour = policy_color(policy_name)
             if policy_name in frontier:
-                ax.scatter(x, y, s=80, color=colour, edgecolor=colour, label=policy_name)
+                ax.scatter(
+                    x, y, s=80, color=colour, edgecolor=colour, label=policy_name
+                )
             else:
                 ax.scatter(
                     x, y, s=80, facecolors="none", edgecolor=colour, label=policy_name
@@ -405,7 +406,10 @@ class VisualisationEngine:
         )
 
         fig, (ax_top, ax_bot) = plt.subplots(
-            2, 1, sharex=True, figsize=(9, max(5.0, 0.12 * len(ordered) + 2.0)),
+            2,
+            1,
+            sharex=True,
+            figsize=(9, max(5.0, 0.12 * len(ordered) + 2.0)),
             gridspec_kw={"height_ratios": [1, 3]},
         )
         intensities = trace.tick_intensities
@@ -419,9 +423,7 @@ class VisualisationEngine:
         ax_bot.set_ylabel("Task (sorted by " + sort_by + ")")
         ax_bot.invert_yaxis()
 
-        heading = (
-            f"{title} (showing {max_tasks} of {total})" if truncated else title
-        )
+        heading = f"{title} (showing {max_tasks} of {total})" if truncated else title
         fig.suptitle(heading)
         fig.tight_layout()
         return self._finalise(fig, name)
@@ -538,10 +540,7 @@ class VisualisationEngine:
         for policy_name, results in policy_results.items():
             by_id = {tr.task_id: tr for tr in results}
             delta_step = np.array(
-                [
-                    base.carbon_cost - by_id[base.task_id].carbon_cost
-                    for base in ordered
-                ]
+                [base.carbon_cost - by_id[base.task_id].carbon_cost for base in ordered]
             )
             cumulative_savings = np.cumsum(delta_step)
             ax.plot(

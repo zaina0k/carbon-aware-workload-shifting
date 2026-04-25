@@ -104,9 +104,7 @@ def _load_raw_carbon(path: Path) -> np.ndarray:
     try:
         df = pd.read_csv(path)
     except Exception as exc:
-        raise ValueError(
-            f"carbon_data: could not read '{path}': {exc}"
-        ) from exc
+        raise ValueError(f"carbon_data: could not read '{path}': {exc}") from exc
 
     if CARBON_COLUMN not in df.columns:
         raise ValueError(

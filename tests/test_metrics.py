@@ -132,9 +132,9 @@ def test_from_run_per_resource_class_breakdown():
     #   small: cpus <= 4  |  medium: 5 <= cpus <= 16  |  large: cpus > 16
     summary = _make_summary()
     task_results = [
-        _make_task_result(task_id=0, cpus=1),   # small
-        _make_task_result(task_id=1, cpus=4),   # small (upper boundary)
-        _make_task_result(task_id=2, cpus=5),   # medium (lower boundary)
+        _make_task_result(task_id=0, cpus=1),  # small
+        _make_task_result(task_id=1, cpus=4),  # small (upper boundary)
+        _make_task_result(task_id=2, cpus=5),  # medium (lower boundary)
         _make_task_result(task_id=3, cpus=16),  # medium (upper boundary)
         _make_task_result(task_id=4, cpus=17),  # large (lower boundary)
         _make_task_result(task_id=5, cpus=64),  # large

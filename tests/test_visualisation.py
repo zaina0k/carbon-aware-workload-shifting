@@ -236,7 +236,12 @@ def test_plot_carbon_vs_delay_marks_dominated_hollow(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from src.metrics import EvaluationReport
-    from src.models import SimulationConfig, SimulationSummary, TaskResult, TICKS_PER_HOUR
+    from src.models import (
+        SimulationConfig,
+        SimulationSummary,
+        TaskResult,
+        TICKS_PER_HOUR,
+    )
 
     def make_summary(name: str, carbon: float, delay: float) -> SimulationSummary:
         cfg = SimulationConfig(
@@ -314,9 +319,7 @@ def test_plot_carbon_vs_delay_writes_valid_png(
         img.verify()
 
 
-def test_plot_task_trace_renders_50_tasks(
-    tmp_path: Path, many_task_results
-) -> None:
+def test_plot_task_trace_renders_50_tasks(tmp_path: Path, many_task_results) -> None:
     engine = VisualisationEngine(tmp_path)
     subset = many_task_results[:50]
     path = engine.plot_task_trace(subset, max_tasks=50)
@@ -413,9 +416,7 @@ def test_plot_decision_overlay_writes_valid_png(
         img.verify()
 
 
-def _build_task_results(
-    policy: str, carbon_per_task: list[float]
-) -> list:
+def _build_task_results(policy: str, carbon_per_task: list[float]) -> list:
     from src.models import TaskResult
 
     out = []
@@ -514,9 +515,7 @@ def test_plot_savings_waterfall_writes_valid_png(tmp_path: Path) -> None:
     lowest = _build_task_results("lowest", [0.5, 1.5, 2.5])
     window = _build_task_results("window", [0.3, 1.0, 2.0])
     engine = VisualisationEngine(tmp_path)
-    path = engine.plot_savings_waterfall(
-        baseline, {"lowest": lowest, "window": window}
-    )
+    path = engine.plot_savings_waterfall(baseline, {"lowest": lowest, "window": window})
     assert path.is_file()
     with Image.open(path) as img:
         img.verify()
@@ -539,13 +538,8 @@ def test_plot_decision_overlay_truncation_banner(
 
     monkeypatch.setattr(VisualisationEngine, "_finalise", capture)
     engine = VisualisationEngine(tmp_path)
-    engine.plot_decision_overlay(
-        small_carbon_trace, many_task_results, max_tasks=50
-    )
+    engine.plot_decision_overlay(small_carbon_trace, many_task_results, max_tasks=50)
     assert "50 of 60" in captured["suptitle"]
-
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -553,7 +547,12 @@ def test_plot_decision_overlay_truncation_banner(
 # ---------------------------------------------------------------------------
 
 
-def _explain_result(task_id: int = 42, scheduled_offset: int = 720, carbon: float = 1.5, policy_name: str = "window") -> TaskResult:
+def _explain_result(
+    task_id: int = 42,
+    scheduled_offset: int = 720,
+    carbon: float = 1.5,
+    policy_name: str = "window",
+) -> TaskResult:
     return TaskResult(
         task_id=task_id,
         arrival_tick=0,

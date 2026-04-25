@@ -1,7 +1,5 @@
 """Tests for src/scheduler.py — QueueEntry dataclass and Scheduler submit/release logic."""
 
-import pytest
-
 from src.models import ScheduleDecision, Task
 from src.scheduler import QueueEntry, Scheduler
 
@@ -11,7 +9,9 @@ from src.scheduler import QueueEntry, Scheduler
 # ---------------------------------------------------------------------------
 
 
-def make_task(task_id: int, arrival_tick: int = 0, duration_ticks: int = 60, cpus: int = 1) -> Task:
+def make_task(
+    task_id: int, arrival_tick: int = 0, duration_ticks: int = 60, cpus: int = 1
+) -> Task:
     return Task(
         task_id=task_id,
         arrival_tick=arrival_tick,
@@ -24,7 +24,9 @@ def make_task(task_id: int, arrival_tick: int = 0, duration_ticks: int = 60, cpu
     )
 
 
-def make_decision(start_offset: int = 0, policy_name: str = "baseline") -> ScheduleDecision:
+def make_decision(
+    start_offset: int = 0, policy_name: str = "baseline"
+) -> ScheduleDecision:
     return ScheduleDecision(
         start_offset=start_offset,
         estimated_carbon=0.5,
@@ -42,23 +44,34 @@ def make_decision(start_offset: int = 0, policy_name: str = "baseline") -> Sched
 
 def test_queue_entry_stores_task():
     task = make_task(1)
-    entry = QueueEntry(task=task, scheduled_tick=5, insertion_order=0, decision=make_decision())
+    entry = QueueEntry(
+        task=task, scheduled_tick=5, insertion_order=0, decision=make_decision()
+    )
     assert entry.task is task
 
 
 def test_queue_entry_stores_scheduled_tick():
-    entry = QueueEntry(task=make_task(1), scheduled_tick=42, insertion_order=0, decision=make_decision())
+    entry = QueueEntry(
+        task=make_task(1),
+        scheduled_tick=42,
+        insertion_order=0,
+        decision=make_decision(),
+    )
     assert entry.scheduled_tick == 42
 
 
 def test_queue_entry_stores_insertion_order():
-    entry = QueueEntry(task=make_task(1), scheduled_tick=0, insertion_order=7, decision=make_decision())
+    entry = QueueEntry(
+        task=make_task(1), scheduled_tick=0, insertion_order=7, decision=make_decision()
+    )
     assert entry.insertion_order == 7
 
 
 def test_queue_entry_stores_decision():
     decision = make_decision(start_offset=3)
-    entry = QueueEntry(task=make_task(1), scheduled_tick=3, insertion_order=0, decision=decision)
+    entry = QueueEntry(
+        task=make_task(1), scheduled_tick=3, insertion_order=0, decision=decision
+    )
     assert entry.decision is decision
 
 

@@ -30,7 +30,10 @@ import pandas as pd
 _REPO_ROOT = Path(__file__).parent.parent
 _MATRIX_CSV = _REPO_ROOT / "experiments" / "cp12-matrix" / "recommendation_matrix.csv"
 _SENSITIVITY_CSV = (
-    _REPO_ROOT / "experiments" / "cp12-threshold-sensitivity" / "threshold_sensitivity.csv"
+    _REPO_ROOT
+    / "experiments"
+    / "cp12-threshold-sensitivity"
+    / "threshold_sensitivity.csv"
 )
 _OUT_DIR = _REPO_ROOT / ".." / "Docs" / "diagrams" / "dissertation"
 
@@ -56,9 +59,9 @@ _STYLE: dict[str, object] = {
 }
 
 _POLICY_COLORS: dict[str, str] = {
-    "baseline":  "#7570b3",
-    "lowest":    "#1b9e77",
-    "window":    "#d95f02",
+    "baseline": "#7570b3",
+    "lowest": "#1b9e77",
+    "window": "#d95f02",
     "threshold": "#e7298a",
 }
 
@@ -76,6 +79,7 @@ def _apply_style() -> None:
 # ---------------------------------------------------------------------------
 # Figure 1: recommendation heatmap
 # ---------------------------------------------------------------------------
+
 
 def plot_recommendation_heatmap(df: pd.DataFrame, out_path: Path) -> None:
     """Heatmap of carbon-saving % for each (profile × window) × policy cell.
@@ -115,14 +119,24 @@ def plot_recommendation_heatmap(df: pd.DataFrame, out_path: Path) -> None:
         for c in range(n_cols):
             val = data[r, c]
             text_color = "black" if val < 20 else "white"
-            ax.text(c, r, f"{val:.1f}%", ha="center", va="center",
-                    fontsize=7.5, color=text_color)
+            ax.text(
+                c,
+                r,
+                f"{val:.1f}%",
+                ha="center",
+                va="center",
+                fontsize=7.5,
+                color=text_color,
+            )
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.04)
     cbar.set_label("Carbon saving vs baseline (%)", fontsize=9)
 
-    ax.set_title("CP12 Recommendation Matrix: Carbon Savings by Policy, Profile, and Season",
-                 fontsize=10, pad=8)
+    ax.set_title(
+        "CP12 Recommendation Matrix: Carbon Savings by Policy, Profile, and Season",
+        fontsize=10,
+        pad=8,
+    )
     ax.set_xlabel("Scheduling policy")
     ax.set_ylabel("Workload profile / carbon window")
     ax.grid(False)
@@ -136,6 +150,7 @@ def plot_recommendation_heatmap(df: pd.DataFrame, out_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Figure 2: carbon-vs-delay scatter
 # ---------------------------------------------------------------------------
+
 
 def plot_carbon_delay_scatter(df: pd.DataFrame, out_path: Path) -> None:
     """Scatter: carbon saving % (x) vs mean delay in hours (y), coloured by policy.
@@ -152,10 +167,14 @@ def plot_carbon_delay_scatter(df: pd.DataFrame, out_path: Path) -> None:
         savings = -df[f"{policy}_pct_vs_baseline"]
         delay_hours = df[f"{policy}_mean_delay_ticks"] / _TICKS_PER_HOUR
         ax.scatter(
-            savings, delay_hours,
+            savings,
+            delay_hours,
             color=_POLICY_COLORS[policy],
             label=policy.capitalize(),
-            s=50, alpha=0.85, edgecolors="white", linewidths=0.4,
+            s=50,
+            alpha=0.85,
+            edgecolors="white",
+            linewidths=0.4,
         )
 
     ax.set_xlabel("Carbon saving vs baseline (%)")
@@ -172,6 +191,7 @@ def plot_carbon_delay_scatter(df: pd.DataFrame, out_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Figure 3: policy-ranking bars (mean savings per window, grouped by policy)
 # ---------------------------------------------------------------------------
+
 
 def plot_policy_ranking_bars(df: pd.DataFrame, out_path: Path) -> None:
     """Grouped bar chart: mean carbon saving per (window × policy) across profiles.
@@ -199,23 +219,30 @@ def plot_policy_ranking_bars(df: pd.DataFrame, out_path: Path) -> None:
     fig, ax = plt.subplots(figsize=(7, 4))
     for i, policy in enumerate(active_policies):
         bars = ax.bar(
-            x + offsets[i], means[policy], width,
+            x + offsets[i],
+            means[policy],
+            width,
             label=policy.capitalize(),
-            color=_POLICY_COLORS[policy], alpha=0.85,
+            color=_POLICY_COLORS[policy],
+            alpha=0.85,
         )
         for bar, val in zip(bars, means[policy]):
             ax.text(
                 bar.get_x() + bar.get_width() / 2,
                 bar.get_height() + 0.3,
                 f"{val:.1f}%",
-                ha="center", va="bottom", fontsize=7.5,
+                ha="center",
+                va="bottom",
+                fontsize=7.5,
             )
 
     ax.set_xticks(x)
     ax.set_xticklabels([w.capitalize() for w in windows])
     ax.set_xlabel("Carbon window (season)")
     ax.set_ylabel("Mean carbon saving vs baseline (%)")
-    ax.set_title("Mean Carbon Savings by Season and Policy (averaged across workload profiles)")
+    ax.set_title(
+        "Mean Carbon Savings by Season and Policy (averaged across workload profiles)"
+    )
     ax.legend(title="Policy")
     ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
 
@@ -228,6 +255,7 @@ def plot_policy_ranking_bars(df: pd.DataFrame, out_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Figure 4: threshold sensitivity
 # ---------------------------------------------------------------------------
+
 
 def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
     """Dual-axis line chart: carbon saving % and mean delay vs threshold.
@@ -249,8 +277,15 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
     color_savings = _POLICY_COLORS["window"]
     color_delay = _POLICY_COLORS["lowest"]
 
-    ln1 = ax1.plot(x, savings, color=color_savings, marker="o", ms=5,
-                   label="Carbon saving (%)", linewidth=1.5)
+    ln1 = ax1.plot(
+        x,
+        savings,
+        color=color_savings,
+        marker="o",
+        ms=5,
+        label="Carbon saving (%)",
+        linewidth=1.5,
+    )
     ax1.set_xlabel("Threshold (kgCO2/kWh, hourly-equivalent)")
     ax1.set_ylabel("Carbon saving vs baseline (%)", color=color_savings)
     ax1.tick_params(axis="y", labelcolor=color_savings)
@@ -258,21 +293,40 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
 
     ax2 = ax1.twinx()
     ax2.grid(False)
-    ln2 = ax2.plot(x, delay_hours, color=color_delay, marker="s", ms=5,
-                   linestyle="--", label="Mean delay (h)", linewidth=1.5)
+    ln2 = ax2.plot(
+        x,
+        delay_hours,
+        color=color_delay,
+        marker="s",
+        ms=5,
+        linestyle="--",
+        label="Mean delay (h)",
+        linewidth=1.5,
+    )
     ax2.set_ylabel("Mean task delay (hours)", color=color_delay)
     ax2.tick_params(axis="y", labelcolor=color_delay)
     ax2.set_ylim(bottom=0)
 
     # Annotate the default threshold equivalent
     default_hourly = 0.150
-    ax1.axvline(default_hourly, color="grey", linestyle=":", linewidth=1.0,
-                label=f"DEFAULT_THRESHOLD ({default_hourly} kgCO2/kWh)")
-    ax1.text(default_hourly + 0.003, savings.max() * 0.5,
-             "default\n(0.150)", fontsize=7.5, color="grey", va="center")
+    ax1.axvline(
+        default_hourly,
+        color="grey",
+        linestyle=":",
+        linewidth=1.0,
+        label=f"DEFAULT_THRESHOLD ({default_hourly} kgCO2/kWh)",
+    )
+    ax1.text(
+        default_hourly + 0.003,
+        savings.max() * 0.5,
+        "default\n(0.150)",
+        fontsize=7.5,
+        color="grey",
+        va="center",
+    )
 
     lines = ln1 + ln2
-    labels = [l.get_label() for l in lines]
+    labels = [ln.get_label() for ln in lines]
     ax1.legend(lines, labels, loc="upper right", fontsize=8)
 
     ax1.set_title(
@@ -289,6 +343,7 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main() -> None:
     _OUT_DIR.mkdir(parents=True, exist_ok=True)

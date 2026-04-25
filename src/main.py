@@ -109,7 +109,9 @@ def _emit_single_run_charts(
     """
     charts_dir = config.output_dir / "charts"
     engine = VisualisationEngine(charts_dir)
-    engine.plot_carbon_timeline(carbon_trace, f"Carbon intensity — {config.policy_name}")
+    engine.plot_carbon_timeline(
+        carbon_trace, f"Carbon intensity — {config.policy_name}"
+    )
     engine.plot_task_trace(task_results, title=f"Tasks — {config.policy_name}")
     engine.plot_decision_overlay(
         carbon_trace, task_results, title=f"Decisions — {config.policy_name}"
@@ -148,9 +150,7 @@ def _emit_compare_charts(
         engine = VisualisationEngine(run_dir / "charts")
         engine.plot_carbon_timeline(trace, f"Carbon intensity — {policy_name}")
         engine.plot_task_trace(results, title=f"Tasks — {policy_name}")
-        engine.plot_decision_overlay(
-            trace, results, title=f"Decisions — {policy_name}"
-        )
+        engine.plot_decision_overlay(trace, results, title=f"Decisions — {policy_name}")
 
 
 def _run_compare(
@@ -169,9 +169,7 @@ def _run_compare(
         per_policy[summary.policy_name] = (run_dir, trace, task_results)
 
     baseline_name = baseline_override or reports[0].summary.policy_name
-    comparison = PolicyComparison(
-        reports=reports, baseline_policy_name=baseline_name
-    )
+    comparison = PolicyComparison(reports=reports, baseline_policy_name=baseline_name)
     write_comparison_csv(comparison, output_dir)
     print(comparison.format_ranking_terminal())
 
@@ -215,9 +213,7 @@ def _render_task_explanation(result: TaskResult) -> str:
     return "\n".join(lines)
 
 
-def _explain_task_or_exit(
-    results: list[TaskResult], task_id: int
-) -> TaskResult:
+def _explain_task_or_exit(results: list[TaskResult], task_id: int) -> TaskResult:
     """Return the TaskResult matching ``task_id`` or exit with a clear error.
 
     Prints the formatted explanation to stdout as a side effect on success.
@@ -241,13 +237,10 @@ def _explain_task_or_exit(
             return r
     available = sorted({r.task_id for r in results})
     hint = (
-        f" (available range: {min(available)}..{max(available)})"
-        if available
-        else ""
+        f" (available range: {min(available)}..{max(available)})" if available else ""
     )
     print(
-        f"error: --explain-task id {task_id} not found in simulation "
-        f"results{hint}",
+        f"error: --explain-task id {task_id} not found in simulation " f"results{hint}",
         file=sys.stderr,
     )
     sys.exit(2)

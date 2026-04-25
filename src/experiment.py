@@ -70,7 +70,9 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
     raw_windows = raw.get("carbon_windows")
     if not raw_windows:
         raise ValueError("'carbon_windows' must be a non-empty list")
-    carbon_windows = tuple(_parse_carbon_window(i, w) for i, w in enumerate(raw_windows))
+    carbon_windows = tuple(
+        _parse_carbon_window(i, w) for i, w in enumerate(raw_windows)
+    )
 
     # --- task_traces ---
     raw_traces = raw.get("task_traces")
@@ -151,7 +153,9 @@ def _run_experiment(cfg: ExperimentConfig) -> ExperimentResults:
     point with optional generate_charts override). Writes partial metadata
     before the run loop and finalises it after.
     """
-    from src.main import _run_single_config  # late import avoids module-load side effects
+    from src.main import (
+        _run_single_config,
+    )  # late import avoids module-load side effects
 
     run_configs = _enumerate_runs(cfg)
 
@@ -159,7 +163,9 @@ def _run_experiment(cfg: ExperimentConfig) -> ExperimentResults:
     start_time = datetime.datetime.now(datetime.timezone.utc)
     _write_metadata(cfg, start_time, end_time=None, run_count=None)
 
-    collected: list[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]] = []
+    collected: list[
+        tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]
+    ] = []
     for run_config in run_configs:
         run_config.output_dir.mkdir(parents=True, exist_ok=True)
         summary, results = _run_single_config(run_config, skip_charts=True)
@@ -321,7 +327,7 @@ def _group_by_slice(
         )
         first_config = slice_runs[0][0]
         policy_prefix = first_config.policy_name + "_"
-        slice_dir_name = first_config.output_dir.name[len(policy_prefix):]
+        slice_dir_name = first_config.output_dir.name[len(policy_prefix) :]
         grouped.append((slice_dir_name, comparison))
     return grouped
 
@@ -329,7 +335,9 @@ def _group_by_slice(
 def _emit_comparison_csvs(cfg: ExperimentConfig, results: ExperimentResults) -> None:
     """Write one comparison.csv per slice under <output_dir>/comparisons/."""
     for slice_dir_name, comparison in _group_by_slice(cfg, results):
-        write_comparison_csv(comparison, cfg.output_dir / "comparisons" / slice_dir_name)
+        write_comparison_csv(
+            comparison, cfg.output_dir / "comparisons" / slice_dir_name
+        )
 
 
 def _emit_slice_charts(cfg: ExperimentConfig, results: ExperimentResults) -> None:
@@ -367,7 +375,9 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
     Returns:
         A list of SimulationConfig objects, one per combination.
     """
-    mixes: list[InstanceMix | None] = list(cfg.instance_mixes) if cfg.instance_mixes else [None]
+    mixes: list[InstanceMix | None] = (
+        list(cfg.instance_mixes) if cfg.instance_mixes else [None]
+    )
     weeks: list[int | None] = list(cfg.start_weeks) if cfg.start_weeks else [None]
     use_rate_tag = len(cfg.preemption_rates_per_hour) > 1
 
@@ -379,7 +389,11 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                     waiting_ticks = parse_waiting_times(waiting_str)
                     for mix in mixes:
                         for week in weeks:
-                            carbon_start = (week - 1) * 168 if week is not None else window.start_hour
+                            carbon_start = (
+                                (week - 1) * 168
+                                if week is not None
+                                else window.start_hour
+                            )
                             mix_tag = f"_m{mix.name}" if mix is not None else ""
                             week_tag = f"_sw{week}" if week is not None else ""
                             for rate in cfg.preemption_rates_per_hour:
@@ -391,24 +405,26 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                                     f"_wt{waiting_str}"
                                     f"{mix_tag}{week_tag}{rate_tag}"
                                 )
-                                runs.append(SimulationConfig(
-                                    carbon_trace_path=cfg.carbon_trace_path,
-                                    task_trace_path=task.path,
-                                    carbon_start_hour=carbon_start,
-                                    carbon_window_hours=window.window_hours,
-                                    waiting_times=waiting_ticks,
-                                    policy_name=policy,
-                                    output_dir=cfg.output_dir / "runs" / dir_name,
-                                    verbose=False,
-                                    random_seed=cfg.random_seed,
-                                    tick_seconds=5,
-                                    source_resolution_minutes=5,
-                                    task_start_tick=task.start_tick,
-                                    task_window_ticks=task.window_ticks,
-                                    explain_task_id=None,
-                                    instance_mix=mix,
-                                    preemption_rate_per_hour=rate,
-                                ))
+                                runs.append(
+                                    SimulationConfig(
+                                        carbon_trace_path=cfg.carbon_trace_path,
+                                        task_trace_path=task.path,
+                                        carbon_start_hour=carbon_start,
+                                        carbon_window_hours=window.window_hours,
+                                        waiting_times=waiting_ticks,
+                                        policy_name=policy,
+                                        output_dir=cfg.output_dir / "runs" / dir_name,
+                                        verbose=False,
+                                        random_seed=cfg.random_seed,
+                                        tick_seconds=5,
+                                        source_resolution_minutes=5,
+                                        task_start_tick=task.start_tick,
+                                        task_window_ticks=task.window_ticks,
+                                        explain_task_id=None,
+                                        instance_mix=mix,
+                                        preemption_rate_per_hour=rate,
+                                    )
+                                )
     return runs
 
 
@@ -422,7 +438,9 @@ def _require_dict(mapping: object, key: str, context: str) -> dict:
         raise ValueError(f"missing required key '{key}' at {context}")
     value = mapping[key]  # type: ignore[index]
     if not isinstance(value, dict):
-        raise ValueError(f"'{key}' must be a mapping at {context}, got {type(value).__name__}")
+        raise ValueError(
+            f"'{key}' must be a mapping at {context}, got {type(value).__name__}"
+        )
     return value
 
 
@@ -431,7 +449,9 @@ def _require_str(mapping: dict, key: str, context: str) -> str:
         raise ValueError(f"missing required key '{key}' in {context}")
     value = mapping[key]
     if not isinstance(value, str):
-        raise ValueError(f"'{key}' must be a string in {context}, got {type(value).__name__}")
+        raise ValueError(
+            f"'{key}' must be a string in {context}, got {type(value).__name__}"
+        )
     return value
 
 
@@ -440,7 +460,9 @@ def _require_int(mapping: dict, key: str, context: str) -> int:
         raise ValueError(f"missing required key '{key}' in {context}")
     value = mapping[key]
     if not isinstance(value, int):
-        raise ValueError(f"'{key}' must be an integer in {context}, got {type(value).__name__}")
+        raise ValueError(
+            f"'{key}' must be an integer in {context}, got {type(value).__name__}"
+        )
     return value
 
 
@@ -459,7 +481,9 @@ def _parse_instance_mix(index: int, raw: object) -> InstanceMix:
     except (TypeError, ValueError) as exc:
         raise ValueError(f"invalid value in {ctx}: {exc}") from exc
     try:
-        return InstanceMix(reserved_frac=reserved, on_demand_frac=on_demand, spot_frac=spot, name=name)
+        return InstanceMix(
+            reserved_frac=reserved, on_demand_frac=on_demand, spot_frac=spot, name=name
+        )
     except ValueError as exc:
         raise ValueError(f"invalid InstanceMix at {ctx}: {exc}") from exc
 

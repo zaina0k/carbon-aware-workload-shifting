@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from src.models import TICKS_PER_HOUR
 from src.spot import SpotPreemptionEngine
@@ -20,14 +19,19 @@ class TestSpotPreemptionEngine:
         engine_a = SpotPreemptionEngine(rate_per_hour=0.1, seed=99)
         engine_b = SpotPreemptionEngine(rate_per_hour=0.1, seed=99)
         for start in range(0, 5000, 500):
-            assert engine_a.next_preemption_tick(start, start + 2000) == \
-                   engine_b.next_preemption_tick(start, start + 2000)
+            assert engine_a.next_preemption_tick(
+                start, start + 2000
+            ) == engine_b.next_preemption_tick(start, start + 2000)
 
     def test_different_seeds_produce_different_results(self):
         engine_a = SpotPreemptionEngine(rate_per_hour=0.1, seed=1)
         engine_b = SpotPreemptionEngine(rate_per_hour=0.1, seed=2)
-        results_a = [engine_a.next_preemption_tick(0, TICKS_PER_HOUR * 100) for _ in range(50)]
-        results_b = [engine_b.next_preemption_tick(0, TICKS_PER_HOUR * 100) for _ in range(50)]
+        results_a = [
+            engine_a.next_preemption_tick(0, TICKS_PER_HOUR * 100) for _ in range(50)
+        ]
+        results_b = [
+            engine_b.next_preemption_tick(0, TICKS_PER_HOUR * 100) for _ in range(50)
+        ]
         assert results_a != results_b
 
     def test_very_large_rate_preempts_at_start_tick(self):

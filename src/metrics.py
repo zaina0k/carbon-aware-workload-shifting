@@ -143,9 +143,7 @@ class PolicyComparison:
             f"available: {[r.summary.policy_name for r in self.reports]}"
         )
 
-    def carbon_delta_vs_baseline(
-        self, policy_name: str
-    ) -> tuple[float, float]:
+    def carbon_delta_vs_baseline(self, policy_name: str) -> tuple[float, float]:
         """Return the (absolute, percentage) carbon delta for a policy.
 
         Args:
@@ -168,9 +166,7 @@ class PolicyComparison:
         pct = abs_kg / baseline.summary.total_carbon * 100
         return abs_kg, pct
 
-    def delay_delta_vs_baseline(
-        self, policy_name: str
-    ) -> tuple[float, float]:
+    def delay_delta_vs_baseline(self, policy_name: str) -> tuple[float, float]:
         """Return the (absolute, percentage) delay delta for a policy.
 
         Uses ``summary.mean_delay_ticks``. Same sign convention as

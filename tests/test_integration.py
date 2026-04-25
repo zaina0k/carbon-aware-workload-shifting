@@ -21,7 +21,14 @@ import yaml
 from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
 from src.experiment import run_experiment
 from src.main import main
-from src.models import TICKS_PER_HOUR, InstanceMix, SimulationConfig
+from src.models import (
+    INSTANCE_TYPE_PRICES,
+    RESERVED_PRICE_PER_CPU_HOUR,
+    TICKS_PER_HOUR,
+    InstanceMix,
+    InstanceType,
+    SimulationConfig,
+)
 from src.policy import BaselinePolicy, POLICY_REGISTRY
 from src.simulator import run_simulation
 from src.workload import load_tasks
@@ -243,12 +250,18 @@ _DETAILS_REQUIRED_COLUMNS = {
 
 def _small_argv(output_dir: Path) -> list[str]:
     return [
-        "--carbon-trace", "data/small-GB-5min.csv",
-        "--task-trace", "data/small-ricc-input.csv",
-        "--policy", "baseline",
-        "--output-dir", str(output_dir),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "1",
+        "--carbon-trace",
+        "data/small-GB-5min.csv",
+        "--task-trace",
+        "data/small-ricc-input.csv",
+        "--policy",
+        "baseline",
+        "--output-dir",
+        str(output_dir),
+        "--waiting-times",
+        "24",
+        "--carbon-window-hours",
+        "1",
     ]
 
 
@@ -306,9 +319,9 @@ def test_e2e_baseline_zero_delay_invariant(tmp_path) -> None:
         rows = list(csv.DictReader(f))
     assert len(rows) >= 1, "details.csv must contain at least one task"
     for row in rows:
-        assert int(row["delay_ticks"]) == 0, (
-            f"task {row['task_id']} had delay_ticks={row['delay_ticks']}, expected 0"
-        )
+        assert (
+            int(row["delay_ticks"]) == 0
+        ), f"task {row['task_id']} had delay_ticks={row['delay_ticks']}, expected 0"
 
 
 def test_e2e_baseline_details_task_count_matches_summary(tmp_path) -> None:
@@ -349,9 +362,9 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
     with open(tmp_path / "details.csv", newline="") as f:
         for row in csv.DictReader(f):
             expected = int(row["actual_start_tick"]) + int(row["duration_ticks"])
-            assert int(row["finish_tick"]) == expected, (
-                f"task {row['task_id']}: finish_tick mismatch"
-            )
+            assert (
+                int(row["finish_tick"]) == expected
+            ), f"task {row['task_id']}: finish_tick mismatch"
 
 
 # ---------------------------------------------------------------------------
@@ -384,12 +397,18 @@ _SMALL_LOWEST_CONFIG = SimulationConfig(
 
 def _small_lowest_argv(output_dir: Path, policy: str = "lowest") -> list[str]:
     return [
-        "--carbon-trace", "data/small-lowest-GB-5min.csv",
-        "--task-trace", "data/small-lowest-ricc-input.csv",
-        "--policy", policy,
-        "--output-dir", str(output_dir),
-        "--waiting-times", "2000",
-        "--carbon-window-hours", "4",
+        "--carbon-trace",
+        "data/small-lowest-GB-5min.csv",
+        "--task-trace",
+        "data/small-lowest-ricc-input.csv",
+        "--policy",
+        policy,
+        "--output-dir",
+        str(output_dir),
+        "--waiting-times",
+        "2000",
+        "--carbon-window-hours",
+        "4",
     ]
 
 
@@ -458,9 +477,9 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
         task_id = int(row["task_id"])
         delay = int(row["delay_ticks"])
         window = window_by_id[task_id]
-        assert 0 <= delay <= window, (
-            f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
-        )
+        assert (
+            0 <= delay <= window
+        ), f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
 
 
 # ---------------------------------------------------------------------------
@@ -515,12 +534,18 @@ _SMALL_WINDOW_CONFIG = SimulationConfig(
 
 def _small_window_argv(output_dir: Path, policy: str = "window") -> list[str]:
     return [
-        "--carbon-trace", "data/small-window-GB-5min.csv",
-        "--task-trace", "data/small-window-ricc-input.csv",
-        "--policy", policy,
-        "--output-dir", str(output_dir),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "8",
+        "--carbon-trace",
+        "data/small-window-GB-5min.csv",
+        "--task-trace",
+        "data/small-window-ricc-input.csv",
+        "--policy",
+        policy,
+        "--output-dir",
+        str(output_dir),
+        "--waiting-times",
+        "24",
+        "--carbon-window-hours",
+        "8",
     ]
 
 
@@ -592,9 +617,9 @@ def test_e2e_window_per_task_delay_within_waiting_window(tmp_path) -> None:
         task_id = int(row["task_id"])
         delay = int(row["delay_ticks"])
         window = window_by_id[task_id]
-        assert 0 <= delay <= window, (
-            f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
-        )
+        assert (
+            0 <= delay <= window
+        ), f"task {task_id}: delay_ticks={delay} outside [0, {window}]"
 
 
 # ---------------------------------------------------------------------------
@@ -842,6 +867,7 @@ _CANONICAL_TOTALS = {
 def _write_canonical_yaml(tmp_path: Path) -> Path:
     """Write canonical YAML with tmp output_dir so real experiment dirs stay intact."""
     import yaml as _yaml
+
     data = _yaml.safe_load(_CANONICAL_YAML.read_text())
     data["experiment"]["output_dir"] = str(tmp_path / "canonical_out")
     p = tmp_path / "cp9_canonical.yaml"
@@ -858,7 +884,9 @@ def test_cp9_canonical_run_count(tmp_path):
 def test_cp9_canonical_carbon_totals(tmp_path):
     yaml_path = _write_canonical_yaml(tmp_path)
     result = run_experiment(yaml_path)
-    totals = {summary.policy_name: summary.total_carbon for _, summary, _ in result.runs}
+    totals = {
+        summary.policy_name: summary.total_carbon for _, summary, _ in result.runs
+    }
     for policy, expected in _CANONICAL_TOTALS.items():
         assert policy in totals, f"policy '{policy}' missing from results"
         assert abs(totals[policy] - expected) <= 1e-6, (
@@ -884,23 +912,23 @@ def test_cp9_canonical_preserves_existing_dirs():
 # proof the CP10 plan calls for.
 # ---------------------------------------------------------------------------
 
-from src.models import (
-    INSTANCE_TYPE_PRICES,
-    RESERVED_PRICE_PER_CPU_HOUR,
-    InstanceType,
-)
-
 _CP10_MIXED_TASKS = Path("tests/fixtures/cp10_mixed_types_tasks.csv")
 
 
 def _cp10_mixed_argv(output_dir: Path) -> list[str]:
     return [
-        "--carbon-trace", "data/small-GB-5min.csv",
-        "--task-trace", str(_CP10_MIXED_TASKS),
-        "--policy", "baseline",
-        "--output-dir", str(output_dir),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "1",
+        "--carbon-trace",
+        "data/small-GB-5min.csv",
+        "--task-trace",
+        str(_CP10_MIXED_TASKS),
+        "--policy",
+        "baseline",
+        "--output-dir",
+        str(output_dir),
+        "--waiting-times",
+        "24",
+        "--carbon-window-hours",
+        "1",
     ]
 
 
@@ -913,7 +941,8 @@ def test_cp10_all_reserved_matches_structural_formula(tmp_path) -> None:
     with open(tmp_path / "details.csv", newline="") as f:
         detail_rows = list(csv.DictReader(f))
     expected = sum(
-        int(r["cpus"]) * (int(r["duration_ticks"]) / TICKS_PER_HOUR)
+        int(r["cpus"])
+        * (int(r["duration_ticks"]) / TICKS_PER_HOUR)
         * RESERVED_PRICE_PER_CPU_HOUR
         for r in detail_rows
     )
@@ -1006,13 +1035,13 @@ _CP12_COMPARISONS_DIR = Path("experiments/cp12-matrix/comparisons")
 
 def test_cp12_matrix_sweep_produces_15_slices() -> None:
     """Sweep must emit exactly 15 comparison directories (3 profiles × 5 windows)."""
-    assert _CP12_COMPARISONS_DIR.is_dir(), (
-        "cp12 comparisons directory missing — run the sweep first"
-    )
+    assert (
+        _CP12_COMPARISONS_DIR.is_dir()
+    ), "cp12 comparisons directory missing — run the sweep first"
     slice_dirs = [d for d in _CP12_COMPARISONS_DIR.iterdir() if d.is_dir()]
-    assert len(slice_dirs) == 15, (
-        f"expected 15 slices, got {len(slice_dirs)}: {sorted(d.name for d in slice_dirs)}"
-    )
+    assert (
+        len(slice_dirs) == 15
+    ), f"expected 15 slices, got {len(slice_dirs)}: {sorted(d.name for d in slice_dirs)}"
 
 
 # ---------------------------------------------------------------------------
@@ -1082,9 +1111,9 @@ def test_cp12_matrix_window_beats_baseline_all_slices() -> None:
     (Window) always achieves at least as much savings as running at arrival time
     (Baseline), because offset=0 is always in Window's candidate set.
     """
-    assert _CP12_COMPARISONS_DIR.is_dir(), (
-        "cp12 comparisons directory missing — run the sweep first"
-    )
+    assert (
+        _CP12_COMPARISONS_DIR.is_dir()
+    ), "cp12 comparisons directory missing — run the sweep first"
     slice_dirs = sorted(d for d in _CP12_COMPARISONS_DIR.iterdir() if d.is_dir())
     assert slice_dirs, "no slice directories found under comparisons/"
 
@@ -1094,19 +1123,23 @@ def test_cp12_matrix_window_beats_baseline_all_slices() -> None:
         assert comparison_csv.exists(), f"missing {comparison_csv}"
 
         with open(comparison_csv, newline="") as f:
-            rows = {r["policy_name"]: float(r["total_carbon"]) for r in csv.DictReader(f)}
+            rows = {
+                r["policy_name"]: float(r["total_carbon"]) for r in csv.DictReader(f)
+            }
 
         for policy in ("baseline", "window"):
             if policy not in rows:
-                failures.append(f"{slice_dir.name}: policy '{policy}' missing from comparison.csv")
+                failures.append(
+                    f"{slice_dir.name}: policy '{policy}' missing from comparison.csv"
+                )
 
         if len(failures) > 0:
             continue
 
         b, w = rows["baseline"], rows["window"]
         if w > b + 1e-9:
-            failures.append(
-                f"{slice_dir.name}: window ({w:.4f}) > baseline ({b:.4f})"
-            )
+            failures.append(f"{slice_dir.name}: window ({w:.4f}) > baseline ({b:.4f})")
 
-    assert not failures, "Window-beats-Baseline invariant violated:\n" + "\n".join(failures)
+    assert not failures, "Window-beats-Baseline invariant violated:\n" + "\n".join(
+        failures
+    )

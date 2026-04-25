@@ -58,7 +58,9 @@ def build_profiles() -> None:
     print(f"ricc-short.csv : {len(short_df):>7,} rows")
     print(f"ricc-long.csv  : {len(long_df):>7,} rows")
     print(f"ricc-mixed.csv : {len(mixed_df):>7,} rows")
-    print(f"short + long   : {len(short_df) + len(long_df):>7,} rows (should equal mixed)")
+    print(
+        f"short + long   : {len(short_df) + len(long_df):>7,} rows (should equal mixed)"
+    )
 
 
 if __name__ == "__main__":

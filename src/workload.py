@@ -36,8 +36,8 @@ _RESOURCE_SMALL_MAX: int = 4
 _RESOURCE_MEDIUM_MAX: int = 16
 
 #: Duration class boundaries in ticks (inclusive upper bound for each class).
-_DUR_2H: int = 2 * TICKS_PER_HOUR    # 1440
-_DUR_6H: int = 6 * TICKS_PER_HOUR    # 4320
+_DUR_2H: int = 2 * TICKS_PER_HOUR  # 1440
+_DUR_6H: int = 6 * TICKS_PER_HOUR  # 4320
 _DUR_12H: int = 12 * TICKS_PER_HOUR  # 8640
 
 # ---------------------------------------------------------------------------
@@ -66,9 +66,7 @@ def _load_raw_tasks(path: Path) -> pd.DataFrame:
     try:
         df = pd.read_csv(path)
     except Exception as exc:
-        raise ValueError(
-            f"workload: could not read '{path}': {exc}"
-        ) from exc
+        raise ValueError(f"workload: could not read '{path}': {exc}") from exc
 
     required = ["arrival_time", "length", "cpus"]
     for col in required:
@@ -290,7 +288,10 @@ def load_tasks(
 
     if mix is not None and len(df) > 0:
         rng = np.random.default_rng(seed)
-        type_values = [it.value for it in (InstanceType.RESERVED, InstanceType.ON_DEMAND, InstanceType.SPOT)]
+        type_values = [
+            it.value
+            for it in (InstanceType.RESERVED, InstanceType.ON_DEMAND, InstanceType.SPOT)
+        ]
         chosen = rng.choice(
             type_values,
             size=len(df),

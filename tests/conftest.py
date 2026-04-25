@@ -58,7 +58,9 @@ def small_carbon_trace() -> CarbonTrace:
     g_per_kwh = 200 + 50 * np.sin(t)
     source_intensities = g_per_kwh / 1000.0
     ticks_per_sample = TICKS_PER_HOUR // 12
-    tick_intensities = np.repeat(source_intensities, ticks_per_sample) / ticks_per_sample
+    tick_intensities = (
+        np.repeat(source_intensities, ticks_per_sample) / ticks_per_sample
+    )
     return CarbonTrace(
         name="synthetic-24h",
         source_intensities=source_intensities,
@@ -98,7 +100,9 @@ def small_task_results() -> list[TaskResult]:
     return results
 
 
-def _make_summary(name: str, total_carbon: float, mean_delay: float) -> SimulationSummary:
+def _make_summary(
+    name: str, total_carbon: float, mean_delay: float
+) -> SimulationSummary:
     config = SimulationConfig(
         carbon_trace_path=Path("synthetic.csv"),
         task_trace_path=Path("tasks.csv"),

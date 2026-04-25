@@ -9,7 +9,14 @@ is complete. Returns SimulationSummary and per-task TaskResult records.
 from __future__ import annotations
 
 from src.accounting import AccountingEngine
-from src.models import CarbonTrace, InstanceType, SimulationConfig, SimulationSummary, Task, TaskResult
+from src.models import (
+    CarbonTrace,
+    InstanceType,
+    SimulationConfig,
+    SimulationSummary,
+    Task,
+    TaskResult,
+)
 from src.policy import SchedulingPolicy
 from src.scheduler import Scheduler
 from src.spot import SpotPreemptionEngine
@@ -55,25 +62,35 @@ def run_simulation(
         # Release and account for all tasks due this tick.
         for entry in scheduler.release(current_tick):
             task = entry.task
-            if task.instance_type == InstanceType.SPOT and config.preemption_rate_per_hour > 0.0:
+            if (
+                task.instance_type == InstanceType.SPOT
+                and config.preemption_rate_per_hour > 0.0
+            ):
                 task_seed = (config.random_seed * 2654435761 + task.task_id) % 2**32
-                spot_engine = SpotPreemptionEngine(config.preemption_rate_per_hour, task_seed)
+                spot_engine = SpotPreemptionEngine(
+                    config.preemption_rate_per_hour, task_seed
+                )
                 preempt_tick = spot_engine.next_preemption_tick(
                     current_tick, current_tick + task.duration_ticks
                 )
                 if preempt_tick is not None:
                     engine.record(
-                        entry, actual_start_tick=current_tick,
-                        preempted=True, completed_ticks=preempt_tick - current_tick,
+                        entry,
+                        actual_start_tick=current_tick,
+                        preempted=True,
+                        completed_ticks=preempt_tick - current_tick,
                     )
                 else:
                     engine.record(
-                        entry, actual_start_tick=current_tick,
-                        preempted=False, completed_ticks=task.duration_ticks,
+                        entry,
+                        actual_start_tick=current_tick,
+                        preempted=False,
+                        completed_ticks=task.duration_ticks,
                     )
             else:
                 engine.record(
-                    entry, actual_start_tick=current_tick,
+                    entry,
+                    actual_start_tick=current_tick,
                     completed_ticks=task.duration_ticks,
                 )
 

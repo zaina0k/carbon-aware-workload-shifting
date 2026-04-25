@@ -64,7 +64,9 @@ class BaselinePolicy(SchedulingPolicy):
         Returns:
             ScheduleDecision with start_offset=0.
         """
-        estimated_carbon = trace.total_carbon(current_tick, task.duration_ticks, task.cpus)
+        estimated_carbon = trace.total_carbon(
+            current_tick, task.duration_ticks, task.cpus
+        )
         return ScheduleDecision(
             start_offset=0,
             estimated_carbon=estimated_carbon,
@@ -169,7 +171,6 @@ class LowestIntensityPolicy(SchedulingPolicy):
             best_alternative_carbon=second_best_carbon,
         )
 
-
     def scan_candidates(
         self,
         task: Task,
@@ -263,7 +264,9 @@ class WindowOptimalPolicy(SchedulingPolicy):
                 second_best_carbon = carbon
 
         if best_carbon is None:
-            best_carbon = trace.total_carbon(current_tick, task.duration_ticks, task.cpus)
+            best_carbon = trace.total_carbon(
+                current_tick, task.duration_ticks, task.cpus
+            )
             best_offset = 0
 
         if best_offset == 0:
@@ -292,7 +295,6 @@ class WindowOptimalPolicy(SchedulingPolicy):
             candidates_evaluated=candidates_evaluated,
             best_alternative_carbon=second_best_carbon,
         )
-
 
     def scan_candidates(
         self,

@@ -1,6 +1,5 @@
 """Tests for src/config.py — parse_config() argument parsing and validation."""
 
-import sys
 from pathlib import Path
 
 import pytest
@@ -33,8 +32,10 @@ def task_file(tmp_path: Path) -> Path:
 def _args(carbon_file: Path, task_file: Path, *extra: str) -> list[str]:
     """Build a minimal valid argv list."""
     return [
-        "--carbon-trace", str(carbon_file),
-        "--task-trace", str(task_file),
+        "--carbon-trace",
+        str(carbon_file),
+        "--task-trace",
+        str(task_file),
         *extra,
     ]
 
@@ -62,24 +63,28 @@ def testparse_waiting_times_dual_values():
 
 def testparse_waiting_times_rejects_zero():
     import argparse
+
     with pytest.raises(argparse.ArgumentTypeError, match="positive"):
         parse_waiting_times("0x24")
 
 
 def testparse_waiting_times_rejects_negative():
     import argparse
+
     with pytest.raises(argparse.ArgumentTypeError):
         parse_waiting_times("-6x24")
 
 
 def testparse_waiting_times_rejects_non_integer():
     import argparse
+
     with pytest.raises(argparse.ArgumentTypeError):
         parse_waiting_times("6.5x24")
 
 
 def testparse_waiting_times_rejects_three_parts():
     import argparse
+
     with pytest.raises(argparse.ArgumentTypeError):
         parse_waiting_times("6x12x24")
 
@@ -189,6 +194,7 @@ def test_parse_config_output_dir(carbon_file, task_file, tmp_path):
 
 def test_parse_config_result_is_frozen(carbon_file, task_file):
     import dataclasses
+
     cfg = parse_config(_args(carbon_file, task_file))
     with pytest.raises(dataclasses.FrozenInstanceError):
         cfg.policy_name = "hacked"  # type: ignore[misc]
@@ -221,12 +227,16 @@ def test_missing_both_required_exits():
 
 def test_nonexistent_carbon_trace_exits(task_file):
     with pytest.raises(SystemExit):
-        parse_config(["--carbon-trace", "/no/such/file.csv", "--task-trace", str(task_file)])
+        parse_config(
+            ["--carbon-trace", "/no/such/file.csv", "--task-trace", str(task_file)]
+        )
 
 
 def test_nonexistent_task_trace_exits(carbon_file):
     with pytest.raises(SystemExit):
-        parse_config(["--carbon-trace", str(carbon_file), "--task-trace", "/no/such/file.csv"])
+        parse_config(
+            ["--carbon-trace", str(carbon_file), "--task-trace", "/no/such/file.csv"]
+        )
 
 
 def test_negative_carbon_window_exits(carbon_file, task_file):
@@ -266,4 +276,6 @@ def test_invalid_waiting_times_format_exits(carbon_file, task_file):
 
 def test_non_integer_carbon_window_exits(carbon_file, task_file):
     with pytest.raises(SystemExit):
-        parse_config(_args(carbon_file, task_file, "--carbon-window-hours", "not_a_number"))
+        parse_config(
+            _args(carbon_file, task_file, "--carbon-window-hours", "not_a_number")
+        )

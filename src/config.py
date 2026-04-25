@@ -267,7 +267,9 @@ def _validate(args: argparse.Namespace) -> None:
             errors.append("--task-trace is required (or use --compare).")
 
         if args.carbon_window_hours < 0:
-            errors.append("--carbon-window-hours must be non-negative (0 = full trace).")
+            errors.append(
+                "--carbon-window-hours must be non-negative (0 = full trace)."
+            )
 
         if args.carbon_start_hour < 0:
             errors.append("--carbon-start-hour must be non-negative.")

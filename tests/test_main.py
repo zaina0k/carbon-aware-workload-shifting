@@ -17,12 +17,18 @@ _TASKS = "data/small-ricc-input.csv"
 def _base_argv(output_dir: Path) -> list[str]:
     """Minimal valid argv for a baseline run against the small fixtures."""
     return [
-        "--carbon-trace", _CARBON,
-        "--task-trace", _TASKS,
-        "--policy", "baseline",
-        "--output-dir", str(output_dir),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "1",
+        "--carbon-trace",
+        _CARBON,
+        "--task-trace",
+        _TASKS,
+        "--policy",
+        "baseline",
+        "--output-dir",
+        str(output_dir),
+        "--waiting-times",
+        "24",
+        "--carbon-window-hours",
+        "1",
     ]
 
 
@@ -141,12 +147,20 @@ def test_main_skip_charts_suppresses_emission(tmp_path):
 
 def _make_result(task_id: int = 7, **overrides) -> TaskResult:
     defaults = dict(
-        task_id=task_id, arrival_tick=10, scheduled_tick=50,
-        actual_start_tick=50, finish_tick=650, duration_ticks=600,
-        cpus=2, carbon_cost=1.2345, money_cost=0.0,
-        delay_ticks=40, policy_name="lowest",
+        task_id=task_id,
+        arrival_tick=10,
+        scheduled_tick=50,
+        actual_start_tick=50,
+        finish_tick=650,
+        duration_ticks=600,
+        cpus=2,
+        carbon_cost=1.2345,
+        money_cost=0.0,
+        delay_ticks=40,
+        policy_name="lowest",
         decision_reason="deferred 40 ticks: chosen carbon=1.23",
-        queue_class="uniform", candidates_evaluated=12,
+        queue_class="uniform",
+        candidates_evaluated=12,
         best_alternative_carbon=1.3456,
     )
     defaults.update(overrides)
@@ -227,21 +241,31 @@ def test_main_explain_task_baseline_policy_emits_single_bar(tmp_path):
 def _make_config(output_dir: Path):
     """Build a minimal SimulationConfig pointing at the small test fixtures."""
     from src.config import parse_config
-    return parse_config([
-        "--carbon-trace", _CARBON,
-        "--task-trace", _TASKS,
-        "--policy", "baseline",
-        "--output-dir", str(output_dir),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "1",
-        "--skip-charts",
-    ])
+
+    return parse_config(
+        [
+            "--carbon-trace",
+            _CARBON,
+            "--task-trace",
+            _TASKS,
+            "--policy",
+            "baseline",
+            "--output-dir",
+            str(output_dir),
+            "--waiting-times",
+            "24",
+            "--carbon-window-hours",
+            "1",
+            "--skip-charts",
+        ]
+    )
 
 
 def test_run_single_config_returns_summary_and_results(tmp_path):
     config = _make_config(tmp_path)
     summary, results = _run_single_config(config, skip_charts=True)
     from src.models import SimulationSummary, TaskResult
+
     assert isinstance(summary, SimulationSummary)
     assert isinstance(results, list)
     assert all(isinstance(r, TaskResult) for r in results)
@@ -262,17 +286,25 @@ def test_run_single_config_skip_charts_suppresses_emission(tmp_path):
 
 def test_run_single_config_unknown_policy_raises(tmp_path):
     from src.config import parse_config
-    config = parse_config([
-        "--carbon-trace", _CARBON,
-        "--task-trace", _TASKS,
-        "--policy", "baseline",
-        "--output-dir", str(tmp_path),
-        "--waiting-times", "24",
-        "--carbon-window-hours", "1",
-    ])
+
+    config = parse_config(
+        [
+            "--carbon-trace",
+            _CARBON,
+            "--task-trace",
+            _TASKS,
+            "--policy",
+            "baseline",
+            "--output-dir",
+            str(tmp_path),
+            "--waiting-times",
+            "24",
+            "--carbon-window-hours",
+            "1",
+        ]
+    )
     import dataclasses
+
     config = dataclasses.replace(config, policy_name="no_such_policy")
     with pytest.raises(ValueError, match="no_such_policy"):
         _run_single_config(config, skip_charts=True)
-
-

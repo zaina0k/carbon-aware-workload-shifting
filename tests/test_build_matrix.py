@@ -29,7 +29,9 @@ def _make_summary_df(
         for start_hour in start_hours:
             for mix in mix_names:
                 for rate in rates:
-                    for i, policy in enumerate(["baseline", "lowest", "window", "threshold"]):
+                    for i, policy in enumerate(
+                        ["baseline", "lowest", "window", "threshold"]
+                    ):
                         row: dict = {
                             "policy_name": policy,
                             "total_carbon": 1000.0 - i * 50,
@@ -52,7 +54,11 @@ class TestBuildMatrixFromSummaries:
         assert len(matrix) == 1  # one (profile, start_hour, mix, rate) slice
 
         expected_cols = [
-            "profile", "window", "start_hour", "mix_name", "preemption_rate_per_hour",
+            "profile",
+            "window",
+            "start_hour",
+            "mix_name",
+            "preemption_rate_per_hour",
         ]
         for policy in ["baseline", "lowest", "window", "threshold"]:
             expected_cols += [
@@ -96,7 +102,7 @@ class TestBuildMatrix:
                 "carbon_trace_hash": "abc",
                 "mix_name": "reserved",
                 "carbon_start_hour": 4368,
-                "task_trace_path": f"data/profiles/ricc-short.csv",
+                "task_trace_path": "data/profiles/ricc-short.csv",
             }
             pd.DataFrame([row]).to_csv(run_dir / "summary.csv", index=False)
 

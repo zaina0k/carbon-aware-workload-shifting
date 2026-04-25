@@ -100,7 +100,9 @@ def test_carbon_accountant_zero_intensity():
     trace = make_trace([0.0, 0.0, 0.0])
     task = make_task(duration_ticks=3, cpus=4)
     accountant = CarbonAccountant()
-    assert accountant.compute(task, actual_start_tick=0, trace=trace) == pytest.approx(0.0)
+    assert accountant.compute(task, actual_start_tick=0, trace=trace) == pytest.approx(
+        0.0
+    )
 
 
 def test_carbon_accountant_scales_with_cpus():
@@ -118,8 +120,12 @@ def test_carbon_accountant_start_tick_offsets_window():
     trace = make_trace([1.0, 0.0, 0.0])
     task = make_task(duration_ticks=1, cpus=1)
     accountant = CarbonAccountant()
-    assert accountant.compute(task, actual_start_tick=0, trace=trace) == pytest.approx(1.0)
-    assert accountant.compute(task, actual_start_tick=1, trace=trace) == pytest.approx(0.0)
+    assert accountant.compute(task, actual_start_tick=0, trace=trace) == pytest.approx(
+        1.0
+    )
+    assert accountant.compute(task, actual_start_tick=1, trace=trace) == pytest.approx(
+        0.0
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +223,9 @@ def test_cost_accountant_reserved_cheaper_than_on_demand():
 # ---------------------------------------------------------------------------
 
 
-def make_decision(start_offset: int = 0, policy_name: str = "baseline") -> ScheduleDecision:
+def make_decision(
+    start_offset: int = 0, policy_name: str = "baseline"
+) -> ScheduleDecision:
     return ScheduleDecision(
         start_offset=start_offset,
         estimated_carbon=0.0,
@@ -228,10 +236,14 @@ def make_decision(start_offset: int = 0, policy_name: str = "baseline") -> Sched
     )
 
 
-def make_queue_entry(task: Task, scheduled_tick: int, decision: ScheduleDecision | None = None) -> QueueEntry:
+def make_queue_entry(
+    task: Task, scheduled_tick: int, decision: ScheduleDecision | None = None
+) -> QueueEntry:
     if decision is None:
         decision = make_decision()
-    return QueueEntry(task=task, scheduled_tick=scheduled_tick, insertion_order=0, decision=decision)
+    return QueueEntry(
+        task=task, scheduled_tick=scheduled_tick, insertion_order=0, decision=decision
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -242,6 +254,7 @@ def make_queue_entry(task: Task, scheduled_tick: int, decision: ScheduleDecision
 def test_accounting_engine_record_returns_task_result_type():
     """record() returns a TaskResult instance."""
     from src.models import TaskResult
+
     trace = make_trace([0.1] * 10)
     config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
@@ -420,7 +433,9 @@ def test_accounting_engine_finalise_total_carbon_is_sum():
     trace = make_trace(intensities)
     config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
-    tasks = [make_task(task_id=i, arrival_tick=0, duration_ticks=4, cpus=1) for i in range(3)]
+    tasks = [
+        make_task(task_id=i, arrival_tick=0, duration_ticks=4, cpus=1) for i in range(3)
+    ]
     for task in tasks:
         entry = make_queue_entry(task, scheduled_tick=0)
         engine.record(entry, actual_start_tick=0)
@@ -433,7 +448,10 @@ def test_accounting_engine_finalise_total_cost_is_sum():
     trace = make_trace([0.1] * 2000)
     config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
-    tasks = [make_task(task_id=i, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=1) for i in range(2)]
+    tasks = [
+        make_task(task_id=i, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=1)
+        for i in range(2)
+    ]
     for task in tasks:
         entry = make_queue_entry(task, scheduled_tick=0)
         engine.record(entry, actual_start_tick=0)
@@ -474,8 +492,12 @@ def test_accounting_engine_finalise_mean_delay():
     engine = AccountingEngine(config=config, trace=trace)
     task_a = make_task(task_id=1, arrival_tick=0, duration_ticks=5)
     task_b = make_task(task_id=2, arrival_tick=0, duration_ticks=5)
-    engine.record(make_queue_entry(task_a, scheduled_tick=10), actual_start_tick=10)  # delay=10
-    engine.record(make_queue_entry(task_b, scheduled_tick=20), actual_start_tick=20)  # delay=20
+    engine.record(
+        make_queue_entry(task_a, scheduled_tick=10), actual_start_tick=10
+    )  # delay=10
+    engine.record(
+        make_queue_entry(task_b, scheduled_tick=20), actual_start_tick=20
+    )  # delay=20
     _, summary = engine.finalise()
     assert summary.mean_delay_ticks == pytest.approx(15.0)
 
@@ -525,7 +547,9 @@ def test_accounting_engine_record_copies_instance_type():
     task = make_task(
         duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
     )
-    result = engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
+    result = engine.record(
+        make_queue_entry(task, scheduled_tick=0), actual_start_tick=0
+    )
     assert result.instance_type is InstanceType.SPOT
 
 
@@ -537,15 +561,24 @@ def test_accounting_engine_finalise_per_type_cost_mixed_trace():
     engine = AccountingEngine(config=config, trace=trace)
 
     reserved_task = make_task(
-        task_id=1, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=2,
+        task_id=1,
+        arrival_tick=0,
+        duration_ticks=TICKS_PER_HOUR,
+        cpus=2,
         instance_type=InstanceType.RESERVED,
     )
     od_task = make_task(
-        task_id=2, arrival_tick=0, duration_ticks=2 * TICKS_PER_HOUR, cpus=1,
+        task_id=2,
+        arrival_tick=0,
+        duration_ticks=2 * TICKS_PER_HOUR,
+        cpus=1,
         instance_type=InstanceType.ON_DEMAND,
     )
     spot_task = make_task(
-        task_id=3, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=4,
+        task_id=3,
+        arrival_tick=0,
+        duration_ticks=TICKS_PER_HOUR,
+        cpus=4,
         instance_type=InstanceType.SPOT,
     )
     for task in (reserved_task, od_task, spot_task):
@@ -572,7 +605,10 @@ def test_accounting_engine_finalise_per_type_cost_all_reserved():
     engine = AccountingEngine(config=config, trace=trace)
     for i in range(3):
         task = make_task(
-            task_id=i, arrival_tick=0, duration_ticks=TICKS_PER_HOUR, cpus=1,
+            task_id=i,
+            arrival_tick=0,
+            duration_ticks=TICKS_PER_HOUR,
+            cpus=1,
             instance_type=InstanceType.RESERVED,
         )
         engine.record(make_queue_entry(task, scheduled_tick=0), actual_start_tick=0)
@@ -604,7 +640,9 @@ def test_partial_completion_full_task_unchanged():
     trace = make_trace([0.1] * 2000)
     config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED
+    )
     entry = make_queue_entry(task, scheduled_tick=0)
     result = engine.record(entry, actual_start_tick=0, preempted=False)
     assert result.carbon_cost == pytest.approx(0.1 * TICKS_PER_HOUR)
@@ -615,7 +653,9 @@ def test_partial_completion_half_duration_half_cost():
     """Preempted at 50%: carbon and cost are each 50% of the full values."""
     trace = make_trace([0.1] * 2000)
     config = make_config()
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED
+    )
     entry = make_queue_entry(task, scheduled_tick=0)
 
     engine_full = AccountingEngine(config=config, trace=trace)
@@ -635,9 +675,13 @@ def test_partial_completion_zero_ticks_zero_cost():
     trace = make_trace([0.1] * 2000)
     config = make_config()
     engine = AccountingEngine(config=config, trace=trace)
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=2, instance_type=InstanceType.SPOT)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=2, instance_type=InstanceType.SPOT
+    )
     entry = make_queue_entry(task, scheduled_tick=0)
-    result = engine.record(entry, actual_start_tick=0, preempted=True, completed_ticks=0)
+    result = engine.record(
+        entry, actual_start_tick=0, preempted=True, completed_ticks=0
+    )
     assert result.carbon_cost == pytest.approx(0.0)
     assert result.money_cost == pytest.approx(0.0)
 
@@ -666,7 +710,9 @@ def test_partial_completion_preempted_cost_less_than_full():
     """Preempted spot task costs less than a full-duration spot task."""
     trace = make_trace([0.1] * 2000)
     config = make_config()
-    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT)
+    task = make_task(
+        duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT
+    )
     entry = make_queue_entry(task, scheduled_tick=0)
 
     engine_full = AccountingEngine(config=config, trace=trace)

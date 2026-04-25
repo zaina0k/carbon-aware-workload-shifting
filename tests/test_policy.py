@@ -143,11 +143,13 @@ def test_baseline_estimated_carbon_uses_current_tick_not_arrival(policy, carbon_
 
 def test_policy_registry_contains_baseline():
     from src.policy import POLICY_REGISTRY
+
     assert "baseline" in POLICY_REGISTRY
 
 
 def test_policy_registry_baseline_entry_is_baseline_policy_class():
     from src.policy import POLICY_REGISTRY
+
     assert POLICY_REGISTRY["baseline"] is BaselinePolicy
 
 
@@ -156,7 +158,9 @@ def test_policy_registry_baseline_entry_is_baseline_policy_class():
 # ---------------------------------------------------------------------------
 
 
-def _make_task(duration_ticks: int = 2, cpus: int = 1, waiting_window_ticks: int = 5) -> Task:
+def _make_task(
+    duration_ticks: int = 2, cpus: int = 1, waiting_window_ticks: int = 5
+) -> Task:
     return Task(
         task_id=1,
         arrival_tick=0,
@@ -402,9 +406,7 @@ def test_window_selects_deferred_hourly_offset_when_later_is_cheaper():
     #   2: ticks 2..3 = 0.5+0.5 = 1.0
     #   4: ticks 4..5 = 0.1+0.1 = 0.2   ← minimum
     #   6: ticks 6..7 = 0.5+0.5 = 1.0
-    intensities = np.array(
-        [1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float
-    )
+    intensities = np.array([1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -421,9 +423,7 @@ def test_window_selects_immediate_when_current_hour_is_cheapest():
     #   2: 0.5+0.5 = 1.0
     #   4: 1.0+1.0 = 2.0
     #   6: 1.0+1.0 = 2.0
-    intensities = np.array(
-        [0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float
-    )
+    intensities = np.array([0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -460,9 +460,7 @@ def test_window_skips_sub_hourly_minima_that_lowest_would_catch():
     #   6: 0.1+1.0 = 1.1
     # Lowest (instantaneous at start tick) would inspect offsets 0..6 and
     # pick the intensity=0.1 at tick 5 (offset 5) — unreachable for Window.
-    intensities = np.array(
-        [1.0, 1.0, 0.5, 0.5, 1.0, 0.1, 1.0, 1.0], dtype=float
-    )
+    intensities = np.array([1.0, 1.0, 0.5, 0.5, 1.0, 0.1, 1.0, 1.0], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -487,9 +485,7 @@ def test_window_skips_hourly_offsets_that_overflow_trace_end():
     # Carbons:
     #   offset 0: ticks 2..5 = 1.0+1.0+0.1+0.1 = 2.2
     #   offset 2: ticks 4..7 = 0.1+0.1+0.5+0.5 = 1.2   ← minimum
-    intensities = np.array(
-        [0.3, 0.3, 1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float
-    )
+    intensities = np.array([0.3, 0.3, 1.0, 1.0, 0.1, 0.1, 0.5, 0.5], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=4, waiting_window_ticks=6)
 
@@ -504,9 +500,7 @@ def test_window_with_waiting_window_less_than_ticks_per_hour_returns_offset_zero
     # the next hourly offset (4) exceeds the inclusive upper bound (3).
     # Later ticks may be far cheaper, but Window cannot reach them at this
     # resolution within the given window.
-    intensities = np.array(
-        [1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float
-    )
+    intensities = np.array([1.0, 1.0, 0.01, 0.01, 0.01, 0.01], dtype=float)
     trace = _make_window_trace(intensities, ticks_per_hour=4)
     task = _make_task(duration_ticks=2, waiting_window_ticks=3)
 
@@ -588,9 +582,7 @@ def test_window_best_alternative_carbon_is_second_lowest_integrated_carbon():
     # intensity. This contrasts deliberately with LowestIntensityPolicy's
     # semantics, where best_alternative_carbon is the integrated cost at the
     # offset with the second-lowest *intensity*.
-    intensities = np.array(
-        [1.0, 1.0, 0.3, 0.3, 0.1, 0.1, 0.5, 0.5], dtype=float
-    )
+    intensities = np.array([1.0, 1.0, 0.3, 0.3, 0.1, 0.1, 0.5, 0.5], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -605,9 +597,7 @@ def test_window_reason_for_immediate_mentions_candidates_and_carbon():
     # Offset 0 is cheapest. Immediate branch must surface the integrated
     # carbon at the chosen offset, the candidates count, and the hourly-step
     # discriminator that distinguishes the reason from Lowest's.
-    intensities = np.array(
-        [0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float
-    )
+    intensities = np.array([0.1, 0.1, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -624,9 +614,7 @@ def test_window_reason_for_deferred_mentions_offset_and_immediate_carbon():
     # Offset 4 is cheapest; immediate (offset 0) integrated carbon is 2.0.
     # Deferred branch must surface offset, chosen carbon, immediate carbon
     # comparator, and the hourly-step discriminator.
-    intensities = np.array(
-        [1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float
-    )
+    intensities = np.array([1.0, 1.0, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5], dtype=float)
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=6)
 
@@ -651,9 +639,7 @@ def test_window_reason_is_distinct_from_lowest_by_hourly_step_signature():
     trace = _make_window_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=4)
 
-    window_decision = WindowOptimalPolicy().schedule(
-        task, current_tick=0, trace=trace
-    )
+    window_decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
     lowest_decision = LowestIntensityPolicy().schedule(
         task, current_tick=0, trace=trace
     )
@@ -857,6 +843,7 @@ def _make_threshold_trace(intensities: list[float]) -> CarbonTrace:
 
 def test_threshold_policy_registry_entry():
     from src.policy import POLICY_REGISTRY
+
     assert "threshold" in POLICY_REGISTRY
     assert POLICY_REGISTRY["threshold"] is ThresholdDeferralPolicy
 

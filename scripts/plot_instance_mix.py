@@ -23,9 +23,9 @@ import argparse
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 
@@ -34,7 +34,9 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 
 _REPO_ROOT = Path(__file__).parent.parent
-_DEFAULT_MATRIX = _REPO_ROOT / "experiments" / "instance-mix-pilot" / "recommendation_matrix.csv"
+_DEFAULT_MATRIX = (
+    _REPO_ROOT / "experiments" / "instance-mix-pilot" / "recommendation_matrix.csv"
+)
 _DEFAULT_OUTPUT_DIR = _REPO_ROOT / "experiments" / "instance-mix-pilot" / "charts"
 
 # ---------------------------------------------------------------------------
@@ -43,9 +45,9 @@ _DEFAULT_OUTPUT_DIR = _REPO_ROOT / "experiments" / "instance-mix-pilot" / "chart
 
 _POLICIES = ["baseline", "lowest", "window", "threshold"]
 _POLICY_COLORS = {
-    "baseline":  "#6baed6",
-    "lowest":    "#2171b5",
-    "window":    "#084594",
+    "baseline": "#6baed6",
+    "lowest": "#2171b5",
+    "window": "#084594",
     "threshold": "#4daf4a",
 }
 _FIXED_RATE = 0.01
@@ -88,7 +90,6 @@ def plot_instance_mix(matrix: pd.DataFrame, output_dir: Path) -> Path:
         sens_data = sens_data.sort_values("preemption_rate_per_hour")
         col = f"{_SENSITIVITY_POLICY}_total_cost_gbp"
         sens_rates = sens_data["preemption_rate_per_hour"].tolist()
-        sens_carbon_col = f"{_SENSITIVITY_POLICY}_pct_vs_baseline"
         has_sens = col in sens_data.columns
     else:
         has_sens = False
@@ -109,14 +110,18 @@ def plot_instance_mix(matrix: pd.DataFrame, output_dir: Path) -> Path:
         if col not in bar_data.columns or bar_data.empty:
             continue
         vals = [
-            float(bar_data.loc[bar_data["mix_name"] == m, col].iloc[0])
-            if m in bar_data["mix_name"].values
-            else float("nan")
+            (
+                float(bar_data.loc[bar_data["mix_name"] == m, col].iloc[0])
+                if m in bar_data["mix_name"].values
+                else float("nan")
+            )
             for m in mixes
         ]
         offsets = x + (i - n_policies / 2 + 0.5) * bar_width
         ax1.bar(
-            offsets, vals, bar_width,
+            offsets,
+            vals,
+            bar_width,
             label=policy,
             color=_POLICY_COLORS.get(policy, "#888888"),
             alpha=0.85,
@@ -138,11 +143,18 @@ def plot_instance_mix(matrix: pd.DataFrame, output_dir: Path) -> Path:
     if has_sens and ax2 is not None and col in sens_data.columns:
         y_sens = sens_data[col].tolist()
         ax2.plot(
-            range(len(sens_rates)), y_sens,
-            color="firebrick", linewidth=1.5, linestyle="-",
-            marker="o", markersize=4, label=f"{_SENSITIVITY_POLICY} cost (right axis)",
+            range(len(sens_rates)),
+            y_sens,
+            color="firebrick",
+            linewidth=1.5,
+            linestyle="-",
+            marker="o",
+            markersize=4,
+            label=f"{_SENSITIVITY_POLICY} cost (right axis)",
         )
-        ax2.set_ylabel(f"{_SENSITIVITY_POLICY} total cost (£)", fontsize=10, color="firebrick")
+        ax2.set_ylabel(
+            f"{_SENSITIVITY_POLICY} total cost (£)", fontsize=10, color="firebrick"
+        )
         ax2.tick_params(axis="y", labelcolor="firebrick")
         ax2.set_xticks(range(len(sens_rates)))
         ax2.set_xticklabels([f"{r:.2f}" for r in sens_rates], fontsize=8)
@@ -161,11 +173,15 @@ def plot_instance_mix(matrix: pd.DataFrame, output_dir: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Plot Ch6 instance-mix figure.")
     parser.add_argument(
-        "--matrix", type=Path, default=_DEFAULT_MATRIX,
+        "--matrix",
+        type=Path,
+        default=_DEFAULT_MATRIX,
         help="Path to recommendation_matrix.csv (from build_matrix.py)",
     )
     parser.add_argument(
-        "--output", type=Path, default=_DEFAULT_OUTPUT_DIR,
+        "--output",
+        type=Path,
+        default=_DEFAULT_OUTPUT_DIR,
         help="Output directory for the PNG figure",
     )
     args = parser.parse_args()

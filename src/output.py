@@ -26,6 +26,7 @@ def _sha256_file(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+
 # Column order for details.csv — matches TaskResult field declaration order.
 _DETAILS_FIELDS = [
     "task_id",
@@ -100,30 +101,32 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=_SUMMARY_FIELDS)
         writer.writeheader()
-        writer.writerow({
-            "policy_name": summary.policy_name,
-            "tasks_executed": summary.tasks_executed,
-            "tasks_filtered": summary.tasks_filtered,
-            "total_carbon": summary.total_carbon,
-            "total_cost": summary.total_cost,
-            "cost_reserved": summary.cost_reserved,
-            "cost_on_demand": summary.cost_on_demand,
-            "cost_spot": summary.cost_spot,
-            "simulation_start_tick": summary.simulation_start_tick,
-            "simulation_end_tick": summary.simulation_end_tick,
-            "mean_delay_ticks": summary.mean_delay_ticks,
-            "max_delay_ticks": summary.max_delay_ticks,
-            "preemption_rate_per_hour": summary.config.preemption_rate_per_hour,
-            "carbon_trace_path": str(trace_path),
-            "carbon_trace_hash": _sha256_file(trace_path),
-            "mix_name": (
-                summary.config.instance_mix.name
-                if summary.config.instance_mix is not None
-                else "reserved"
-            ),
-            "carbon_start_hour": summary.config.carbon_start_hour,
-            "task_trace_path": str(summary.config.task_trace_path),
-        })
+        writer.writerow(
+            {
+                "policy_name": summary.policy_name,
+                "tasks_executed": summary.tasks_executed,
+                "tasks_filtered": summary.tasks_filtered,
+                "total_carbon": summary.total_carbon,
+                "total_cost": summary.total_cost,
+                "cost_reserved": summary.cost_reserved,
+                "cost_on_demand": summary.cost_on_demand,
+                "cost_spot": summary.cost_spot,
+                "simulation_start_tick": summary.simulation_start_tick,
+                "simulation_end_tick": summary.simulation_end_tick,
+                "mean_delay_ticks": summary.mean_delay_ticks,
+                "max_delay_ticks": summary.max_delay_ticks,
+                "preemption_rate_per_hour": summary.config.preemption_rate_per_hour,
+                "carbon_trace_path": str(trace_path),
+                "carbon_trace_hash": _sha256_file(trace_path),
+                "mix_name": (
+                    summary.config.instance_mix.name
+                    if summary.config.instance_mix is not None
+                    else "reserved"
+                ),
+                "carbon_start_hour": summary.config.carbon_start_hour,
+                "task_trace_path": str(summary.config.task_trace_path),
+            }
+        )
     return path
 
 
@@ -146,33 +149,34 @@ def write_details(results: list[TaskResult], output_dir: Path) -> Path:
         writer = csv.DictWriter(f, fieldnames=_DETAILS_FIELDS)
         writer.writeheader()
         for r in results:
-            writer.writerow({
-                "task_id": r.task_id,
-                "arrival_tick": r.arrival_tick,
-                "scheduled_tick": r.scheduled_tick,
-                "actual_start_tick": r.actual_start_tick,
-                "finish_tick": r.finish_tick,
-                "duration_ticks": r.duration_ticks,
-                "cpus": r.cpus,
-                "carbon_cost": r.carbon_cost,
-                "money_cost": r.money_cost,
-                "delay_ticks": r.delay_ticks,
-                "policy_name": r.policy_name,
-                "decision_reason": r.decision_reason,
-                "queue_class": r.queue_class,
-                "candidates_evaluated": r.candidates_evaluated,
-                "best_alternative_carbon": (
-                    "" if r.best_alternative_carbon is None
-                    else r.best_alternative_carbon
-                ),
-                "instance_type": r.instance_type.value,
-            })
+            writer.writerow(
+                {
+                    "task_id": r.task_id,
+                    "arrival_tick": r.arrival_tick,
+                    "scheduled_tick": r.scheduled_tick,
+                    "actual_start_tick": r.actual_start_tick,
+                    "finish_tick": r.finish_tick,
+                    "duration_ticks": r.duration_ticks,
+                    "cpus": r.cpus,
+                    "carbon_cost": r.carbon_cost,
+                    "money_cost": r.money_cost,
+                    "delay_ticks": r.delay_ticks,
+                    "policy_name": r.policy_name,
+                    "decision_reason": r.decision_reason,
+                    "queue_class": r.queue_class,
+                    "candidates_evaluated": r.candidates_evaluated,
+                    "best_alternative_carbon": (
+                        ""
+                        if r.best_alternative_carbon is None
+                        else r.best_alternative_carbon
+                    ),
+                    "instance_type": r.instance_type.value,
+                }
+            )
     return path
 
 
-def write_comparison_csv(
-    comparison: PolicyComparison, output_dir: Path
-) -> Path:
+def write_comparison_csv(comparison: PolicyComparison, output_dir: Path) -> Path:
     """Write a cross-policy comparison to comparison.csv.
 
     Creates output_dir (and any missing parents) if it does not exist.

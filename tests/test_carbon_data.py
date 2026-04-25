@@ -19,13 +19,15 @@ from src.models import TICKS_PER_HOUR, SimulationConfig
 # Helpers
 # ---------------------------------------------------------------------------
 
-_VALID_CSV = textwrap.dedent(f"""\
+_VALID_CSV = textwrap.dedent(
+    f"""\
     Datetime (UTC),Country,Zone id,{CARBON_COLUMN},extra_col
     2025-01-01T00:00:00,GB,GB,45.04,ignored
     2025-01-01T00:05:00,GB,GB,60.00,ignored
     2025-01-01T00:10:00,GB,GB,30.00,ignored
     2025-01-01T00:15:00,GB,GB,90.00,ignored
-""")
+"""
+)
 
 _EXPECTED_SAMPLE_KG = np.array([45.04, 60.00, 30.00, 90.00]) / 1000.0
 
@@ -188,16 +190,22 @@ def test_load_carbon_trace_unit_conversion(tmp_path: Path) -> None:
     np.testing.assert_allclose(trace.source_intensities, _EXPECTED_SAMPLE_KG)
 
 
-def test_load_carbon_trace_tick_integral_preserved_per_5min_block(tmp_path: Path) -> None:
+def test_load_carbon_trace_tick_integral_preserved_per_5min_block(
+    tmp_path: Path,
+) -> None:
     """Sum over a 5-min block = sample value / 12 (5 min of 1 CPU-hour-per-kWh)."""
     path = _write_csv(tmp_path, _VALID_CSV)
     trace = load_carbon_trace(_make_config(path))
     for i, expected in enumerate(_EXPECTED_SAMPLE_KG):
-        tick_sum = trace.tick_intensities[i * TICKS_PER_5MIN : (i + 1) * TICKS_PER_5MIN].sum()
+        tick_sum = trace.tick_intensities[
+            i * TICKS_PER_5MIN : (i + 1) * TICKS_PER_5MIN
+        ].sum()
         np.testing.assert_allclose(tick_sum, expected / 12.0, rtol=1e-10)
 
 
-def test_load_carbon_trace_total_integral_matches_source_average(tmp_path: Path) -> None:
+def test_load_carbon_trace_total_integral_matches_source_average(
+    tmp_path: Path,
+) -> None:
     """Sum over all ticks = sum of per-sample kg values / 12.
 
     Four 5-min samples span 20 min = 1/3 hour. At 1 CPU for 1 CPU-hour-per-kWh,

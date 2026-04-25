@@ -136,8 +136,12 @@ class AccountingEngine:
         """
         task = entry.task
         decision = entry.decision
-        actual_completed = completed_ticks if completed_ticks is not None else task.duration_ticks
-        carbon_cost = self._carbon.compute(task, actual_start_tick, self._trace, actual_completed)
+        actual_completed = (
+            completed_ticks if completed_ticks is not None else task.duration_ticks
+        )
+        carbon_cost = self._carbon.compute(
+            task, actual_start_tick, self._trace, actual_completed
+        )
         money_cost = self._cost.compute(task, actual_completed)
         result = TaskResult(
             task_id=task.task_id,

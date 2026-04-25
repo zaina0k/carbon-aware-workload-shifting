@@ -33,13 +33,15 @@ import pandas as pd
 
 _REPO_ROOT = Path(__file__).parent.parent
 _DEFAULT_RUNS_DIR = _REPO_ROOT / "experiments" / "cp12-matrix" / "runs"
-_DEFAULT_OUTPUT = _REPO_ROOT / "experiments" / "cp12-matrix" / "recommendation_matrix.csv"
+_DEFAULT_OUTPUT = (
+    _REPO_ROOT / "experiments" / "cp12-matrix" / "recommendation_matrix.csv"
+)
 
 _POLICIES: list[str] = ["baseline", "lowest", "window", "threshold"]
 _BASELINE_POLICY = "baseline"
 
 _WINDOW_NAMES: dict[int, str] = {
-    120:  "winter",
+    120: "winter",
     2304: "spring",
     4368: "week27",
     4536: "week27-old",
@@ -76,12 +78,23 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
     if "preemption_rate_per_hour" not in df.columns:
         df["preemption_rate_per_hour"] = 0.0
 
-    group_keys = ["profile", "carbon_start_hour", "mix_name", "preemption_rate_per_hour"]
+    group_keys = [
+        "profile",
+        "carbon_start_hour",
+        "mix_name",
+        "preemption_rate_per_hour",
+    ]
     rows: list[dict] = []
 
-    for (profile, start_hour, mix_name, rate), group in df.groupby(group_keys, sort=False):
+    for (profile, start_hour, mix_name, rate), group in df.groupby(
+        group_keys, sort=False
+    ):
         baseline_rows = group[group["policy_name"] == _BASELINE_POLICY]
-        baseline_carbon = float(baseline_rows["total_carbon"].iloc[0]) if len(baseline_rows) > 0 else 1.0
+        baseline_carbon = (
+            float(baseline_rows["total_carbon"].iloc[0])
+            if len(baseline_rows) > 0
+            else 1.0
+        )
 
         window_name = _WINDOW_NAMES.get(int(start_hour), f"cs{int(start_hour)}")
         row: dict = {
@@ -95,11 +108,19 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
             policy_rows = group[group["policy_name"] == policy]
             if len(policy_rows) > 0:
                 carbon = float(policy_rows["total_carbon"].iloc[0])
-                pct = (carbon - baseline_carbon) / baseline_carbon * 100 if baseline_carbon != 0 else 0.0
+                pct = (
+                    (carbon - baseline_carbon) / baseline_carbon * 100
+                    if baseline_carbon != 0
+                    else 0.0
+                )
                 row[f"{policy}_pct_vs_baseline"] = round(pct, 4)
-                row[f"{policy}_mean_delay_ticks"] = float(policy_rows["mean_delay_ticks"].iloc[0])
+                row[f"{policy}_mean_delay_ticks"] = float(
+                    policy_rows["mean_delay_ticks"].iloc[0]
+                )
                 row[f"{policy}_pct_preempted"] = 0.0
-                row[f"{policy}_total_cost_gbp"] = float(policy_rows["total_cost"].iloc[0])
+                row[f"{policy}_total_cost_gbp"] = float(
+                    policy_rows["total_cost"].iloc[0]
+                )
             else:
                 row[f"{policy}_pct_vs_baseline"] = float("nan")
                 row[f"{policy}_mean_delay_ticks"] = float("nan")
@@ -145,11 +166,11 @@ def build_matrix(runs_dir: Path) -> pd.DataFrame:
         run_df = pd.read_csv(csv_path)
         # Derive profile from task_trace_path if present, else from dir name.
         if "task_trace_path" in run_df.columns:
-            run_df["profile"] = run_df["task_trace_path"].apply(
-                lambda p: Path(p).stem
-            )
+            run_df["profile"] = run_df["task_trace_path"].apply(lambda p: Path(p).stem)
         else:
-            run_df["profile"] = run_dir.name.split("_")[1] if "_" in run_dir.name else run_dir.name
+            run_df["profile"] = (
+                run_dir.name.split("_")[1] if "_" in run_dir.name else run_dir.name
+            )
         dfs.append(run_df)
 
     if not dfs:
@@ -166,7 +187,9 @@ def build_matrix(runs_dir: Path) -> pd.DataFrame:
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Build recommendation matrix from run summaries.")
+    parser = argparse.ArgumentParser(
+        description="Build recommendation matrix from run summaries."
+    )
     parser.add_argument("--runs-dir", type=Path, default=_DEFAULT_RUNS_DIR)
     parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
     args = parser.parse_args()

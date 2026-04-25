@@ -35,16 +35,16 @@ _DATETIME_COL = "Datetime (UTC)"
 # ---------------------------------------------------------------------------
 
 _SAMPLES_PER_HOUR: int = 12  # 5-minute trace → 12 samples per hour
-_WINDOW_HOURS: int = 168     # 7 days
+_WINDOW_HOURS: int = 168  # 7 days
 
 # Target dates: each must be a Monday that falls cleanly on an hour boundary.
 # week-27 is retained as the CP7 canonical reference (expected start_hour=4536).
 _TARGETS: list[tuple[str, str]] = [
     ("week-27", "2025-07-09"),  # CP7 canonical — expected 4536
-    ("winter",  "2025-01-06"),  # first Monday of January
-    ("spring",  "2025-04-07"),  # first Monday of April
-    ("summer",  "2025-07-21"),  # third Monday of July (clear of week-27)
-    ("autumn",  "2025-10-06"),  # first Monday of October
+    ("winter", "2025-01-06"),  # first Monday of January
+    ("spring", "2025-04-07"),  # first Monday of April
+    ("summer", "2025-07-21"),  # third Monday of July (clear of week-27)
+    ("autumn", "2025-10-06"),  # first Monday of October
 ]
 
 
@@ -87,7 +87,9 @@ def build_windows() -> dict[str, int]:
         print(f"\nweek-27 start_hour={week27} matches CP7 canonical. OK.")
 
     print()
-    print("# YAML snippet for cp12-matrix.yaml (carbon_start_hour / carbon_window_hours):")
+    print(
+        "# YAML snippet for cp12-matrix.yaml (carbon_start_hour / carbon_window_hours):"
+    )
     for name, start_hour in results.items():
         print(f"  # {name}")
         print(f"  carbon_start_hour: {start_hour}")

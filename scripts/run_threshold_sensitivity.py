@@ -69,16 +69,16 @@ _RANDOM_SEED: int = 42
 # ---------------------------------------------------------------------------
 
 _THRESHOLDS: list[float] = [
-    0.0,         # degenerate: always defer → WindowOptimalPolicy
+    0.0,  # degenerate: always defer → WindowOptimalPolicy
     0.000050,
     0.000075,
     0.000100,
     0.000125,
     0.000150,
     0.000175,
-    0.000208,    # ≈ DEFAULT_THRESHOLD_INTENSITY / 720 (tick-scale equivalent)
+    0.000208,  # ≈ DEFAULT_THRESHOLD_INTENSITY / 720 (tick-scale equivalent)
     0.000250,
-    math.inf,    # degenerate: never defer → BaselinePolicy
+    math.inf,  # degenerate: never defer → BaselinePolicy
 ]
 
 
@@ -120,19 +120,22 @@ def run_sensitivity() -> pd.DataFrame:
         mean_delay = sum(delays) / len(delays) if delays else 0.0
         pct_vs_baseline = (
             (summary.total_carbon - baseline_carbon) / baseline_carbon * 100.0
-            if baseline_carbon > 0 else 0.0
+            if baseline_carbon > 0
+            else 0.0
         )
 
         threshold_label = "inf" if math.isinf(threshold) else f"{threshold:.6f}"
         hourly_equiv = None if math.isinf(threshold) else threshold * 720
-        rows.append({
-            "threshold": threshold_label,
-            "threshold_value": threshold if not math.isinf(threshold) else None,
-            "threshold_hourly_equiv": hourly_equiv,
-            "total_carbon": summary.total_carbon,
-            "pct_vs_baseline": pct_vs_baseline,
-            "mean_delay_ticks": mean_delay,
-        })
+        rows.append(
+            {
+                "threshold": threshold_label,
+                "threshold_value": threshold if not math.isinf(threshold) else None,
+                "threshold_hourly_equiv": hourly_equiv,
+                "total_carbon": summary.total_carbon,
+                "pct_vs_baseline": pct_vs_baseline,
+                "mean_delay_ticks": mean_delay,
+            }
+        )
 
         print(
             f"  threshold={threshold_label:>8}  "
@@ -148,7 +151,9 @@ def main() -> None:
     _OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     print("Threshold sensitivity sweep — mixed profile, week-27 window")
-    print(f"{'threshold':>10}  {'carbon':>18}  {'pct_vs_baseline':>10}  {'mean_delay':>12}")
+    print(
+        f"{'threshold':>10}  {'carbon':>18}  {'pct_vs_baseline':>10}  {'mean_delay':>12}"
+    )
     print("-" * 60)
 
     df = run_sensitivity()

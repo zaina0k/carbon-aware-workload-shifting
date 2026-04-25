@@ -28,13 +28,15 @@ from src.workload import (
 # Helpers
 # ---------------------------------------------------------------------------
 
-_VALID_CSV = textwrap.dedent("""\
+_VALID_CSV = textwrap.dedent(
+    """\
     arrival_time,length,cpus
     0.0,6300.0,1
     100.0,300.0,2
     200.0,43200.0,4
     300.0,295.0,1
-""")
+"""
+)
 # Row 0: 6300 s → 1260 ticks (0-2h, small, just under 5 min threshold? no, 1260 > 60)
 # Row 1: 300 s → 60 ticks (exactly MIN_DURATION_TICKS — kept)
 # Row 2: 43200 s → 8640 ticks (6-12h boundary, small)
@@ -74,7 +76,11 @@ def test_load_raw_tasks_returns_expected_columns(tmp_path: Path) -> None:
     path = _write_csv(tmp_path, _VALID_CSV)
     df = _load_raw_tasks(path)
     assert set(df.columns) == {
-        "task_id", "arrival_tick", "duration_ticks", "cpus", "instance_type",
+        "task_id",
+        "arrival_tick",
+        "duration_ticks",
+        "cpus",
+        "instance_type",
     }
 
 
@@ -142,7 +148,9 @@ def test_filter_keeps_tasks_at_exactly_threshold(tmp_path: Path) -> None:
     path = _write_csv(tmp_path, _VALID_CSV)
     df = _load_raw_tasks(path)
     filtered = _filter_short_tasks(df)
-    assert any(int(r.duration_ticks) == MIN_DURATION_TICKS for r in filtered.itertuples())
+    assert any(
+        int(r.duration_ticks) == MIN_DURATION_TICKS for r in filtered.itertuples()
+    )
 
 
 def test_filter_removes_only_short_tasks(tmp_path: Path) -> None:
@@ -358,7 +366,9 @@ def test_load_tasks_window_ticks_excludes_late_arrivals(tmp_path: Path) -> None:
     """task_window_ticks=25 with start=0 keeps only tasks arriving < tick 25."""
     # Row 0: arrival_tick=0 (kept); Row 1: 20 ticks (kept); Row 2: 40 ticks (excluded).
     path = _write_csv(tmp_path, _VALID_CSV)
-    tasks = load_tasks(_make_windowed_config(path, task_start_tick=0, task_window_ticks=25))
+    tasks = load_tasks(
+        _make_windowed_config(path, task_start_tick=0, task_window_ticks=25)
+    )
     # Row 0 (arrival=0, duration=1260 ticks ≥ 60) → kept.
     # Row 1 (arrival=20, duration=60 ticks = MIN_DURATION) → kept.
     # Row 2 (arrival=40) → excluded by window.
@@ -403,12 +413,14 @@ def test_load_tasks_defaults_instance_type_to_reserved_when_column_absent(
 
 
 def test_load_tasks_reads_instance_type_column(tmp_path: Path) -> None:
-    csv = textwrap.dedent("""\
+    csv = textwrap.dedent(
+        """\
         arrival_time,length,cpus,instance_type
         0.0,6300.0,1,reserved
         100.0,6300.0,2,on_demand
         200.0,6300.0,4,spot
-    """)
+    """
+    )
     path = _write_csv(tmp_path, csv)
     tasks = load_tasks(_make_config(path))
     assert [t.instance_type for t in tasks] == [
@@ -421,12 +433,14 @@ def test_load_tasks_reads_instance_type_column(tmp_path: Path) -> None:
 def test_load_tasks_instance_type_values_are_case_and_whitespace_tolerant(
     tmp_path: Path,
 ) -> None:
-    csv = textwrap.dedent("""\
+    csv = textwrap.dedent(
+        """\
         arrival_time,length,cpus,instance_type
         0.0,6300.0,1,RESERVED
         100.0,6300.0,2, On_Demand
         200.0,6300.0,4,SPOT
-    """)
+    """
+    )
     path = _write_csv(tmp_path, csv)
     tasks = load_tasks(_make_config(path))
     assert [t.instance_type for t in tasks] == [
@@ -437,11 +451,13 @@ def test_load_tasks_instance_type_values_are_case_and_whitespace_tolerant(
 
 
 def test_load_tasks_rejects_unknown_instance_type(tmp_path: Path) -> None:
-    csv = textwrap.dedent("""\
+    csv = textwrap.dedent(
+        """\
         arrival_time,length,cpus,instance_type
         0.0,6300.0,1,reserved
         100.0,6300.0,2,premium
-    """)
+    """
+    )
     path = _write_csv(tmp_path, csv)
     with pytest.raises(ValueError, match="instance_type"):
         load_tasks(_make_config(path))
@@ -476,12 +492,14 @@ def test_mix_override_observed_fractions_within_tolerance(tmp_path: Path) -> Non
 
 
 def test_mix_none_preserves_csv_instance_type_column(tmp_path: Path) -> None:
-    csv = textwrap.dedent("""\
+    csv = textwrap.dedent(
+        """\
         arrival_time,length,cpus,instance_type
         0.0,6300.0,1,reserved
         100.0,6300.0,2,on_demand
         200.0,6300.0,4,spot
-    """)
+    """
+    )
     path = _write_csv(tmp_path, csv)
     tasks = load_tasks(_make_config(path), mix=None, seed=0)
     assert [t.instance_type for t in tasks] == [

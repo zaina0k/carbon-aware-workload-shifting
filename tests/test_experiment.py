@@ -7,7 +7,14 @@ import pytest
 import yaml
 
 from src.experiment import _enumerate_runs, load_experiment_yaml, main, run_experiment
-from src.models import CarbonWindow, ExperimentConfig, ExperimentResults, InstanceMix, TaskWindow, TICKS_PER_HOUR
+from src.models import (
+    CarbonWindow,
+    ExperimentConfig,
+    ExperimentResults,
+    InstanceMix,
+    TaskWindow,
+    TICKS_PER_HOUR,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +86,9 @@ def test_load_yaml_task_traces_parsed(tmp_path):
     task_csv = tmp_path / "tasks.csv"
     task_csv.write_text("id,arrival\n1,100\n")
     data = _minimal_yaml(tmp_path)
-    data["task_traces"] = [{"path": str(task_csv), "start_tick": 100, "window_ticks": 500}]
+    data["task_traces"] = [
+        {"path": str(task_csv), "start_tick": 100, "window_ticks": 500}
+    ]
     cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
     assert len(cfg.task_traces) == 1
     assert cfg.task_traces[0].start_tick == 100
@@ -303,7 +312,9 @@ def _base_cfg(tmp_path: Path, **overrides) -> ExperimentConfig:
     task_csv = tmp_path / "tasks.csv"
     task_csv.write_text("id\n1\n")
     kwargs = dict(
-        name="t", description="", random_seed=0,
+        name="t",
+        description="",
+        random_seed=0,
         carbon_trace_path=carbon_csv,
         carbon_windows=(CarbonWindow(start_hour=0, window_hours=168),),
         task_traces=(TaskWindow(path=task_csv, start_tick=0, window_ticks=100),),
@@ -342,8 +353,8 @@ def test_enumerate_runs_start_weeks_override_carbon_start_hour(tmp_path):
     cfg = _base_cfg(tmp_path, start_weeks=(1, 27))
     runs = _enumerate_runs(cfg)
     assert len(runs) == 2
-    assert runs[0].carbon_start_hour == 0      # (1-1) * 168 = 0
-    assert runs[1].carbon_start_hour == 4368   # (27-1) * 168 = 4368
+    assert runs[0].carbon_start_hour == 0  # (1-1) * 168 = 0
+    assert runs[1].carbon_start_hour == 4368  # (27-1) * 168 = 4368
 
 
 def test_enumerate_runs_instance_mix_and_start_weeks_full_product(tmp_path):
@@ -364,8 +375,10 @@ def test_enumerate_runs_empty_new_axes_count_unchanged(tmp_path):
     """instance_mixes=() and start_weeks=() do not inflate run count."""
     cfg_default = _base_cfg(tmp_path, policies=("baseline", "lowest"))
     cfg_explicit = _base_cfg(
-        tmp_path, policies=("baseline", "lowest"),
-        instance_mixes=(), start_weeks=(),
+        tmp_path,
+        policies=("baseline", "lowest"),
+        instance_mixes=(),
+        start_weeks=(),
     )
     assert len(_enumerate_runs(cfg_default)) == 2
     assert len(_enumerate_runs(cfg_explicit)) == 2
@@ -483,6 +496,7 @@ def test_run_experiment_comparison_slice_dirs(batch_yaml):
 
 def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):
     import csv as csv_module
+
     result = run_experiment(batch_yaml)
     comp_dir = result.output_dir / "comparisons"
     for csv_path in comp_dir.rglob("comparison.csv"):
@@ -505,14 +519,22 @@ def test_run_experiment_metadata_yaml_exists(batch_yaml):
 def test_run_experiment_metadata_required_keys(batch_yaml):
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
-    for key in ("python_version", "packages", "carbon_trace_sha256",
-                "experiment_config", "started_at", "ended_at",
-                "duration_seconds", "run_count"):
+    for key in (
+        "python_version",
+        "packages",
+        "carbon_trace_sha256",
+        "experiment_config",
+        "started_at",
+        "ended_at",
+        "duration_seconds",
+        "run_count",
+    ):
         assert key in meta, f"missing key: {key}"
 
 
 def test_run_experiment_metadata_sha256_matches(batch_yaml):
     import hashlib
+
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
     carbon_path = Path(meta["experiment_config"]["carbon_trace_path"])
@@ -534,6 +556,7 @@ def test_run_experiment_metadata_timestamps_parse(batch_yaml):
 
 def test_run_experiment_metadata_package_versions(batch_yaml):
     from importlib.metadata import version as pkg_version
+
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
     packages = meta["packages"]
@@ -545,6 +568,7 @@ def test_run_experiment_metadata_package_versions(batch_yaml):
 
 def test_run_experiment_metadata_task_sha256(batch_yaml):
     import hashlib
+
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
     for trace_meta in meta["experiment_config"]["task_traces"]:
@@ -612,17 +636,13 @@ def test_run_experiment_no_charts_when_disabled(batch_yaml):
 
 
 def test_main_argparse_config_path(batch_yaml):
-    import argparse
-    # Verify argparse resolves config_path to a Path
-    import src.experiment as exp_module
-    parser = exp_module.main.__code__  # just confirm main is callable
-    # Real check: parse args via main internals by calling with known args
-    # We test by running main() successfully on a real YAML file
+    # Verify main is callable and argparse resolves config_path to a Path.
     main([str(batch_yaml)])  # should not raise
 
 
 def test_main_creates_summary_csvs(batch_yaml):
     import yaml as _yaml
+
     meta = _yaml.safe_load(batch_yaml.read_text())
     out_dir = Path(meta["experiment"]["output_dir"])
     main([str(batch_yaml)])
@@ -633,6 +653,7 @@ def test_main_creates_summary_csvs(batch_yaml):
 
 def test_main_skip_charts_suppresses_output(batch_yaml_charts):
     import yaml as _yaml
+
     meta = _yaml.safe_load(batch_yaml_charts.read_text())
     out_dir = Path(meta["experiment"]["output_dir"])
     main([str(batch_yaml_charts), "--skip-charts"])
@@ -641,6 +662,7 @@ def test_main_skip_charts_suppresses_output(batch_yaml_charts):
 
 def test_main_skip_charts_default_allows_charts(batch_yaml_charts):
     import yaml as _yaml
+
     meta = _yaml.safe_load(batch_yaml_charts.read_text())
     out_dir = Path(meta["experiment"]["output_dir"])
     main([str(batch_yaml_charts)])

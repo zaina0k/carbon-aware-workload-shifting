@@ -356,8 +356,7 @@ class SimulationConfig:
             )
         if self.explain_task_id is not None and self.explain_task_id < 0:
             raise ValueError(
-                "explain_task_id must be non-negative "
-                f"(got {self.explain_task_id})"
+                "explain_task_id must be non-negative " f"(got {self.explain_task_id})"
             )
         if self.preemption_rate_per_hour < 0.0:
             raise ValueError(
@@ -476,13 +475,9 @@ class CarbonWindow:
 
     def __post_init__(self) -> None:
         if self.start_hour < 0:
-            raise ValueError(
-                f"start_hour must be non-negative, got {self.start_hour}"
-            )
+            raise ValueError(f"start_hour must be non-negative, got {self.start_hour}")
         if self.window_hours <= 0:
-            raise ValueError(
-                f"window_hours must be positive, got {self.window_hours}"
-            )
+            raise ValueError(f"window_hours must be positive, got {self.window_hours}")
 
 
 @dataclass(frozen=True)
@@ -501,17 +496,11 @@ class TaskWindow:
 
     def __post_init__(self) -> None:
         if not self.path.exists():
-            raise ValueError(
-                f"task trace path does not exist: {self.path}"
-            )
+            raise ValueError(f"task trace path does not exist: {self.path}")
         if self.start_tick < 0:
-            raise ValueError(
-                f"start_tick must be non-negative, got {self.start_tick}"
-            )
+            raise ValueError(f"start_tick must be non-negative, got {self.start_tick}")
         if self.window_ticks <= 0:
-            raise ValueError(
-                f"window_ticks must be positive, got {self.window_ticks}"
-            )
+            raise ValueError(f"window_ticks must be positive, got {self.window_ticks}")
 
 
 @dataclass(frozen=True)

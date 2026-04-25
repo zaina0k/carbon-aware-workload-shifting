@@ -8,7 +8,6 @@ import pytest
 from src.models import (
     CarbonTrace,
     InstanceType,
-    ScheduleDecision,
     SimulationConfig,
     Task,
     TICKS_PER_HOUR,
@@ -115,7 +114,9 @@ def test_run_simulation_baseline_zero_delay_all_tasks():
     tasks = [make_task(i, arrival_tick=i * 10, duration_ticks=5) for i in range(5)]
     _, results = run_simulation(make_config(), trace, tasks, BaselinePolicy())
     for result in results:
-        assert result.delay_ticks == 0, f"task {result.task_id} had delay {result.delay_ticks}"
+        assert (
+            result.delay_ticks == 0
+        ), f"task {result.task_id} had delay {result.delay_ticks}"
 
 
 def test_run_simulation_baseline_scheduled_tick_equals_arrival():
@@ -146,7 +147,9 @@ def test_run_simulation_total_carbon_sums_all_tasks():
     """summary.total_carbon equals sum of per-task carbon costs."""
     intensities = [0.2] * 100
     trace = make_trace(intensities)
-    tasks = [make_task(i, arrival_tick=i * 5, duration_ticks=4, cpus=1) for i in range(3)]
+    tasks = [
+        make_task(i, arrival_tick=i * 5, duration_ticks=4, cpus=1) for i in range(3)
+    ]
     summary, results = run_simulation(make_config(), trace, tasks, BaselinePolicy())
     expected = sum(r.carbon_cost for r in results)
     assert summary.total_carbon == pytest.approx(expected)
@@ -249,8 +252,12 @@ def make_config_with_rate(rate: float) -> SimulationConfig:
 
 def test_spot_task_rate_zero_not_preempted():
     trace = make_trace([0.1] * 200)
-    task = make_task(1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.SPOT)
-    _, results = run_simulation(make_config_with_rate(0.0), trace, [task], BaselinePolicy())
+    task = make_task(
+        1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.SPOT
+    )
+    _, results = run_simulation(
+        make_config_with_rate(0.0), trace, [task], BaselinePolicy()
+    )
     r = results[0]
     assert r.preempted is False
     assert r.completed_ticks == 50
@@ -259,7 +266,9 @@ def test_spot_task_rate_zero_not_preempted():
 def test_spot_task_high_rate_preempted_deterministic():
     """rate=1e9 always preempts at start; two runs with same seed give identical results."""
     trace = make_trace([0.1] * 200)
-    task = make_task(1, arrival_tick=0, duration_ticks=100, instance_type=InstanceType.SPOT)
+    task = make_task(
+        1, arrival_tick=0, duration_ticks=100, instance_type=InstanceType.SPOT
+    )
     config = make_config_with_rate(1e9)
     _, results_a = run_simulation(config, trace, [task], BaselinePolicy())
     _, results_b = run_simulation(config, trace, [task], BaselinePolicy())
@@ -270,8 +279,12 @@ def test_spot_task_high_rate_preempted_deterministic():
 
 def test_reserved_task_high_rate_not_preempted():
     trace = make_trace([0.1] * 200)
-    task = make_task(1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.RESERVED)
-    _, results = run_simulation(make_config_with_rate(1e9), trace, [task], BaselinePolicy())
+    task = make_task(
+        1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.RESERVED
+    )
+    _, results = run_simulation(
+        make_config_with_rate(1e9), trace, [task], BaselinePolicy()
+    )
     r = results[0]
     assert r.preempted is False
     assert r.completed_ticks == 50

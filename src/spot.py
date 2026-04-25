@@ -18,7 +18,9 @@ class SpotPreemptionEngine:
     """
 
     def __init__(self, rate_per_hour: float, seed: int) -> None:
-        self._p = min(rate_per_hour / TICKS_PER_HOUR, 1.0) if rate_per_hour > 0.0 else 0.0
+        self._p = (
+            min(rate_per_hour / TICKS_PER_HOUR, 1.0) if rate_per_hour > 0.0 else 0.0
+        )
         self._rng = np.random.default_rng(seed)
 
     def next_preemption_tick(self, start_tick: int, max_tick: int) -> int | None:

@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from src.models import (
-    TICKS_PER_HOUR,
     InstanceType,
     SimulationConfig,
     SimulationSummary,
@@ -105,7 +104,7 @@ def test_write_summary_has_header_row(tmp_path):
     path = write_summary(summary, tmp_path)
     with open(path, newline="") as f:
         reader = csv.DictReader(f)
-        rows = list(reader)
+        list(reader)
     assert reader.fieldnames is not None
     assert len(reader.fieldnames) > 0
 
@@ -278,10 +277,22 @@ def test_write_details_delay_ticks_column(tmp_path):
 
 def test_write_details_schema_has_required_columns(tmp_path):
     required = {
-        "task_id", "arrival_tick", "scheduled_tick", "actual_start_tick",
-        "finish_tick", "duration_ticks", "cpus", "carbon_cost", "money_cost",
-        "delay_ticks", "policy_name", "decision_reason", "queue_class",
-        "candidates_evaluated", "best_alternative_carbon", "instance_type",
+        "task_id",
+        "arrival_tick",
+        "scheduled_tick",
+        "actual_start_tick",
+        "finish_tick",
+        "duration_ticks",
+        "cpus",
+        "carbon_cost",
+        "money_cost",
+        "delay_ticks",
+        "policy_name",
+        "decision_reason",
+        "queue_class",
+        "candidates_evaluated",
+        "best_alternative_carbon",
+        "instance_type",
     }
     path = write_details([make_result()], tmp_path)
     with open(path, newline="") as f:
@@ -292,11 +303,21 @@ def test_write_details_schema_has_required_columns(tmp_path):
 
 def test_write_details_candidates_evaluated_column(tmp_path):
     r = TaskResult(
-        task_id=1, arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
-        finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.5,
-        money_cost=0.048, delay_ticks=0, policy_name="lowest",
-        decision_reason="deferred", queue_class="uniform",
-        candidates_evaluated=17, best_alternative_carbon=0.42,
+        task_id=1,
+        arrival_tick=0,
+        scheduled_tick=0,
+        actual_start_tick=0,
+        finish_tick=720,
+        duration_ticks=720,
+        cpus=1,
+        carbon_cost=0.5,
+        money_cost=0.048,
+        delay_ticks=0,
+        policy_name="lowest",
+        decision_reason="deferred",
+        queue_class="uniform",
+        candidates_evaluated=17,
+        best_alternative_carbon=0.42,
     )
     path = write_details([r], tmp_path)
     with open(path, newline="") as f:
@@ -308,11 +329,21 @@ def test_write_details_candidates_evaluated_column(tmp_path):
 def test_write_details_best_alternative_none_round_trips_as_empty(tmp_path):
     """None on the dataclass serialises as an empty CSV cell, not 'None'."""
     r = TaskResult(
-        task_id=1, arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
-        finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.5,
-        money_cost=0.048, delay_ticks=0, policy_name="baseline",
-        decision_reason="immediate", queue_class="uniform",
-        candidates_evaluated=1, best_alternative_carbon=None,
+        task_id=1,
+        arrival_tick=0,
+        scheduled_tick=0,
+        actual_start_tick=0,
+        finish_tick=720,
+        duration_ticks=720,
+        cpus=1,
+        carbon_cost=0.5,
+        money_cost=0.048,
+        delay_ticks=0,
+        policy_name="baseline",
+        decision_reason="immediate",
+        queue_class="uniform",
+        candidates_evaluated=1,
+        best_alternative_carbon=None,
     )
     path = write_details([r], tmp_path)
     with open(path, newline="") as f:
@@ -351,11 +382,20 @@ def test_write_details_instance_type_column_round_trips(tmp_path):
         rows.append(
             TaskResult(
                 task_id=it.value.__hash__() & 0xFFFF,
-                arrival_tick=0, scheduled_tick=0, actual_start_tick=0,
-                finish_tick=720, duration_ticks=720, cpus=1, carbon_cost=0.0,
-                money_cost=0.0, delay_ticks=0, policy_name="baseline",
-                decision_reason="test", queue_class="uniform",
-                candidates_evaluated=1, best_alternative_carbon=None,
+                arrival_tick=0,
+                scheduled_tick=0,
+                actual_start_tick=0,
+                finish_tick=720,
+                duration_ticks=720,
+                cpus=1,
+                carbon_cost=0.0,
+                money_cost=0.0,
+                delay_ticks=0,
+                policy_name="baseline",
+                decision_reason="test",
+                queue_class="uniform",
+                candidates_evaluated=1,
+                best_alternative_carbon=None,
                 instance_type=it,
             )
         )
@@ -375,12 +415,19 @@ def test_write_details_instance_type_defaults_for_legacy_task_result(tmp_path):
 
 def test_write_summary_per_type_cost_columns_present(tmp_path):
     summary = SimulationSummary(
-        total_carbon=1.0, total_cost=0.3,
-        tasks_executed=3, tasks_filtered=0,
-        simulation_start_tick=0, simulation_end_tick=100,
-        mean_delay_ticks=0.0, max_delay_ticks=0,
-        policy_name="baseline", config=make_config(tmp_path),
-        cost_reserved=0.1, cost_on_demand=0.15, cost_spot=0.05,
+        total_carbon=1.0,
+        total_cost=0.3,
+        tasks_executed=3,
+        tasks_filtered=0,
+        simulation_start_tick=0,
+        simulation_end_tick=100,
+        mean_delay_ticks=0.0,
+        max_delay_ticks=0,
+        policy_name="baseline",
+        config=make_config(tmp_path),
+        cost_reserved=0.1,
+        cost_on_demand=0.15,
+        cost_spot=0.05,
     )
     path = write_summary(summary, tmp_path)
     with open(path, newline="") as f:
