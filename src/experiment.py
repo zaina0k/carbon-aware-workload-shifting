@@ -22,6 +22,7 @@ from src.models import (
     CarbonWindow,
     ExperimentConfig,
     ExperimentResults,
+    InstanceMix,
     SimulationConfig,
     SimulationSummary,
     TaskResult,
@@ -90,6 +91,16 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         raise ValueError("'waiting_times' must be a non-empty list")
     waiting_times = tuple(str(w) for w in raw_waiting)
 
+    # --- instance_mixes (optional) ---
+    raw_mixes = raw.get("instance_mixes", []) or []
+    instance_mixes: tuple[InstanceMix, ...] = tuple(
+        _parse_instance_mix(i, m) for i, m in enumerate(raw_mixes)
+    )
+
+    # --- start_weeks (optional) ---
+    raw_weeks = raw.get("start_weeks", []) or []
+    start_weeks: tuple[int, ...] = tuple(int(w) for w in raw_weeks)
+
     return ExperimentConfig(
         name=name,
         description=description,
@@ -101,6 +112,8 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         waiting_times=waiting_times,
         output_dir=output_dir,
         generate_charts=generate_charts,
+        instance_mixes=instance_mixes,
+        start_weeks=start_weeks,
     )
 
 
@@ -276,15 +289,16 @@ def _group_by_slice(
     Baseline for each PolicyComparison: cfg.policies[0] (conventionally "baseline").
     """
     slices: dict[
-        tuple[Path, int, int, tuple[int, ...]],
+        tuple[Path, int, int, tuple[int, ...], str | None],
         list[tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]],
     ] = {}
     for run_config, summary, task_results in results.runs:
-        key: tuple[Path, int, int, tuple[int, ...]] = (
+        key: tuple[Path, int, int, tuple[int, ...], str | None] = (
             run_config.task_trace_path,
             run_config.carbon_start_hour,
             run_config.carbon_window_hours,
             run_config.waiting_times,
+            run_config.instance_mix.name if run_config.instance_mix else None,
         )
         slices.setdefault(key, []).append((run_config, summary, task_results))
 
@@ -329,48 +343,61 @@ def _emit_slice_charts(cfg: ExperimentConfig, results: ExperimentResults) -> Non
 def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
     """Enumerate the Cartesian product of all sweep axes as SimulationConfig objects.
 
-    Ordering: for policy → for task_trace → for carbon_window → for waiting_time.
-    Each CarbonWindow (start_hour, window_hours) pair is treated atomically —
-    start_hour and window_hours are NOT crossed independently.
+    Ordering: policy → task_trace → carbon_window → waiting_time → instance_mix
+    → start_week. Each CarbonWindow pair is treated atomically. When
+    instance_mixes is empty the mix axis contributes one None pass (backward
+    compat); likewise for start_weeks.
+
+    When start_weeks is non-empty, each week overrides the carbon_window's
+    start_hour via the formula carbon_start_hour = (week - 1) * 168.
 
     Per-run output_dir:
-        <cfg.output_dir>/runs/<policy>_<task_stem>_cs<hour>_w<hours>_wt<waiting>/
+        <cfg.output_dir>/runs/<policy>_<stem>_cs<hour>_w<hours>_wt<waiting>[_m<mix>][_sw<week>]/
 
     Args:
         cfg: A validated ExperimentConfig.
 
     Returns:
-        A list of SimulationConfig objects, one per combination, in deterministic
-        outer-to-inner order.
+        A list of SimulationConfig objects, one per combination.
     """
+    mixes: list[InstanceMix | None] = list(cfg.instance_mixes) if cfg.instance_mixes else [None]
+    weeks: list[int | None] = list(cfg.start_weeks) if cfg.start_weeks else [None]
+
     runs: list[SimulationConfig] = []
     for policy in cfg.policies:
         for task in cfg.task_traces:
             for window in cfg.carbon_windows:
                 for waiting_str in cfg.waiting_times:
                     waiting_ticks = parse_waiting_times(waiting_str)
-                    dir_name = (
-                        f"{policy}_{task.path.stem}"
-                        f"_cs{window.start_hour}"
-                        f"_w{window.window_hours}"
-                        f"_wt{waiting_str}"
-                    )
-                    runs.append(SimulationConfig(
-                        carbon_trace_path=cfg.carbon_trace_path,
-                        task_trace_path=task.path,
-                        carbon_start_hour=window.start_hour,
-                        carbon_window_hours=window.window_hours,
-                        waiting_times=waiting_ticks,
-                        policy_name=policy,
-                        output_dir=cfg.output_dir / "runs" / dir_name,
-                        verbose=False,
-                        random_seed=cfg.random_seed,
-                        tick_seconds=5,
-                        source_resolution_minutes=5,
-                        task_start_tick=task.start_tick,
-                        task_window_ticks=task.window_ticks,
-                        explain_task_id=None,
-                    ))
+                    for mix in mixes:
+                        for week in weeks:
+                            carbon_start = (week - 1) * 168 if week is not None else window.start_hour
+                            mix_tag = f"_m{mix.name}" if mix is not None else ""
+                            week_tag = f"_sw{week}" if week is not None else ""
+                            dir_name = (
+                                f"{policy}_{task.path.stem}"
+                                f"_cs{carbon_start}"
+                                f"_w{window.window_hours}"
+                                f"_wt{waiting_str}"
+                                f"{mix_tag}{week_tag}"
+                            )
+                            runs.append(SimulationConfig(
+                                carbon_trace_path=cfg.carbon_trace_path,
+                                task_trace_path=task.path,
+                                carbon_start_hour=carbon_start,
+                                carbon_window_hours=window.window_hours,
+                                waiting_times=waiting_ticks,
+                                policy_name=policy,
+                                output_dir=cfg.output_dir / "runs" / dir_name,
+                                verbose=False,
+                                random_seed=cfg.random_seed,
+                                tick_seconds=5,
+                                source_resolution_minutes=5,
+                                task_start_tick=task.start_tick,
+                                task_window_ticks=task.window_ticks,
+                                explain_task_id=None,
+                                instance_mix=mix,
+                            ))
     return runs
 
 
@@ -404,6 +431,26 @@ def _require_int(mapping: dict, key: str, context: str) -> int:
     if not isinstance(value, int):
         raise ValueError(f"'{key}' must be an integer in {context}, got {type(value).__name__}")
     return value
+
+
+def _parse_instance_mix(index: int, raw: object) -> InstanceMix:
+    ctx = f"instance_mixes[{index}]"
+    if not isinstance(raw, dict):
+        raise ValueError(f"{ctx} must be a mapping, got {type(raw).__name__}")
+    name = str(raw.get("name", ""))
+    for key in ("reserved", "on_demand", "spot"):
+        if key not in raw:
+            raise ValueError(f"missing required key '{key}' in {ctx}")
+    try:
+        reserved = float(raw["reserved"])
+        on_demand = float(raw["on_demand"])
+        spot = float(raw["spot"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid value in {ctx}: {exc}") from exc
+    try:
+        return InstanceMix(reserved_frac=reserved, on_demand_frac=on_demand, spot_frac=spot, name=name)
+    except ValueError as exc:
+        raise ValueError(f"invalid InstanceMix at {ctx}: {exc}") from exc
 
 
 def _parse_carbon_window(index: int, raw: object) -> CarbonWindow:

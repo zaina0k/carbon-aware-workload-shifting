@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from src.experiment import _enumerate_runs, load_experiment_yaml, main, run_experiment
-from src.models import CarbonWindow, ExperimentConfig, ExperimentResults, TaskWindow, TICKS_PER_HOUR
+from src.models import CarbonWindow, ExperimentConfig, ExperimentResults, InstanceMix, TaskWindow, TICKS_PER_HOUR
 
 
 # ---------------------------------------------------------------------------
@@ -290,6 +290,85 @@ def test_enumerate_runs_defaults_applied(enumerate_cfg):
         assert run.tick_seconds == 5
         assert run.source_resolution_minutes == 5
         assert run.explain_task_id is None
+
+
+# ---------------------------------------------------------------------------
+# instance_mixes + start_weeks axes (Inc 6)
+# ---------------------------------------------------------------------------
+
+
+def _base_cfg(tmp_path: Path, **overrides) -> ExperimentConfig:
+    carbon_csv = tmp_path / "carbon.csv"
+    carbon_csv.write_text("h\n1\n")
+    task_csv = tmp_path / "tasks.csv"
+    task_csv.write_text("id\n1\n")
+    kwargs = dict(
+        name="t", description="", random_seed=0,
+        carbon_trace_path=carbon_csv,
+        carbon_windows=(CarbonWindow(start_hour=0, window_hours=168),),
+        task_traces=(TaskWindow(path=task_csv, start_tick=0, window_ticks=100),),
+        policies=("baseline",),
+        waiting_times=("6x24",),
+        output_dir=tmp_path / "out",
+    )
+    kwargs.update(overrides)
+    return ExperimentConfig(**kwargs)
+
+
+def test_load_yaml_instance_mixes_parsed(tmp_path):
+    data = _minimal_yaml(tmp_path)
+    data["instance_mixes"] = [
+        {"name": "reserved-only", "reserved": 1.0, "on_demand": 0.0, "spot": 0.0},
+        {"name": "mixed", "reserved": 0.7, "on_demand": 0.2, "spot": 0.1},
+    ]
+    cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
+    assert len(cfg.instance_mixes) == 2
+    assert cfg.instance_mixes[0].name == "reserved-only"
+    assert cfg.instance_mixes[0].reserved_frac == pytest.approx(1.0)
+    assert cfg.instance_mixes[1].name == "mixed"
+    assert cfg.instance_mixes[1].spot_frac == pytest.approx(0.1)
+
+
+def test_load_yaml_instance_mix_invalid_fractions_raises(tmp_path):
+    data = _minimal_yaml(tmp_path)
+    data["instance_mixes"] = [
+        {"name": "bad", "reserved": 0.5, "on_demand": 0.5, "spot": 0.5},
+    ]
+    with pytest.raises(ValueError, match="sum"):
+        load_experiment_yaml(_write_yaml(tmp_path, data))
+
+
+def test_enumerate_runs_start_weeks_override_carbon_start_hour(tmp_path):
+    cfg = _base_cfg(tmp_path, start_weeks=(1, 27))
+    runs = _enumerate_runs(cfg)
+    assert len(runs) == 2
+    assert runs[0].carbon_start_hour == 0      # (1-1) * 168 = 0
+    assert runs[1].carbon_start_hour == 4368   # (27-1) * 168 = 4368
+
+
+def test_enumerate_runs_instance_mix_and_start_weeks_full_product(tmp_path):
+    mix_a = InstanceMix(reserved_frac=1.0, on_demand_frac=0.0, spot_frac=0.0, name="r")
+    mix_b = InstanceMix(reserved_frac=0.8, on_demand_frac=0.1, spot_frac=0.1, name="m")
+    cfg = _base_cfg(
+        tmp_path,
+        policies=("baseline", "lowest"),
+        instance_mixes=(mix_a, mix_b),
+        start_weeks=(1, 27),
+    )
+    runs = _enumerate_runs(cfg)
+    # 2 policies × 1 task × 1 window × 1 waiting × 2 mixes × 2 weeks = 8
+    assert len(runs) == 8
+
+
+def test_enumerate_runs_empty_new_axes_count_unchanged(tmp_path):
+    """instance_mixes=() and start_weeks=() do not inflate run count."""
+    cfg_default = _base_cfg(tmp_path, policies=("baseline", "lowest"))
+    cfg_explicit = _base_cfg(
+        tmp_path, policies=("baseline", "lowest"),
+        instance_mixes=(), start_weeks=(),
+    )
+    assert len(_enumerate_runs(cfg_default)) == 2
+    assert len(_enumerate_runs(cfg_explicit)) == 2
 
 
 def test_enumerate_runs_field_mapping(enumerate_cfg):

@@ -108,6 +108,7 @@ class InstanceMix:
     reserved_frac: float
     on_demand_frac: float
     spot_frac: float
+    name: str = ""
 
     def __post_init__(self) -> None:
         out_of_range = [
@@ -345,6 +346,7 @@ class SimulationConfig:
     price_on_demand: float = ON_DEMAND_PRICE_PER_CPU_HOUR
     price_spot: float = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
     preemption_rate_per_hour: float = 0.0
+    instance_mix: InstanceMix | None = None
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
@@ -547,6 +549,8 @@ class ExperimentConfig:
     waiting_times: tuple[str, ...]
     output_dir: Path
     generate_charts: bool = True
+    instance_mixes: tuple[InstanceMix, ...] = ()
+    start_weeks: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.carbon_windows:
