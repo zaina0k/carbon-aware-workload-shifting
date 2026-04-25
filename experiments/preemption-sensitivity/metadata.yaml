@@ -1,0 +1,39 @@
+python_version: 3.12.7
+packages:
+  numpy: 1.26.4
+  pandas: 2.2.2
+  matplotlib: 3.9.2
+  pyyaml: 6.0.1
+carbon_trace_sha256: aa350a0532005b58391455036d24347e8d91f03c8f27c3392990938a7c43dacf
+experiment_config:
+  name: preemption-sensitivity
+  description: 'Preemption-rate sensitivity analysis for the mixed workload profile
+    at the summer (week 28) reference window with a balanced instance mix. Three preemption
+    rates (0 %, 1 %, 5 % per hour) × four scheduling policies = 12 runs. All other
+    axes held constant to isolate the effect of preemption rate on carbon reduction
+    across policies.
+
+    '
+  random_seed: 42
+  carbon_trace_path: /Users/zain.a/Desktop/Revised FYP/mza16/data/snapshots_2026-02-10_GB-2025-5_minute.csv
+  carbon_windows:
+  - start_hour: 0
+    window_hours: 168
+  task_traces:
+  - path: /Users/zain.a/Desktop/Revised FYP/mza16/data/profiles/ricc-mixed.csv
+    start_tick: 604800
+    window_ticks: 120960
+    sha256: 24d5f6692d52c81fddb9ee29cfd8c238f387a00360ca7de3679dbfadf31fed9c
+  policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+  waiting_times:
+  - 6x24
+  output_dir: /Users/zain.a/Desktop/Revised FYP/mza16/experiments/preemption-sensitivity
+  generate_charts: true
+started_at: '2026-04-25T22:28:56.004873+00:00'
+ended_at: '2026-04-25T22:29:19.620573+00:00'
+duration_seconds: 23.6157
+run_count: 12
