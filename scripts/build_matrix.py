@@ -23,6 +23,7 @@ Usage:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -42,10 +43,13 @@ _BASELINE_POLICY = "baseline"
 
 _WINDOW_NAMES: dict[int, str] = {
     120: "winter",
+    504: "winter-wk4",
     2304: "spring",
+    2520: "spring-wk16",
     4368: "week27",
-    4536: "week27-old",
+    4536: "summer-wk28",
     4824: "summer",
+    6552: "autumn-wk40",
     6672: "autumn",
 }
 
@@ -59,34 +63,38 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
     """Build the recommendation matrix from a concatenated per-run summary DataFrame.
 
     Accepts the DataFrame produced by concatenating per-run summary.csv files.
-    Missing columns mix_name and preemption_rate_per_hour are filled with
-    backward-compatible defaults ("reserved" and 0.0 respectively).
+    Missing columns mix_name, preemption_rate_per_hour, and waiting_times_str are
+    filled with backward-compatible defaults.
 
     Args:
         df: Concatenated summary rows. Required columns: policy_name,
             profile, carbon_start_hour, total_carbon, total_cost,
-            mean_delay_ticks. Optional: mix_name, preemption_rate_per_hour.
+            mean_delay_ticks. Optional: mix_name, preemption_rate_per_hour,
+            waiting_times_str.
 
     Returns:
         Recommendation matrix DataFrame with one row per
-        (profile, carbon_start_hour, mix_name, preemption_rate_per_hour) slice
-        and per-policy columns.
+        (profile, carbon_start_hour, mix_name, preemption_rate_per_hour,
+        waiting_times_str) slice and per-policy columns.
     """
     df = df.copy()
     if "mix_name" not in df.columns:
         df["mix_name"] = "reserved"
     if "preemption_rate_per_hour" not in df.columns:
         df["preemption_rate_per_hour"] = 0.0
+    if "waiting_times_str" not in df.columns:
+        df["waiting_times_str"] = "unknown"
 
     group_keys = [
         "profile",
         "carbon_start_hour",
         "mix_name",
         "preemption_rate_per_hour",
+        "waiting_times_str",
     ]
     rows: list[dict] = []
 
-    for (profile, start_hour, mix_name, rate), group in df.groupby(
+    for (profile, start_hour, mix_name, rate, waiting_str), group in df.groupby(
         group_keys, sort=False
     ):
         baseline_rows = group[group["policy_name"] == _BASELINE_POLICY]
@@ -103,6 +111,7 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
             "start_hour": int(start_hour),
             "mix_name": mix_name,
             "preemption_rate_per_hour": float(rate),
+            "waiting_times_str": waiting_str,
         }
         for policy in _POLICIES:
             policy_rows = group[group["policy_name"] == policy]
@@ -131,7 +140,13 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
     result = pd.DataFrame(rows)
     if not result.empty:
         result = result.sort_values(
-            ["profile", "mix_name", "preemption_rate_per_hour", "start_hour"]
+            [
+                "profile",
+                "mix_name",
+                "preemption_rate_per_hour",
+                "waiting_times_str",
+                "start_hour",
+            ]
         ).reset_index(drop=True)
     return result
 
@@ -171,6 +186,11 @@ def build_matrix(runs_dir: Path) -> pd.DataFrame:
             run_df["profile"] = (
                 run_dir.name.split("_")[1] if "_" in run_dir.name else run_dir.name
             )
+        # Derive waiting_times_str from run directory name when not in summary.csv.
+        # Dir format: <policy>_<trace>_cs<h>_w<h>_wt<str>[_m<mix>][_sw<wk>][_pr<r>]
+        if "waiting_times_str" not in run_df.columns:
+            m = re.search(r"_wt([^_]+?)(?:_m|_sw|_pr|$)", run_dir.name)
+            run_df["waiting_times_str"] = m.group(1) if m else "unknown"
         dfs.append(run_df)
 
     if not dfs:
