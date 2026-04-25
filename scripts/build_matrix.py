@@ -1,102 +1,180 @@
-"""Build the recommendation matrix CSV from CP12 comparison outputs.
+"""Build the recommendation matrix CSV from per-run summary outputs.
 
-Reads all 15 comparison CSVs from experiments/cp12-matrix/comparisons/
-and produces experiments/cp12-matrix/recommendation_matrix.csv.
+Reads all summary.csv files from an experiment's runs/ directory and produces
+a recommendation_matrix.csv grouped by (profile, window, mix_name,
+preemption_rate_per_hour).
 
-Output has one row per (profile × window) combination (15 rows) and
-one pair of columns per policy (carbon-saving % vs baseline, mean delay
-in ticks):
+Output schema (one row per slice):
+    profile, window, start_hour, mix_name, preemption_rate_per_hour,
+    {policy}_pct_vs_baseline, {policy}_mean_delay_ticks,
+    {policy}_pct_preempted, {policy}_total_cost_gbp  — per policy
 
-    profile, window, start_hour,
-    baseline_pct_vs_baseline, baseline_mean_delay_ticks,
-    lowest_pct_vs_baseline,   lowest_mean_delay_ticks,
-    window_pct_vs_baseline,   window_mean_delay_ticks,
-    threshold_pct_vs_baseline, threshold_mean_delay_ticks
-
-pct_vs_baseline is negative when the policy saves carbon (e.g. lowest=-11.3%).
+pct_vs_baseline is negative when the policy saves carbon (e.g. -11.3%).
 baseline is always 0.0 / 0.0 (included for completeness).
+pct_preempted is 0.0 when no preemption data is available in summary.csv.
+
+Backward compatible: summary.csv files lacking mix_name or
+preemption_rate_per_hour columns are treated as mix_name="reserved",
+preemption_rate_per_hour=0.0.
 
 Usage:
-    python scripts/build_matrix.py
+    python scripts/build_matrix.py [--runs-dir PATH] [--output PATH]
 """
+
+from __future__ import annotations
 
 from pathlib import Path
 
 import pandas as pd
 
 # ---------------------------------------------------------------------------
-# Path constants
-# ---------------------------------------------------------------------------
-
-_REPO_ROOT = Path(__file__).parent.parent
-_COMPARISONS_DIR = _REPO_ROOT / "experiments" / "cp12-matrix" / "comparisons"
-_OUTPUT = _REPO_ROOT / "experiments" / "cp12-matrix" / "recommendation_matrix.csv"
-
-# ---------------------------------------------------------------------------
 # Domain constants
 # ---------------------------------------------------------------------------
 
-_POLICIES: list[str] = ["baseline", "lowest", "window", "threshold"]
+_REPO_ROOT = Path(__file__).parent.parent
+_DEFAULT_RUNS_DIR = _REPO_ROOT / "experiments" / "cp12-matrix" / "runs"
+_DEFAULT_OUTPUT = _REPO_ROOT / "experiments" / "cp12-matrix" / "recommendation_matrix.csv"
 
-# Directory name encodes start_hour as "cs{start_hour}"; map to season label.
+_POLICIES: list[str] = ["baseline", "lowest", "window", "threshold"]
+_BASELINE_POLICY = "baseline"
+
 _WINDOW_NAMES: dict[int, str] = {
     120:  "winter",
     2304: "spring",
-    4536: "week27",
+    4368: "week27",
+    4536: "week27-old",
     4824: "summer",
     6672: "autumn",
 }
 
 
-def _parse_dir_name(name: str) -> tuple[str, int]:
-    """Extract (profile, start_hour) from a comparison directory name.
+# ---------------------------------------------------------------------------
+# Pure computation
+# ---------------------------------------------------------------------------
 
-    Expected format: ricc-{profile}_cs{start_hour}_w168_wt6x24
+
+def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
+    """Build the recommendation matrix from a concatenated per-run summary DataFrame.
+
+    Accepts the DataFrame produced by concatenating per-run summary.csv files.
+    Missing columns mix_name and preemption_rate_per_hour are filled with
+    backward-compatible defaults ("reserved" and 0.0 respectively).
+
+    Args:
+        df: Concatenated summary rows. Required columns: policy_name,
+            profile, carbon_start_hour, total_carbon, total_cost,
+            mean_delay_ticks. Optional: mix_name, preemption_rate_per_hour.
+
+    Returns:
+        Recommendation matrix DataFrame with one row per
+        (profile, carbon_start_hour, mix_name, preemption_rate_per_hour) slice
+        and per-policy columns.
     """
-    parts = name.split("_")
-    profile = parts[0].removeprefix("ricc-")
-    start_hour = int(parts[1].removeprefix("cs"))
-    return profile, start_hour
+    df = df.copy()
+    if "mix_name" not in df.columns:
+        df["mix_name"] = "reserved"
+    if "preemption_rate_per_hour" not in df.columns:
+        df["preemption_rate_per_hour"] = 0.0
 
-
-def build_matrix() -> pd.DataFrame:
-    """Read comparison CSVs and return the recommendation matrix DataFrame."""
+    group_keys = ["profile", "carbon_start_hour", "mix_name", "preemption_rate_per_hour"]
     rows: list[dict] = []
 
-    comparison_dirs = sorted(_COMPARISONS_DIR.iterdir())
-    if not comparison_dirs:
-        raise FileNotFoundError(f"No comparison directories found in {_COMPARISONS_DIR}")
+    for (profile, start_hour, mix_name, rate), group in df.groupby(group_keys, sort=False):
+        baseline_rows = group[group["policy_name"] == _BASELINE_POLICY]
+        baseline_carbon = float(baseline_rows["total_carbon"].iloc[0]) if len(baseline_rows) > 0 else 1.0
 
-    for comp_dir in comparison_dirs:
-        csv_path = comp_dir / "comparison.csv"
-        if not csv_path.exists():
-            raise FileNotFoundError(f"Missing comparison.csv in {comp_dir}")
-
-        profile, start_hour = _parse_dir_name(comp_dir.name)
-        window_name = _WINDOW_NAMES.get(start_hour, f"cs{start_hour}")
-
-        df = pd.read_csv(csv_path).set_index("policy_name")
-
+        window_name = _WINDOW_NAMES.get(int(start_hour), f"cs{int(start_hour)}")
         row: dict = {
             "profile": profile,
             "window": window_name,
-            "start_hour": start_hour,
+            "start_hour": int(start_hour),
+            "mix_name": mix_name,
+            "preemption_rate_per_hour": float(rate),
         }
         for policy in _POLICIES:
-            row[f"{policy}_pct_vs_baseline"] = df.loc[policy, "pct_vs_baseline"]
-            row[f"{policy}_mean_delay_ticks"] = df.loc[policy, "mean_delay_ticks"]
-
+            policy_rows = group[group["policy_name"] == policy]
+            if len(policy_rows) > 0:
+                carbon = float(policy_rows["total_carbon"].iloc[0])
+                pct = (carbon - baseline_carbon) / baseline_carbon * 100 if baseline_carbon != 0 else 0.0
+                row[f"{policy}_pct_vs_baseline"] = round(pct, 4)
+                row[f"{policy}_mean_delay_ticks"] = float(policy_rows["mean_delay_ticks"].iloc[0])
+                row[f"{policy}_pct_preempted"] = 0.0
+                row[f"{policy}_total_cost_gbp"] = float(policy_rows["total_cost"].iloc[0])
+            else:
+                row[f"{policy}_pct_vs_baseline"] = float("nan")
+                row[f"{policy}_mean_delay_ticks"] = float("nan")
+                row[f"{policy}_pct_preempted"] = float("nan")
+                row[f"{policy}_total_cost_gbp"] = float("nan")
         rows.append(row)
 
-    matrix = pd.DataFrame(rows).sort_values(["profile", "start_hour"]).reset_index(drop=True)
-    return matrix
+    result = pd.DataFrame(rows)
+    if not result.empty:
+        result = result.sort_values(
+            ["profile", "mix_name", "preemption_rate_per_hour", "start_hour"]
+        ).reset_index(drop=True)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Disk I/O
+# ---------------------------------------------------------------------------
+
+
+def build_matrix(runs_dir: Path) -> pd.DataFrame:
+    """Read per-run summary.csv files from runs_dir and build the matrix.
+
+    Each subdirectory of runs_dir is treated as one simulation run. The
+    profile is derived from the task_trace_path column in summary.csv
+    (falls back to the run directory stem when the column is absent).
+
+    Args:
+        runs_dir: Directory containing one subdirectory per run, each with
+            a summary.csv file.
+
+    Returns:
+        Recommendation matrix DataFrame.
+
+    Raises:
+        FileNotFoundError: If no summary.csv files are found.
+    """
+    dfs: list[pd.DataFrame] = []
+    for run_dir in sorted(runs_dir.iterdir()):
+        csv_path = run_dir / "summary.csv"
+        if not csv_path.exists():
+            continue
+        run_df = pd.read_csv(csv_path)
+        # Derive profile from task_trace_path if present, else from dir name.
+        if "task_trace_path" in run_df.columns:
+            run_df["profile"] = run_df["task_trace_path"].apply(
+                lambda p: Path(p).stem
+            )
+        else:
+            run_df["profile"] = run_dir.name.split("_")[1] if "_" in run_dir.name else run_dir.name
+        dfs.append(run_df)
+
+    if not dfs:
+        raise FileNotFoundError(f"No summary.csv files found under {runs_dir}")
+
+    return build_matrix_from_summaries(pd.concat(dfs, ignore_index=True))
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
 
 
 def main() -> None:
-    matrix = build_matrix()
-    matrix.to_csv(_OUTPUT, index=False)
+    import argparse
 
-    print(f"Written {len(matrix)} rows to {_OUTPUT.relative_to(_REPO_ROOT)}")
+    parser = argparse.ArgumentParser(description="Build recommendation matrix from run summaries.")
+    parser.add_argument("--runs-dir", type=Path, default=_DEFAULT_RUNS_DIR)
+    parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
+    args = parser.parse_args()
+
+    matrix = build_matrix(args.runs_dir)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    matrix.to_csv(args.output, index=False)
+    print(f"Written {len(matrix)} rows to {args.output}")
     print()
     print(matrix.to_string(index=False))
 

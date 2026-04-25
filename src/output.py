@@ -65,6 +65,9 @@ _SUMMARY_FIELDS = [
     "preemption_rate_per_hour",
     "carbon_trace_path",
     "carbon_trace_hash",
+    "mix_name",
+    "carbon_start_hour",
+    "task_trace_path",
 ]
 
 # Column order for comparison.csv — one row per policy in a PolicyComparison.
@@ -113,6 +116,13 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
             "preemption_rate_per_hour": summary.config.preemption_rate_per_hour,
             "carbon_trace_path": str(trace_path),
             "carbon_trace_hash": _sha256_file(trace_path),
+            "mix_name": (
+                summary.config.instance_mix.name
+                if summary.config.instance_mix is not None
+                else "reserved"
+            ),
+            "carbon_start_hour": summary.config.carbon_start_hour,
+            "task_trace_path": str(summary.config.task_trace_path),
         })
     return path
 
