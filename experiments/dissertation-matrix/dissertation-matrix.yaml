@@ -1,0 +1,51 @@
+# Dissertation Chapter 6 — Full Recommendation Matrix Sweep
+# 4 policies x 3 profiles x 4 seasons x 3 instance mixes x 2 deferral windows x 1 rate
+# = 288 runs total
+#
+# Run:   cd mza16
+#        python -m src.experiment experiments/dissertation-matrix/dissertation-matrix.yaml
+# Matrix: python scripts/build_matrix.py \
+#           --runs-dir experiments/dissertation-matrix/runs \
+#           --output   experiments/dissertation-matrix/recommendation_matrix.csv
+
+experiment:
+  name: dissertation-matrix
+  description: >
+    Full dissertation recommendation-matrix sweep. Three workload profiles
+    (short, long, mixed) x four seasonal windows (winter week 4, spring week 16,
+    summer week 28, autumn week 40) x three instance mixes (all-reserved,
+    mixed-balanced, spot-heavy) x four scheduling policies x two deferral windows
+    (6 h and 24 h uniform) x one preemption rate (0.01/hr). 288 total runs.
+  random_seed: 42
+  output_dir: experiments/dissertation-matrix
+  generate_charts: true
+
+carbon_trace: data/snapshots_2026-02-10_GB-2025-5_minute.csv
+
+# start_hour is overridden by start_weeks below; window_hours=168 is authoritative.
+carbon_windows:
+  - {start_hour: 0, window_hours: 168}
+
+task_traces:
+  - {path: data/profiles/ricc-short.csv, start_tick: 604800, window_ticks: 120960}
+  - {path: data/profiles/ricc-long.csv,  start_tick: 604800, window_ticks: 120960}
+  - {path: data/profiles/ricc-mixed.csv, start_tick: 604800, window_ticks: 120960}
+
+policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+
+# Two separate uniform deferral windows swept as a sweep axis.
+waiting_times: [6, 24]
+
+# Season dimension: ISO week → carbon_start_hour = (week - 1) x 168.
+start_weeks: [4, 16, 28, 40]
+
+instance_mixes:
+  - {name: all-reserved,   reserved: 1.0, on_demand: 0.0, spot: 0.0}
+  - {name: mixed-balanced, reserved: 0.4, on_demand: 0.3, spot: 0.3}
+  - {name: spot-heavy,     reserved: 0.1, on_demand: 0.1, spot: 0.8}
+
+preemption_rates_per_hour: [0.01]

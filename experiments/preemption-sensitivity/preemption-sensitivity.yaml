@@ -1,0 +1,44 @@
+# Preemption-rate sensitivity sub-experiment
+# Representative cell: ricc-mixed × week 28 (summer) × mixed-balanced
+# 4 policies × 3 preemption rates = 12 runs total
+#
+# Run:   cd mza16
+#        python -m src.experiment \
+#          experiments/preemption-sensitivity/preemption-sensitivity.yaml
+
+experiment:
+  name: preemption-sensitivity
+  description: >
+    Preemption-rate sensitivity analysis for the mixed workload profile at the
+    summer (week 28) reference window with a balanced instance mix. Three
+    preemption rates (0 %, 1 %, 5 % per hour) × four scheduling policies = 12
+    runs. All other axes held constant to isolate the effect of preemption rate
+    on carbon reduction across policies.
+  random_seed: 42
+  output_dir: experiments/preemption-sensitivity
+  generate_charts: true
+
+carbon_trace: data/snapshots_2026-02-10_GB-2025-5_minute.csv
+
+# start_hour overridden by start_weeks; window_hours=168 is authoritative.
+carbon_windows:
+  - {start_hour: 0, window_hours: 168}
+
+task_traces:
+  - {path: data/profiles/ricc-mixed.csv, start_tick: 604800, window_ticks: 120960}
+
+policies:
+  - baseline
+  - lowest
+  - window
+  - threshold
+
+waiting_times: ["6x24"]
+
+# Summer reference window — carbon_start_hour = (28 - 1) × 168 = 4536.
+start_weeks: [28]
+
+instance_mixes:
+  - {name: mixed-balanced, reserved: 0.4, on_demand: 0.3, spot: 0.3}
+
+preemption_rates_per_hour: [0.0, 0.01, 0.05]
