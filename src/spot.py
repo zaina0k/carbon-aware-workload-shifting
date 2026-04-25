@@ -1,4 +1,14 @@
-"""Spot preemption engine for seeded Bernoulli-per-tick interruption modelling."""
+"""Spot preemption engine for seeded Bernoulli-per-tick interruption modelling.
+
+Exposes SpotPreemptionEngine, which wraps a single numpy default_rng and
+implements a geometric inter-arrival model: each call to next_preemption_tick
+draws one sample to determine the first tick in [start, max) at which a
+SPOT-typed task is interrupted. The per-task seed is derived by the caller as
+(run_seed * 2654435761 + task_id) % 2**32 (Knuth multiplicative hash), ensuring
+reproducibility across Python processes without coupling task evaluation order.
+A rate of 0.0 is a documented no-op — the engine always returns None, preserving
+backward compatibility with reserved-only experiment configurations.
+"""
 
 from __future__ import annotations
 
