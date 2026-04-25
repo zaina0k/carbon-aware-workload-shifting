@@ -62,6 +62,7 @@ _SUMMARY_FIELDS = [
     "simulation_end_tick",
     "mean_delay_ticks",
     "max_delay_ticks",
+    "preemption_rate_per_hour",
     "carbon_trace_path",
     "carbon_trace_hash",
 ]
@@ -109,6 +110,7 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
             "simulation_end_tick": summary.simulation_end_tick,
             "mean_delay_ticks": summary.mean_delay_ticks,
             "max_delay_ticks": summary.max_delay_ticks,
+            "preemption_rate_per_hour": summary.config.preemption_rate_per_hour,
             "carbon_trace_path": str(trace_path),
             "carbon_trace_hash": _sha256_file(trace_path),
         })

@@ -18,6 +18,7 @@ from src.models import (
     CarbonWindow,
     ExperimentConfig,
     ExperimentResults,
+    InstanceMix,
     InstanceType,
     ScheduleDecision,
     SimulationConfig,
@@ -107,6 +108,40 @@ def test_instance_type_prices_reserved_cheapest():
 
 def test_instance_type_prices_covers_every_member():
     assert set(INSTANCE_TYPE_PRICES.keys()) == set(InstanceType)
+
+
+# ---------------------------------------------------------------------------
+# InstanceMix
+# ---------------------------------------------------------------------------
+
+
+def test_instance_mix_constructs_when_fractions_sum_exactly_to_one():
+    mix = InstanceMix(reserved_frac=0.5, on_demand_frac=0.3, spot_frac=0.2)
+    assert mix.reserved_frac == pytest.approx(0.5)
+    assert mix.on_demand_frac == pytest.approx(0.3)
+    assert mix.spot_frac == pytest.approx(0.2)
+
+
+def test_instance_mix_constructs_when_fractions_sum_within_tolerance():
+    # 0.333333 + 0.333333 + 0.333334 = 1.000000 within 1e-6.
+    mix = InstanceMix(
+        reserved_frac=0.333333, on_demand_frac=0.333333, spot_frac=0.333334
+    )
+    assert mix.reserved_frac == pytest.approx(0.333333)
+    assert mix.on_demand_frac == pytest.approx(0.333333)
+    assert mix.spot_frac == pytest.approx(0.333334)
+
+
+def test_instance_mix_rejects_fractions_not_summing_to_one():
+    with pytest.raises(ValueError, match="sum to 1.0"):
+        InstanceMix(reserved_frac=0.5, on_demand_frac=0.5, spot_frac=0.5)
+
+
+def test_instance_mix_rejects_out_of_range_fractions():
+    with pytest.raises(ValueError, match=r"\[0\.0, 1\.0\]"):
+        InstanceMix(reserved_frac=-0.1, on_demand_frac=0.5, spot_frac=0.6)
+    with pytest.raises(ValueError, match=r"\[0\.0, 1\.0\]"):
+        InstanceMix(reserved_frac=1.5, on_demand_frac=-0.25, spot_frac=-0.25)
 
 
 # ---------------------------------------------------------------------------
@@ -414,6 +449,15 @@ def test_simulation_config_source_resolution_minutes_explicit_five():
 def test_simulation_config_rejects_non_five_resolution(bad_value):
     with pytest.raises(ValueError, match="source_resolution_minutes must be 5"):
         _make_config(source_resolution_minutes=bad_value)
+
+
+def test_simulation_config_preemption_rate_default_and_override():
+    default_cfg = _make_config()
+    assert default_cfg.preemption_rate_per_hour == 0.0
+    override_cfg = _make_config(preemption_rate_per_hour=0.05)
+    assert override_cfg.preemption_rate_per_hour == pytest.approx(0.05)
+    with pytest.raises(ValueError, match="preemption_rate_per_hour"):
+        _make_config(preemption_rate_per_hour=-0.01)
 
 
 # ---------------------------------------------------------------------------

@@ -82,6 +82,60 @@ INSTANCE_TYPE_PRICES: dict[InstanceType, float] = {
 
 
 # ---------------------------------------------------------------------------
+# Instance mix
+# ---------------------------------------------------------------------------
+
+
+_INSTANCE_MIX_SUM_TOLERANCE: float = 1e-6
+"""Absolute tolerance applied when validating that an InstanceMix sums to 1.0."""
+
+
+@dataclass(frozen=True)
+class InstanceMix:
+    """A run-level allocation of tasks across the three instance tiers.
+
+    Each fraction is a value in [0.0, 1.0]; the three fractions must sum to
+    1.0 within an absolute tolerance of 1e-6. The dataclass is intentionally
+    a pure data contract — drawing tasks from the mix is performed elsewhere
+    (Increment 3 will wire workload.load_tasks to consume it).
+
+    Attributes:
+        reserved_frac: Fraction of tasks assigned to InstanceType.RESERVED.
+        on_demand_frac: Fraction of tasks assigned to InstanceType.ON_DEMAND.
+        spot_frac: Fraction of tasks assigned to InstanceType.SPOT.
+    """
+
+    reserved_frac: float
+    on_demand_frac: float
+    spot_frac: float
+
+    def __post_init__(self) -> None:
+        out_of_range = [
+            (name, value)
+            for name, value in (
+                ("reserved_frac", self.reserved_frac),
+                ("on_demand_frac", self.on_demand_frac),
+                ("spot_frac", self.spot_frac),
+            )
+            if not (0.0 <= value <= 1.0)
+        ]
+        if out_of_range:
+            details = ", ".join(f"{n}={v}" for n, v in out_of_range)
+            raise ValueError(
+                f"InstanceMix fractions must lie in [0.0, 1.0]; got {details}"
+            )
+        total = self.reserved_frac + self.on_demand_frac + self.spot_frac
+        if abs(total - 1.0) > _INSTANCE_MIX_SUM_TOLERANCE:
+            raise ValueError(
+                "InstanceMix fractions must sum to 1.0 within "
+                f"{_INSTANCE_MIX_SUM_TOLERANCE}; got "
+                f"reserved_frac={self.reserved_frac}, "
+                f"on_demand_frac={self.on_demand_frac}, "
+                f"spot_frac={self.spot_frac} (sum={total})"
+            )
+
+
+# ---------------------------------------------------------------------------
 # Dataclasses
 # ---------------------------------------------------------------------------
 
@@ -265,6 +319,12 @@ class SimulationConfig:
         price_spot: £/CPU-hour applied to tasks with
             instance_type == InstanceType.SPOT. Defaults to the on-demand
             rate discounted by SPOT_DISCOUNT_FACTOR.
+        preemption_rate_per_hour: Bernoulli-per-hour rate at which SPOT-tagged
+            tasks are preempted by the spot-preemption layer. Must be >= 0.0.
+            Defaults to 0.0 (no preemption), which preserves pre-CP12+
+            behaviour for every existing fixture and experiment. The actual
+            preemption engine that consumes this rate is added in a later
+            increment.
     """
 
     carbon_trace_path: Path
@@ -284,6 +344,7 @@ class SimulationConfig:
     price_reserved: float = RESERVED_PRICE_PER_CPU_HOUR
     price_on_demand: float = ON_DEMAND_PRICE_PER_CPU_HOUR
     price_spot: float = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    preemption_rate_per_hour: float = 0.0
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
@@ -295,6 +356,11 @@ class SimulationConfig:
             raise ValueError(
                 "explain_task_id must be non-negative "
                 f"(got {self.explain_task_id})"
+            )
+        if self.preemption_rate_per_hour < 0.0:
+            raise ValueError(
+                "preemption_rate_per_hour must be >= 0.0 "
+                f"(got {self.preemption_rate_per_hour})"
             )
 
 
