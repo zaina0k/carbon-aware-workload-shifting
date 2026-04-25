@@ -41,7 +41,7 @@ def _make_config(carbon_path: Path, task_path: Path | None = None) -> Simulation
     """Build a minimal SimulationConfig pointing at the given carbon CSV."""
     return SimulationConfig(
         carbon_trace_path=carbon_path,
-        task_trace_path=task_path or Path("data/feed-input.csv"),
+        task_trace_path=task_path or Path("data/ricc-input.csv"),
         carbon_start_hour=0,
         carbon_window_hours=0,
         waiting_times=(4320,),
@@ -268,7 +268,7 @@ def test_load_carbon_trace_window_slices_samples(tmp_path: Path) -> None:
     # Request 1-hour window (12 samples at 5-min resolution).
     config = SimulationConfig(
         carbon_trace_path=path,
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=0,
         carbon_window_hours=1,
         waiting_times=(720,),
@@ -291,7 +291,7 @@ def test_load_carbon_trace_window_start_hour_offsets_correctly(tmp_path: Path) -
     path = _write_csv(tmp_path, csv_content, "24sample.csv")
     config = SimulationConfig(
         carbon_trace_path=path,
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=1,
         carbon_window_hours=1,
         waiting_times=(720,),
@@ -320,7 +320,7 @@ def test_load_carbon_trace_beyond_end_raises(tmp_path: Path) -> None:
     path = _write_csv(tmp_path, _VALID_CSV)
     config = SimulationConfig(
         carbon_trace_path=path,
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=100,
         carbon_window_hours=0,
         waiting_times=(720,),

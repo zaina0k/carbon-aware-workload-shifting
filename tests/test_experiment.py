@@ -314,7 +314,7 @@ def test_enumerate_runs_seed_propagated(enumerate_cfg):
 # ---------------------------------------------------------------------------
 
 _CARBON = Path("data/small-GB-5min.csv")
-_TASKS = Path("data/small-feed-input.csv")
+_TASKS = Path("data/small-ricc-input.csv")
 
 
 @pytest.fixture()
@@ -377,8 +377,8 @@ def test_run_experiment_comparison_slice_dirs(batch_yaml):
     result = run_experiment(batch_yaml)
     comp_dir = result.output_dir / "comparisons"
     slice_dirs = {d.name for d in comp_dir.iterdir() if d.is_dir()}
-    assert "small-feed-input_cs0_w1_wt24" in slice_dirs
-    assert "small-feed-input_cs0_w1_wt48" in slice_dirs
+    assert "small-ricc-input_cs0_w1_wt24" in slice_dirs
+    assert "small-ricc-input_cs0_w1_wt48" in slice_dirs
 
 
 def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):

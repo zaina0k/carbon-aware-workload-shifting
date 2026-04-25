@@ -24,7 +24,7 @@ from src.output import write_details, write_summary
 def make_config(output_dir: Path = Path("experiments/out")) -> SimulationConfig:
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),
@@ -188,7 +188,7 @@ def test_write_summary_carbon_trace_hash_matches_sha256(tmp_path):
     expected = hashlib.sha256(payload).hexdigest()
     config = SimulationConfig(
         carbon_trace_path=trace,
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),

@@ -59,7 +59,7 @@ def make_trace(intensities: list[float]) -> CarbonTrace:
 def make_config() -> SimulationConfig:
     return SimulationConfig(
         carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
-        task_trace_path=Path("data/feed-input.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
         carbon_start_hour=0,
         carbon_window_hours=720,
         waiting_times=(4320,),

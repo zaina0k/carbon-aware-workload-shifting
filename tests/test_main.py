@@ -11,7 +11,7 @@ from src.models import TaskResult
 
 # Small fixture paths (relative to mza16/ working directory).
 _CARBON = "data/small-GB-5min.csv"
-_TASKS = "data/small-feed-input.csv"
+_TASKS = "data/small-ricc-input.csv"
 
 
 def _base_argv(output_dir: Path) -> list[str]:

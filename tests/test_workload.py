@@ -299,8 +299,8 @@ def test_load_tasks_all_fields_populated(tmp_path: Path) -> None:
 
 
 def test_load_tasks_small_fixture(tmp_path: Path) -> None:
-    """small-feed-input.csv has 1 row; load_tasks must return exactly 1 Task."""
-    path = Path("data/small-feed-input.csv")
+    """small-ricc-input.csv has 1 row; load_tasks must return exactly 1 Task."""
+    path = Path("data/small-ricc-input.csv")
     tasks = load_tasks(_make_config(path))
     assert len(tasks) == 1
     t = tasks[0]

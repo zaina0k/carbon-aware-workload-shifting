@@ -36,7 +36,7 @@ _FULL_TRACE_SAMPLES = 105_120
 
 _FULL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
-    task_trace_path=Path("data/feed-input.csv"),
+    task_trace_path=Path("data/ricc-input.csv"),
     carbon_start_hour=0,
     carbon_window_hours=0,
     waiting_times=(4320, 8640),
@@ -49,7 +49,7 @@ _FULL_CONFIG = SimulationConfig(
 
 _SMALL_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-GB-5min.csv"),
-    task_trace_path=Path("data/small-feed-input.csv"),
+    task_trace_path=Path("data/small-ricc-input.csv"),
     carbon_start_hour=0,
     carbon_window_hours=720,
     waiting_times=(4320,),
@@ -116,21 +116,21 @@ def test_full_carbon_trace_all_values_non_negative() -> None:
 
 
 def test_full_task_count() -> None:
-    """feed-input.csv has 1000 rows; none fall below the 5-min filter."""
+    """ricc-input.csv has 306129 rows after the 5-min filter."""
     tasks = load_tasks(_FULL_CONFIG)
-    assert len(tasks) == 1000
+    assert len(tasks) == 306129
 
 
 def test_full_task_first_arrival() -> None:
-    """First row: arrival_time=0.0 s -> arrival_tick=0."""
+    """First row after 5-min filter: arrival_time=1136.0 s -> arrival_tick=227."""
     tasks = load_tasks(_FULL_CONFIG)
-    assert tasks[0].arrival_tick == 0
+    assert tasks[0].arrival_tick == 227
 
 
 def test_full_task_first_duration() -> None:
-    """First row: length=6302.0 s -> duration_ticks=1260."""
+    """First row after 5-min filter: length=244682.0 s -> duration_ticks=48936."""
     tasks = load_tasks(_FULL_CONFIG)
-    assert tasks[0].duration_ticks == 1260
+    assert tasks[0].duration_ticks == 48936
 
 
 def test_full_task_ids_are_unique() -> None:
@@ -151,10 +151,11 @@ def test_full_task_duration_class_distribution() -> None:
     assert classes == {"0-2h", "2-6h", "6-12h", "12h+"}
 
 
-def test_full_task_resource_class_all_small() -> None:
-    """feed-input.csv CPUs range 1-4 so every task is resource class 'small'."""
+def test_full_task_all_resource_classes_present() -> None:
+    """ricc-input.csv spans all three resource classes: small, medium, large."""
     tasks = load_tasks(_FULL_CONFIG)
-    assert all(t.resource_class == "small" for t in tasks)
+    classes = {t.resource_class for t in tasks}
+    assert classes == {"small", "medium", "large"}
 
 
 def test_full_task_queue_class_both_present() -> None:
@@ -241,7 +242,7 @@ _DETAILS_REQUIRED_COLUMNS = {
 def _small_argv(output_dir: Path) -> list[str]:
     return [
         "--carbon-trace", "data/small-GB-5min.csv",
-        "--task-trace", "data/small-feed-input.csv",
+        "--task-trace", "data/small-ricc-input.csv",
         "--policy", "baseline",
         "--output-dir", str(output_dir),
         "--waiting-times", "24",
@@ -367,7 +368,7 @@ def test_e2e_baseline_finish_tick_equals_start_plus_duration(tmp_path) -> None:
 
 _SMALL_LOWEST_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-lowest-GB-5min.csv"),
-    task_trace_path=Path("data/small-lowest-feed-input.csv"),
+    task_trace_path=Path("data/small-lowest-ricc-input.csv"),
     carbon_start_hour=0,
     carbon_window_hours=4,
     waiting_times=(2000,),
@@ -382,7 +383,7 @@ _SMALL_LOWEST_CONFIG = SimulationConfig(
 def _small_lowest_argv(output_dir: Path, policy: str = "lowest") -> list[str]:
     return [
         "--carbon-trace", "data/small-lowest-GB-5min.csv",
-        "--task-trace", "data/small-lowest-feed-input.csv",
+        "--task-trace", "data/small-lowest-ricc-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
         "--waiting-times", "2000",
@@ -493,7 +494,7 @@ def test_e2e_lowest_per_task_delay_within_waiting_window(tmp_path) -> None:
 
 _SMALL_WINDOW_CONFIG = SimulationConfig(
     carbon_trace_path=Path("data/small-window-GB-5min.csv"),
-    task_trace_path=Path("data/small-window-feed-input.csv"),
+    task_trace_path=Path("data/small-window-ricc-input.csv"),
     carbon_start_hour=0,
     carbon_window_hours=8,
     # 17280 ticks = 24h * 720 ticks/h, matching the `--waiting-times 24`
@@ -513,7 +514,7 @@ _SMALL_WINDOW_CONFIG = SimulationConfig(
 def _small_window_argv(output_dir: Path, policy: str = "window") -> list[str]:
     return [
         "--carbon-trace", "data/small-window-GB-5min.csv",
-        "--task-trace", "data/small-window-feed-input.csv",
+        "--task-trace", "data/small-window-ricc-input.csv",
         "--policy", policy,
         "--output-dir", str(output_dir),
         "--waiting-times", "24",
