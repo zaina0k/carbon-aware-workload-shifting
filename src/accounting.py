@@ -102,18 +102,28 @@ class AccountingEngine:
         self._tasks_filtered = tasks_filtered
         self._results: list[TaskResult] = []
 
-    def record(self, entry: QueueEntry, actual_start_tick: int) -> TaskResult:
+    def record(
+        self,
+        entry: QueueEntry,
+        actual_start_tick: int,
+        preempted: bool = False,
+        completed_ticks: int | None = None,
+    ) -> TaskResult:
         """Compute costs for one task execution and store the result.
 
         Args:
             entry: The QueueEntry released by the Scheduler.
             actual_start_tick: Tick at which execution actually began.
+            preempted: True if the task was interrupted by spot preemption.
+            completed_ticks: Ticks the task ran before finishing or being
+                preempted. Defaults to task.duration_ticks when None.
 
         Returns:
             The TaskResult created for this execution.
         """
         task = entry.task
         decision = entry.decision
+        actual_completed = completed_ticks if completed_ticks is not None else task.duration_ticks
         carbon_cost = self._carbon.compute(task, actual_start_tick, self._trace)
         money_cost = self._cost.compute(task)
         result = TaskResult(
@@ -121,7 +131,7 @@ class AccountingEngine:
             arrival_tick=task.arrival_tick,
             scheduled_tick=entry.scheduled_tick,
             actual_start_tick=actual_start_tick,
-            finish_tick=actual_start_tick + task.duration_ticks,
+            finish_tick=actual_start_tick + actual_completed,
             duration_ticks=task.duration_ticks,
             cpus=task.cpus,
             carbon_cost=carbon_cost,
@@ -133,6 +143,8 @@ class AccountingEngine:
             candidates_evaluated=decision.candidates_evaluated,
             best_alternative_carbon=decision.best_alternative_carbon,
             instance_type=task.instance_type,
+            preempted=preempted,
+            completed_ticks=actual_completed,
         )
         self._results.append(result)
         return result

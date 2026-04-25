@@ -7,6 +7,7 @@ import pytest
 
 from src.models import (
     CarbonTrace,
+    InstanceType,
     ScheduleDecision,
     SimulationConfig,
     Task,
@@ -26,6 +27,7 @@ def make_task(
     arrival_tick: int = 0,
     duration_ticks: int = 10,
     cpus: int = 1,
+    instance_type: InstanceType = InstanceType.RESERVED,
 ) -> Task:
     return Task(
         task_id=task_id,
@@ -36,6 +38,7 @@ def make_task(
         queue_class="uniform",
         duration_class="0-2h",
         resource_class="small",
+        instance_type=instance_type,
     )
 
 
@@ -221,3 +224,54 @@ def test_run_simulation_result_fields_populated():
     assert r.policy_name == "baseline"
     assert r.queue_class == "uniform"
     assert r.decision_reason != ""
+
+
+# ---------------------------------------------------------------------------
+# Spot preemption integration (Inc 4)
+# ---------------------------------------------------------------------------
+
+
+def make_config_with_rate(rate: float) -> SimulationConfig:
+    return SimulationConfig(
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
+        carbon_start_hour=0,
+        carbon_window_hours=720,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        output_dir=Path("experiments/out"),
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+        preemption_rate_per_hour=rate,
+    )
+
+
+def test_spot_task_rate_zero_not_preempted():
+    trace = make_trace([0.1] * 200)
+    task = make_task(1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.SPOT)
+    _, results = run_simulation(make_config_with_rate(0.0), trace, [task], BaselinePolicy())
+    r = results[0]
+    assert r.preempted is False
+    assert r.completed_ticks == 50
+
+
+def test_spot_task_high_rate_preempted_deterministic():
+    """rate=1e9 always preempts at start; two runs with same seed give identical results."""
+    trace = make_trace([0.1] * 200)
+    task = make_task(1, arrival_tick=0, duration_ticks=100, instance_type=InstanceType.SPOT)
+    config = make_config_with_rate(1e9)
+    _, results_a = run_simulation(config, trace, [task], BaselinePolicy())
+    _, results_b = run_simulation(config, trace, [task], BaselinePolicy())
+    assert results_a[0].preempted is True
+    assert results_a[0].completed_ticks < 100
+    assert results_a[0].completed_ticks == results_b[0].completed_ticks
+
+
+def test_reserved_task_high_rate_not_preempted():
+    trace = make_trace([0.1] * 200)
+    task = make_task(1, arrival_tick=0, duration_ticks=50, instance_type=InstanceType.RESERVED)
+    _, results = run_simulation(make_config_with_rate(1e9), trace, [task], BaselinePolicy())
+    r = results[0]
+    assert r.preempted is False
+    assert r.completed_ticks == 50

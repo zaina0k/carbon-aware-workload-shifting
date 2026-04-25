@@ -414,6 +414,8 @@ class TaskResult:
     candidates_evaluated: int = 1
     best_alternative_carbon: float | None = None
     instance_type: InstanceType = InstanceType.RESERVED
+    preempted: bool = False
+    completed_ticks: int = 0
 
 
 @dataclass(frozen=True)
