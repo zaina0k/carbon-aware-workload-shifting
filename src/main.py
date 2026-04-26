@@ -66,7 +66,11 @@ def _load_summary(path: Path) -> tuple[SimulationSummary, CarbonTrace]:
 
 
 def _load_task_results(path: Path) -> list[TaskResult]:
-    """Re-construct the TaskResult list from a persisted details.csv."""
+    """Re-construct the TaskResult list from a persisted details.csv or details.csv.gz."""
+    if not path.exists():
+        gz_candidate = path.parent / (path.name + ".gz")
+        if gz_candidate.exists():
+            path = gz_candidate
     df = pd.read_csv(path)
     return [
         TaskResult(
