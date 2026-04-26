@@ -53,6 +53,57 @@ def parse_waiting_times(value: str) -> tuple[int, ...]:
     return tuple(h * TICKS_PER_HOUR for h in hours)
 
 
+def _non_negative_int(value: str) -> int:
+    """Argparse type that rejects negative integers.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not a non-negative integer.
+    """
+    try:
+        n = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"Expected a non-negative integer, got: {value!r}"
+        )
+    if n < 0:
+        raise argparse.ArgumentTypeError(f"Value must be >= 0, got: {n}")
+    return n
+
+
+def _positive_int(value: str) -> int:
+    """Argparse type that rejects non-positive integers.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not a positive integer.
+    """
+    try:
+        n = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"Expected a positive integer, got: {value!r}"
+        )
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"Value must be >= 1, got: {n}")
+    return n
+
+
+def _non_negative_float(value: str) -> float:
+    """Argparse type that rejects negative floats.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not a non-negative float.
+    """
+    try:
+        f = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"Expected a non-negative number, got: {value!r}"
+        )
+    if f < 0:
+        raise argparse.ArgumentTypeError(f"Value must be >= 0, got: {f}")
+    return f
+
+
 def _existing_path(value: str) -> Path:
     """Argparse type that validates a path exists on disk.
 
@@ -240,6 +291,43 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
 
+    # Compute capacity — all default to 0/off for backward-compatibility
+    parser.add_argument(
+        "--reserved-cpu-capacity",
+        dest="reserved_cpu_capacity",
+        type=_non_negative_int,
+        default=0,
+        metavar="N",
+        help="Total CPUs in the reserved pool (default: 0 = unlimited mode).",
+    )
+    parser.add_argument(
+        "--spot-cpu-capacity",
+        dest="spot_cpu_capacity",
+        type=_non_negative_int,
+        default=0,
+        metavar="N",
+        help="Total CPUs in the spot pool (default: 0).",
+    )
+    parser.add_argument(
+        "--on-demand-cpu-per-instance",
+        dest="on_demand_cpu_per_instance",
+        type=_positive_int,
+        default=16,
+        metavar="N",
+        help="CPUs per provisioned on-demand instance (default: 16).",
+    )
+    parser.add_argument(
+        "--on-demand-min-uptime-hours",
+        dest="on_demand_min_uptime_hours",
+        type=_non_negative_float,
+        default=1.0,
+        metavar="HOURS",
+        help=(
+            "Minimum uptime hours before an idle on-demand instance is "
+            "decommissioned (default: 1.0 h = 720 ticks)."
+        ),
+    )
+
     return parser
 
 
@@ -360,4 +448,10 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         task_start_tick=args.task_start_tick,
         task_window_ticks=args.task_window_ticks,
         explain_task_id=args.explain_task_id,
+        reserved_cpu_capacity=args.reserved_cpu_capacity,
+        spot_cpu_capacity=args.spot_cpu_capacity,
+        on_demand_cpu_per_instance=args.on_demand_cpu_per_instance,
+        on_demand_min_uptime_ticks=round(
+            args.on_demand_min_uptime_hours * TICKS_PER_HOUR
+        ),
     )

@@ -279,3 +279,71 @@ def test_non_integer_carbon_window_exits(carbon_file, task_file):
         parse_config(
             _args(carbon_file, task_file, "--carbon-window-hours", "not_a_number")
         )
+
+
+# ---------------------------------------------------------------------------
+# Capacity provisioning arguments
+# ---------------------------------------------------------------------------
+
+
+def test_parse_config_capacity_defaults(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file))
+    assert cfg.reserved_cpu_capacity == 0
+    assert cfg.spot_cpu_capacity == 0
+    assert cfg.on_demand_cpu_per_instance == 16
+    assert cfg.on_demand_min_uptime_ticks == 720  # 1.0 h × 720 ticks/h
+
+
+def test_parse_config_reserved_cpu_capacity(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--reserved-cpu-capacity", "32"))
+    assert cfg.reserved_cpu_capacity == 32
+
+
+def test_parse_config_spot_cpu_capacity(carbon_file, task_file):
+    cfg = parse_config(_args(carbon_file, task_file, "--spot-cpu-capacity", "8"))
+    assert cfg.spot_cpu_capacity == 8
+
+
+def test_parse_config_on_demand_cpu_per_instance(carbon_file, task_file):
+    cfg = parse_config(
+        _args(carbon_file, task_file, "--on-demand-cpu-per-instance", "32")
+    )
+    assert cfg.on_demand_cpu_per_instance == 32
+
+
+def test_parse_config_on_demand_min_uptime_half_hour(carbon_file, task_file):
+    cfg = parse_config(
+        _args(carbon_file, task_file, "--on-demand-min-uptime-hours", "0.5")
+    )
+    assert cfg.on_demand_min_uptime_ticks == 360  # 0.5 × 720
+
+
+def test_parse_config_on_demand_min_uptime_one_hour(carbon_file, task_file):
+    cfg = parse_config(
+        _args(carbon_file, task_file, "--on-demand-min-uptime-hours", "1.0")
+    )
+    assert cfg.on_demand_min_uptime_ticks == 720  # 1.0 × 720
+
+
+def test_parse_config_negative_reserved_cpu_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--reserved-cpu-capacity", "-1"))
+
+
+def test_parse_config_negative_spot_cpu_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(_args(carbon_file, task_file, "--spot-cpu-capacity", "-1"))
+
+
+def test_parse_config_negative_on_demand_cpu_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(
+            _args(carbon_file, task_file, "--on-demand-cpu-per-instance", "-1")
+        )
+
+
+def test_parse_config_negative_uptime_hours_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(
+            _args(carbon_file, task_file, "--on-demand-min-uptime-hours", "-1.0")
+        )
