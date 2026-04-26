@@ -84,6 +84,13 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
         df["preemption_rate_per_hour"] = 0.0
     if "waiting_times_str" not in df.columns:
         df["waiting_times_str"] = "unknown"
+    for col in (
+        "on_demand_provisions",
+        "on_demand_peak_instances",
+        "tasks_forced_to_on_demand",
+    ):
+        if col not in df.columns:
+            df[col] = 0.0
 
     group_keys = [
         "profile",
@@ -130,11 +137,23 @@ def build_matrix_from_summaries(df: pd.DataFrame) -> pd.DataFrame:
                 row[f"{policy}_total_cost_gbp"] = float(
                     policy_rows["total_cost"].iloc[0]
                 )
+                row[f"{policy}_on_demand_provisions"] = float(
+                    policy_rows["on_demand_provisions"].iloc[0]
+                )
+                row[f"{policy}_on_demand_peak_instances"] = float(
+                    policy_rows["on_demand_peak_instances"].iloc[0]
+                )
+                row[f"{policy}_tasks_forced_to_on_demand"] = float(
+                    policy_rows["tasks_forced_to_on_demand"].iloc[0]
+                )
             else:
                 row[f"{policy}_pct_vs_baseline"] = float("nan")
                 row[f"{policy}_mean_delay_ticks"] = float("nan")
                 row[f"{policy}_pct_preempted"] = float("nan")
                 row[f"{policy}_total_cost_gbp"] = float("nan")
+                row[f"{policy}_on_demand_provisions"] = float("nan")
+                row[f"{policy}_on_demand_peak_instances"] = float("nan")
+                row[f"{policy}_tasks_forced_to_on_demand"] = float("nan")
         rows.append(row)
 
     result = pd.DataFrame(rows)

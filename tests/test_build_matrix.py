@@ -77,6 +77,50 @@ class TestBuildMatrixFromSummaries:
         assert matrix.iloc[0]["mix_name"] == "reserved"
         assert matrix.iloc[0]["preemption_rate_per_hour"] == pytest.approx(0.0)
 
+    def test_capacity_columns_present_in_output(self):
+        df = _make_summary_df(include_new_columns=True)
+        matrix = build_matrix_from_summaries(df)
+        for policy in ["baseline", "lowest", "window", "threshold"]:
+            assert f"{policy}_on_demand_provisions" in matrix.columns
+            assert f"{policy}_on_demand_peak_instances" in matrix.columns
+            assert f"{policy}_tasks_forced_to_on_demand" in matrix.columns
+
+    def test_capacity_columns_default_to_zero_when_absent(self):
+        """Legacy summary.csv lacking capacity columns produces 0.0 defaults."""
+        df = _make_summary_df(include_new_columns=True)  # has mix_name etc.
+        # No on_demand_* columns added — exercises the absent-column path.
+        matrix = build_matrix_from_summaries(df)
+        for policy in ["baseline", "lowest", "window", "threshold"]:
+            assert matrix.iloc[0][f"{policy}_on_demand_provisions"] == pytest.approx(0.0)
+            assert matrix.iloc[0][f"{policy}_on_demand_peak_instances"] == pytest.approx(0.0)
+            assert matrix.iloc[0][f"{policy}_tasks_forced_to_on_demand"] == pytest.approx(0.0)
+
+    def test_capacity_columns_populated_from_fixture(self):
+        """Per-policy capacity columns reflect the per-row values from the input df."""
+        df = _make_summary_df(include_new_columns=True)
+        # Add capacity columns with distinct per-policy values.
+        capacity_by_policy = {
+            "baseline": (5, 2, 7),
+            "lowest": (3, 1, 4),
+            "window": (1, 1, 2),
+            "threshold": (2, 1, 3),
+        }
+        df["on_demand_provisions"] = df["policy_name"].map(
+            lambda p: capacity_by_policy[p][0]
+        )
+        df["on_demand_peak_instances"] = df["policy_name"].map(
+            lambda p: capacity_by_policy[p][1]
+        )
+        df["tasks_forced_to_on_demand"] = df["policy_name"].map(
+            lambda p: capacity_by_policy[p][2]
+        )
+        matrix = build_matrix_from_summaries(df)
+        row = matrix.iloc[0]
+        for policy, (prov, peak, forced) in capacity_by_policy.items():
+            assert row[f"{policy}_on_demand_provisions"] == pytest.approx(prov)
+            assert row[f"{policy}_on_demand_peak_instances"] == pytest.approx(peak)
+            assert row[f"{policy}_tasks_forced_to_on_demand"] == pytest.approx(forced)
+
 
 class TestBuildMatrix:
     def test_build_matrix_reads_summary_csvs(self, tmp_path: Path):
