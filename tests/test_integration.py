@@ -18,6 +18,8 @@ import numpy as np
 import pytest
 import yaml
 
+pytestmark = [pytest.mark.slow, pytest.mark.integration]
+
 from src.carbon_data import TICKS_PER_5MIN, load_carbon_trace
 from src.experiment import run_experiment
 from src.main import main

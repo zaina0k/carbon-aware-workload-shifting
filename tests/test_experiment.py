@@ -455,28 +455,38 @@ def batch_yaml(tmp_path: Path) -> Path:
     return p
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_returns_experiment_results(batch_yaml):
     result = run_experiment(batch_yaml)
     assert isinstance(result, ExperimentResults)
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_run_count(batch_yaml):
     result = run_experiment(batch_yaml)
     assert len(result.runs) == 4  # 2 policies × 2 waiting_times
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_creates_summary_csvs(batch_yaml):
     result = run_experiment(batch_yaml)
     for run_config, _, _ in result.runs:
         assert (run_config.output_dir / "summary.csv").exists()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_creates_details_csvs(batch_yaml):
     result = run_experiment(batch_yaml)
     for run_config, _, _ in result.runs:
         assert (run_config.output_dir / "details.csv").exists()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_creates_comparison_csvs(batch_yaml):
     # 1 task × 1 window × 2 waiting_times → 2 slices → 2 comparison.csv files
     result = run_experiment(batch_yaml)
@@ -485,6 +495,8 @@ def test_run_experiment_creates_comparison_csvs(batch_yaml):
     assert len(comparison_files) == 2
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_comparison_slice_dirs(batch_yaml):
     # Slice dir names should mirror per-run dirs minus policy prefix
     result = run_experiment(batch_yaml)
@@ -494,6 +506,8 @@ def test_run_experiment_comparison_slice_dirs(batch_yaml):
     assert "small-ricc-input_cs0_w1_wt48" in slice_dirs
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):
     import csv as csv_module
 
@@ -511,11 +525,15 @@ def test_run_experiment_comparison_carbon_rank_ordered(batch_yaml):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_yaml_exists(batch_yaml):
     result = run_experiment(batch_yaml)
     assert (result.output_dir / "metadata.yaml").exists()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_required_keys(batch_yaml):
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
@@ -532,6 +550,8 @@ def test_run_experiment_metadata_required_keys(batch_yaml):
         assert key in meta, f"missing key: {key}"
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_sha256_matches(batch_yaml):
     import hashlib
 
@@ -545,6 +565,8 @@ def test_run_experiment_metadata_sha256_matches(batch_yaml):
     assert meta["carbon_trace_sha256"] == h.hexdigest()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_timestamps_parse(batch_yaml):
     result = run_experiment(batch_yaml)
     meta = yaml.safe_load((result.output_dir / "metadata.yaml").read_text())
@@ -554,6 +576,8 @@ def test_run_experiment_metadata_timestamps_parse(batch_yaml):
     assert meta["duration_seconds"] >= 0.0
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_package_versions(batch_yaml):
     from importlib.metadata import version as pkg_version
 
@@ -566,6 +590,8 @@ def test_run_experiment_metadata_package_versions(batch_yaml):
     assert packages["pyyaml"] == pkg_version("PyYAML")
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_metadata_task_sha256(batch_yaml):
     import hashlib
 
@@ -609,6 +635,8 @@ def batch_yaml_charts(tmp_path: Path) -> Path:
     return p
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_emits_charts_when_enabled(batch_yaml_charts):
     result = run_experiment(batch_yaml_charts)
     charts_dir = result.output_dir / "charts"
@@ -617,6 +645,8 @@ def test_run_experiment_emits_charts_when_enabled(batch_yaml_charts):
     assert len(pngs) == 4
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_chart_filenames(batch_yaml_charts):
     result = run_experiment(batch_yaml_charts)
     charts_dir = result.output_dir / "charts"
@@ -625,6 +655,8 @@ def test_run_experiment_chart_filenames(batch_yaml_charts):
         assert (slice_dir / "carbon_vs_delay.png").exists()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_run_experiment_no_charts_when_disabled(batch_yaml):
     result = run_experiment(batch_yaml)
     assert not (result.output_dir / "charts").exists()
@@ -635,11 +667,15 @@ def test_run_experiment_no_charts_when_disabled(batch_yaml):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_main_argparse_config_path(batch_yaml):
     # Verify main is callable and argparse resolves config_path to a Path.
     main([str(batch_yaml)])  # should not raise
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_main_creates_summary_csvs(batch_yaml):
     import yaml as _yaml
 
@@ -651,6 +687,8 @@ def test_main_creates_summary_csvs(batch_yaml):
     assert len(csvs) == 4
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_main_skip_charts_suppresses_output(batch_yaml_charts):
     import yaml as _yaml
 
@@ -660,6 +698,8 @@ def test_main_skip_charts_suppresses_output(batch_yaml_charts):
     assert not (out_dir / "charts").exists()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_main_skip_charts_default_allows_charts(batch_yaml_charts):
     import yaml as _yaml
 
@@ -769,6 +809,8 @@ def test_load_yaml_capacity_axes_absent_produce_empty_tuples(tmp_path):
     assert cfg.on_demand_min_uptime_hours == ()
 
 
+@pytest.mark.slow
+@pytest.mark.integration
 def test_cp12_matrix_yaml_enumerates_60_runs():
     """cp12-matrix.yaml must expand to exactly 60 runs: 4 × 3 × 5 × 1."""
     yaml_path = Path("experiments/cp12-matrix/cp12-matrix.yaml")

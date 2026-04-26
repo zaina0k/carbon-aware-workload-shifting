@@ -19,6 +19,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+pytestmark = [pytest.mark.slow, pytest.mark.integration]
+
 from src.carbon_data import load_carbon_trace
 from src.models import (
     TICKS_PER_HOUR,
