@@ -606,6 +606,9 @@ class ExperimentConfig:
     instance_mixes: tuple[InstanceMix, ...] = ()
     start_weeks: tuple[int, ...] = ()
     preemption_rates_per_hour: tuple[float, ...] = (0.0,)
+    reserved_cpu_capacities: tuple[int, ...] = ()
+    spot_cpu_capacities: tuple[int, ...] = ()
+    on_demand_min_uptime_hours: tuple[float, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.carbon_windows:

@@ -674,6 +674,101 @@ def test_main_skip_charts_default_allows_charts(batch_yaml_charts):
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# Capacity sweep axes (Increment 10)
+# ---------------------------------------------------------------------------
+
+
+def test_enumerate_runs_reserved_cpu_doubles_count(tmp_path):
+    """reserved_cpu_capacities: [0, 32] doubles run count vs no capacity axis."""
+    cfg_no_cap = _base_cfg(tmp_path)
+    cfg_with_cap = _base_cfg(tmp_path, reserved_cpu_capacities=(0, 32))
+    assert len(_enumerate_runs(cfg_with_cap)) == 2 * len(_enumerate_runs(cfg_no_cap))
+
+
+def test_enumerate_runs_empty_capacity_axes_count_unchanged(tmp_path):
+    """All three capacity axes as empty tuples do not inflate run count."""
+    cfg_default = _base_cfg(tmp_path)
+    cfg_explicit = _base_cfg(
+        tmp_path,
+        reserved_cpu_capacities=(),
+        spot_cpu_capacities=(),
+        on_demand_min_uptime_hours=(),
+    )
+    assert len(_enumerate_runs(cfg_default)) == len(_enumerate_runs(cfg_explicit))
+
+
+def test_enumerate_runs_reserved_cpu_wired_to_sim_config(tmp_path):
+    cfg = _base_cfg(tmp_path, reserved_cpu_capacities=(0, 32))
+    runs = _enumerate_runs(cfg)
+    assert runs[0].reserved_cpu_capacity == 0
+    assert runs[1].reserved_cpu_capacity == 32
+
+
+def test_enumerate_runs_spot_cpu_wired_to_sim_config(tmp_path):
+    cfg = _base_cfg(tmp_path, spot_cpu_capacities=(0, 8))
+    runs = _enumerate_runs(cfg)
+    assert runs[0].spot_cpu_capacity == 0
+    assert runs[1].spot_cpu_capacity == 8
+
+
+def test_enumerate_runs_uptime_hours_converted_to_ticks(tmp_path):
+    cfg = _base_cfg(
+        tmp_path,
+        reserved_cpu_capacities=(32,),
+        on_demand_min_uptime_hours=(0.5, 1.0),
+    )
+    runs = _enumerate_runs(cfg)
+    assert runs[0].on_demand_min_uptime_ticks == 360  # 0.5 h × 720
+    assert runs[1].on_demand_min_uptime_ticks == 720  # 1.0 h × 720
+
+
+def test_enumerate_runs_rc_dir_suffix(tmp_path):
+    """_rc{n} suffix in dir name when reserved_cpu_capacity > 0; absent when 0."""
+    cfg = _base_cfg(tmp_path, reserved_cpu_capacities=(0, 32))
+    runs = _enumerate_runs(cfg)
+    assert "_rc32" in runs[1].output_dir.name
+    assert "_rc" not in runs[0].output_dir.name
+
+
+def test_enumerate_runs_sc_dir_suffix(tmp_path):
+    """_sc{n} suffix in dir name when spot_cpu_capacity > 0; absent when 0."""
+    cfg = _base_cfg(tmp_path, spot_cpu_capacities=(0, 8))
+    runs = _enumerate_runs(cfg)
+    assert "_sc8" in runs[1].output_dir.name
+    assert "_sc" not in runs[0].output_dir.name
+
+
+def test_load_yaml_reserved_cpu_capacities_parsed(tmp_path):
+    data = _minimal_yaml(tmp_path)
+    data["reserved_cpu_capacities"] = [0, 32]
+    cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
+    assert cfg.reserved_cpu_capacities == (0, 32)
+
+
+def test_load_yaml_spot_cpu_capacities_parsed(tmp_path):
+    data = _minimal_yaml(tmp_path)
+    data["spot_cpu_capacities"] = [8, 16]
+    cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
+    assert cfg.spot_cpu_capacities == (8, 16)
+
+
+def test_load_yaml_on_demand_min_uptime_hours_parsed(tmp_path):
+    data = _minimal_yaml(tmp_path)
+    data["on_demand_min_uptime_hours"] = [0.5, 1.0, 2.0]
+    cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
+    assert cfg.on_demand_min_uptime_hours == pytest.approx((0.5, 1.0, 2.0))
+
+
+def test_load_yaml_capacity_axes_absent_produce_empty_tuples(tmp_path):
+    """YAMLs without capacity axes parse to empty tuples (backward-compatible)."""
+    data = _minimal_yaml(tmp_path)
+    cfg = load_experiment_yaml(_write_yaml(tmp_path, data))
+    assert cfg.reserved_cpu_capacities == ()
+    assert cfg.spot_cpu_capacities == ()
+    assert cfg.on_demand_min_uptime_hours == ()
+
+
 def test_cp12_matrix_yaml_enumerates_60_runs():
     """cp12-matrix.yaml must expand to exactly 60 runs: 4 × 3 × 5 × 1."""
     yaml_path = Path("experiments/cp12-matrix/cp12-matrix.yaml")

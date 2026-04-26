@@ -27,6 +27,7 @@ from src.models import (
     SimulationSummary,
     TaskResult,
     TaskWindow,
+    TICKS_PER_HOUR,
 )
 from src.output import write_comparison_csv
 from src.policy import POLICY_REGISTRY
@@ -109,6 +110,16 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         tuple(float(r) for r in raw_rates) if raw_rates is not None else (0.0,)
     )
 
+    # --- capacity axes (optional; empty tuple = single transparent pass) ---
+    raw_reserved = raw.get("reserved_cpu_capacities", []) or []
+    reserved_cpu_capacities: tuple[int, ...] = tuple(int(v) for v in raw_reserved)
+
+    raw_spot = raw.get("spot_cpu_capacities", []) or []
+    spot_cpu_capacities: tuple[int, ...] = tuple(int(v) for v in raw_spot)
+
+    raw_uptime = raw.get("on_demand_min_uptime_hours", []) or []
+    on_demand_min_uptime_hours: tuple[float, ...] = tuple(float(v) for v in raw_uptime)
+
     return ExperimentConfig(
         name=name,
         description=description,
@@ -123,6 +134,9 @@ def load_experiment_yaml(path: Path) -> ExperimentConfig:
         instance_mixes=instance_mixes,
         start_weeks=start_weeks,
         preemption_rates_per_hour=preemption_rates,
+        reserved_cpu_capacities=reserved_cpu_capacities,
+        spot_cpu_capacities=spot_cpu_capacities,
+        on_demand_min_uptime_hours=on_demand_min_uptime_hours,
     )
 
 
@@ -380,6 +394,16 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
     )
     weeks: list[int | None] = list(cfg.start_weeks) if cfg.start_weeks else [None]
     use_rate_tag = len(cfg.preemption_rates_per_hour) > 1
+    reserved_cpus: list[int] = (
+        list(cfg.reserved_cpu_capacities) if cfg.reserved_cpu_capacities else [0]
+    )
+    spot_cpus: list[int] = (
+        list(cfg.spot_cpu_capacities) if cfg.spot_cpu_capacities else [0]
+    )
+    uptime_hours: list[float] = (
+        list(cfg.on_demand_min_uptime_hours) if cfg.on_demand_min_uptime_hours else [1.0]
+    )
+    use_uptime_tag = len(uptime_hours) > 1
 
     runs: list[SimulationConfig] = []
     for policy in cfg.policies:
@@ -398,33 +422,59 @@ def _enumerate_runs(cfg: ExperimentConfig) -> list[SimulationConfig]:
                             week_tag = f"_sw{week}" if week is not None else ""
                             for rate in cfg.preemption_rates_per_hour:
                                 rate_tag = f"_pr{rate}" if use_rate_tag else ""
-                                dir_name = (
-                                    f"{policy}_{task.path.stem}"
-                                    f"_cs{carbon_start}"
-                                    f"_w{window.window_hours}"
-                                    f"_wt{waiting_str}"
-                                    f"{mix_tag}{week_tag}{rate_tag}"
-                                )
-                                runs.append(
-                                    SimulationConfig(
-                                        carbon_trace_path=cfg.carbon_trace_path,
-                                        task_trace_path=task.path,
-                                        carbon_start_hour=carbon_start,
-                                        carbon_window_hours=window.window_hours,
-                                        waiting_times=waiting_ticks,
-                                        policy_name=policy,
-                                        output_dir=cfg.output_dir / "runs" / dir_name,
-                                        verbose=False,
-                                        random_seed=cfg.random_seed,
-                                        tick_seconds=5,
-                                        source_resolution_minutes=5,
-                                        task_start_tick=task.start_tick,
-                                        task_window_ticks=task.window_ticks,
-                                        explain_task_id=None,
-                                        instance_mix=mix,
-                                        preemption_rate_per_hour=rate,
-                                    )
-                                )
+                                for reserved_cpu in reserved_cpus:
+                                    for spot_cpu in spot_cpus:
+                                        for uptime_h in uptime_hours:
+                                            rc_tag = (
+                                                f"_rc{reserved_cpu}"
+                                                if reserved_cpu > 0
+                                                else ""
+                                            )
+                                            sc_tag = (
+                                                f"_sc{spot_cpu}"
+                                                if spot_cpu > 0
+                                                else ""
+                                            )
+                                            ut_tag = (
+                                                f"_ut{uptime_h}"
+                                                if use_uptime_tag
+                                                else ""
+                                            )
+                                            dir_name = (
+                                                f"{policy}_{task.path.stem}"
+                                                f"_cs{carbon_start}"
+                                                f"_w{window.window_hours}"
+                                                f"_wt{waiting_str}"
+                                                f"{mix_tag}{week_tag}"
+                                                f"{rate_tag}{rc_tag}{sc_tag}{ut_tag}"
+                                            )
+                                            runs.append(
+                                                SimulationConfig(
+                                                    carbon_trace_path=cfg.carbon_trace_path,
+                                                    task_trace_path=task.path,
+                                                    carbon_start_hour=carbon_start,
+                                                    carbon_window_hours=window.window_hours,
+                                                    waiting_times=waiting_ticks,
+                                                    policy_name=policy,
+                                                    output_dir=cfg.output_dir
+                                                    / "runs"
+                                                    / dir_name,
+                                                    verbose=False,
+                                                    random_seed=cfg.random_seed,
+                                                    tick_seconds=5,
+                                                    source_resolution_minutes=5,
+                                                    task_start_tick=task.start_tick,
+                                                    task_window_ticks=task.window_ticks,
+                                                    explain_task_id=None,
+                                                    instance_mix=mix,
+                                                    preemption_rate_per_hour=rate,
+                                                    reserved_cpu_capacity=reserved_cpu,
+                                                    spot_cpu_capacity=spot_cpu,
+                                                    on_demand_min_uptime_ticks=round(
+                                                        uptime_h * TICKS_PER_HOUR
+                                                    ),
+                                                )
+                                            )
     return runs
 
 
