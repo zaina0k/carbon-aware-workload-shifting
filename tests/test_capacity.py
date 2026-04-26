@@ -147,23 +147,108 @@ def test_unlimited_pool_decommission_returns_zero():
 
 
 # ---------------------------------------------------------------------------
-# CapacityPool — constrained mode stubs raise NotImplementedError
+# CapacityPool — constrained allocation (Increment 3)
 # ---------------------------------------------------------------------------
 
 
-def test_constrained_pool_try_allocate_raises():
-    pool = CapacityPool(_make_config(reserved_cpu_capacity=32))
-    with pytest.raises(NotImplementedError):
-        pool.try_allocate(_make_task(), current_tick=0)
+def _constrained_pool(
+    reserved: int = 32,
+    spot: int = 8,
+    on_demand_cpu: int = 16,
+    on_demand_uptime: int = 720,
+) -> CapacityPool:
+    return CapacityPool(
+        _make_config(
+            reserved_cpu_capacity=reserved,
+            spot_cpu_capacity=spot,
+            on_demand_cpu_per_instance=on_demand_cpu,
+            on_demand_min_uptime_ticks=on_demand_uptime,
+        )
+    )
 
 
-def test_constrained_pool_release_raises():
-    pool = CapacityPool(_make_config(reserved_cpu_capacity=32))
-    with pytest.raises(NotImplementedError):
-        pool.release(InstanceType.RESERVED, cpus=4, current_tick=0)
+def test_constrained_spot_first_priority():
+    pool = _constrained_pool(reserved=32, spot=8)
+    task = _make_task(cpus=4)
+    result = pool.try_allocate(task, current_tick=0)
+    assert result == InstanceType.SPOT
 
 
-def test_constrained_pool_decommission_raises():
+def test_constrained_spot_exhausted_falls_back_to_reserved():
+    pool = _constrained_pool(reserved=32, spot=8)
+    # Fill the SPOT pool (8 CPUs)
+    pool.try_allocate(_make_task(cpus=8), current_tick=0)
+    # Next allocation should land on RESERVED
+    result = pool.try_allocate(_make_task(cpus=4), current_tick=0)
+    assert result == InstanceType.RESERVED
+
+
+def test_constrained_no_spot_pool_uses_reserved():
+    pool = _constrained_pool(reserved=32, spot=0)
+    result = pool.try_allocate(_make_task(cpus=4), current_tick=0)
+    assert result == InstanceType.RESERVED
+
+
+def test_constrained_both_exhausted_returns_none():
+    pool = _constrained_pool(reserved=8, spot=4)
+    pool.try_allocate(_make_task(cpus=4), current_tick=0)   # fills spot
+    pool.try_allocate(_make_task(cpus=8), current_tick=0)   # fills reserved
+    result = pool.try_allocate(_make_task(cpus=1), current_tick=0)
+    assert result is None
+
+
+def test_constrained_release_spot_frees_slot():
+    pool = _constrained_pool(reserved=32, spot=4)
+    pool.try_allocate(_make_task(cpus=4), current_tick=0)  # fills spot
+    pool.release(InstanceType.SPOT, cpus=4, current_tick=10)
+    result = pool.try_allocate(_make_task(cpus=4), current_tick=11)
+    assert result == InstanceType.SPOT
+
+
+def test_constrained_release_reserved_frees_slot():
+    pool = _constrained_pool(reserved=4, spot=0)
+    pool.try_allocate(_make_task(cpus=4), current_tick=0)  # fills reserved
+    assert pool.try_allocate(_make_task(cpus=1), current_tick=1) is None
+    pool.release(InstanceType.RESERVED, cpus=4, current_tick=10)
+    result = pool.try_allocate(_make_task(cpus=4), current_tick=11)
+    assert result == InstanceType.RESERVED
+
+
+def test_constrained_release_on_demand_updates_last_idle_tick():
+    pool = _constrained_pool()
+    from src.capacity import OnDemandInstance
+    inst = OnDemandInstance(instance_id=0, cpu_capacity=16, cpus_used=4)
+    pool._on_demand_instances.append(inst)
+    pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=500)
+    assert inst.cpus_used == 0
+    assert inst.last_idle_tick == 500
+
+
+def test_constrained_release_on_demand_partial_no_idle_tick():
+    pool = _constrained_pool()
+    from src.capacity import OnDemandInstance
+    inst = OnDemandInstance(instance_id=0, cpu_capacity=16, cpus_used=8)
+    pool._on_demand_instances.append(inst)
+    pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=500)
+    assert inst.cpus_used == 4
+    assert inst.last_idle_tick is None
+
+
+def test_constrained_zero_cpu_task_allocates_without_consuming_capacity():
+    pool = _constrained_pool(reserved=4, spot=0)
+    result = pool.try_allocate(_make_task(cpus=0), current_tick=0)
+    assert result == InstanceType.RESERVED
+    # Full 4 CPUs still available
+    result2 = pool.try_allocate(_make_task(cpus=4), current_tick=0)
+    assert result2 == InstanceType.RESERVED
+
+
+# ---------------------------------------------------------------------------
+# CapacityPool — remaining stubs raise NotImplementedError
+# ---------------------------------------------------------------------------
+
+
+def test_constrained_decommission_raises():
     pool = CapacityPool(_make_config(reserved_cpu_capacity=32))
     with pytest.raises(NotImplementedError):
         pool.decommission_idle_on_demand(current_tick=1000)

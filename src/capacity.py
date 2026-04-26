@@ -174,13 +174,32 @@ class CapacityPool:
     def _try_allocate_constrained(
         self, task: Task, current_tick: int
     ) -> InstanceType | None:
-        raise NotImplementedError(
-            "_try_allocate_constrained is implemented in Increment 3"
-        )
+        # SPOT pool first (cheapest tier); skip if pool is absent
+        if (
+            self._spot_cpu_capacity > 0
+            and self._spot_cpus_used + task.cpus <= self._spot_cpu_capacity
+        ):
+            self._spot_cpus_used += task.cpus
+            return InstanceType.SPOT
+        # RESERVED pool fallback
+        if self._reserved_cpus_used + task.cpus <= self._reserved_cpu_capacity:
+            self._reserved_cpus_used += task.cpus
+            return InstanceType.RESERVED
+        # Both pools exhausted — caller re-queues or forces on-demand
+        return None
 
     def _release_constrained(
         self, instance_type: InstanceType, cpus: int, current_tick: int
     ) -> None:
-        raise NotImplementedError(
-            "_release_constrained is implemented in Increment 3"
-        )
+        if instance_type == InstanceType.SPOT:
+            self._spot_cpus_used = max(0, self._spot_cpus_used - cpus)
+        elif instance_type == InstanceType.RESERVED:
+            self._reserved_cpus_used = max(0, self._reserved_cpus_used - cpus)
+        elif instance_type == InstanceType.ON_DEMAND:
+            # Release from the first on-demand instance that holds these CPUs
+            for inst in self._on_demand_instances:
+                if inst.cpus_used >= cpus:
+                    inst.cpus_used -= cpus
+                    if inst.cpus_used == 0:
+                        inst.last_idle_tick = current_tick
+                    break
