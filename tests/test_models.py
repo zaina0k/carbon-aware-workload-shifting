@@ -463,6 +463,47 @@ def test_simulation_config_preemption_rate_default_and_override():
         _make_config(preemption_rate_per_hour=-0.01)
 
 
+def test_simulation_config_capacity_defaults():
+    cfg = _make_config()
+    assert cfg.reserved_cpu_capacity == 0
+    assert cfg.on_demand_cpu_per_instance == 16
+    assert cfg.on_demand_min_uptime_ticks == 720
+    assert cfg.spot_cpu_capacity == 0
+
+
+def test_simulation_config_capacity_overrides():
+    cfg = _make_config(
+        reserved_cpu_capacity=64,
+        on_demand_cpu_per_instance=32,
+        on_demand_min_uptime_ticks=360,
+        spot_cpu_capacity=16,
+    )
+    assert cfg.reserved_cpu_capacity == 64
+    assert cfg.on_demand_cpu_per_instance == 32
+    assert cfg.on_demand_min_uptime_ticks == 360
+    assert cfg.spot_cpu_capacity == 16
+
+
+def test_simulation_config_negative_reserved_capacity_raises():
+    with pytest.raises(ValueError, match="reserved_cpu_capacity"):
+        _make_config(reserved_cpu_capacity=-1)
+
+
+def test_simulation_config_zero_on_demand_cpu_raises():
+    with pytest.raises(ValueError, match="on_demand_cpu_per_instance"):
+        _make_config(on_demand_cpu_per_instance=0)
+
+
+def test_simulation_config_negative_on_demand_min_uptime_raises():
+    with pytest.raises(ValueError, match="on_demand_min_uptime_ticks"):
+        _make_config(on_demand_min_uptime_ticks=-1)
+
+
+def test_simulation_config_negative_spot_capacity_raises():
+    with pytest.raises(ValueError, match="spot_cpu_capacity"):
+        _make_config(spot_cpu_capacity=-1)
+
+
 # ---------------------------------------------------------------------------
 # TaskResult
 # ---------------------------------------------------------------------------
@@ -543,6 +584,50 @@ def test_task_result_bookkeeping_frozen():
         r.best_alternative_carbon = None  # type: ignore[misc]
 
 
+def test_task_result_capacity_fields_defaults():
+    r = _make_task_result()
+    assert r.actual_instance_type == InstanceType.RESERVED
+    assert r.capacity_wait_ticks == 0
+    assert r.waited_for_capacity is False
+    assert r.triggered_on_demand_provision is False
+
+
+def test_task_result_capacity_fields_overrides():
+    r = _make_task_result(
+        actual_instance_type=InstanceType.ON_DEMAND,
+        capacity_wait_ticks=12,
+        waited_for_capacity=True,
+        triggered_on_demand_provision=True,
+    )
+    assert r.actual_instance_type == InstanceType.ON_DEMAND
+    assert r.capacity_wait_ticks == 12
+    assert r.waited_for_capacity is True
+    assert r.triggered_on_demand_provision is True
+
+
+def test_task_result_legacy_constructor_unchanged():
+    """TaskResult constructed without new fields gets safe defaults."""
+    r = TaskResult(
+        task_id=99,
+        arrival_tick=0,
+        scheduled_tick=0,
+        actual_start_tick=0,
+        finish_tick=600,
+        duration_ticks=600,
+        cpus=2,
+        carbon_cost=0.5,
+        money_cost=0.02,
+        delay_ticks=0,
+        policy_name="baseline",
+        decision_reason="immediate",
+        queue_class="short",
+    )
+    assert r.actual_instance_type == InstanceType.RESERVED
+    assert r.capacity_wait_ticks == 0
+    assert r.waited_for_capacity is False
+    assert r.triggered_on_demand_provision is False
+
+
 # ---------------------------------------------------------------------------
 # SimulationSummary
 # ---------------------------------------------------------------------------
@@ -603,6 +688,33 @@ def test_simulation_summary_zero_tasks():
     )
     assert s.tasks_executed == 0
     assert s.total_carbon == pytest.approx(0.0)
+
+
+def test_simulation_summary_capacity_fields_defaults():
+    s = _make_summary()
+    assert s.on_demand_provisions == 0
+    assert s.on_demand_decommissions == 0
+    assert s.on_demand_peak_instances == 0
+    assert s.tasks_forced_to_on_demand == 0
+    assert s.tasks_queued_for_capacity == 0
+    assert s.capacity_wait_ticks_mean == pytest.approx(0.0)
+
+
+def test_simulation_summary_capacity_fields_overrides():
+    s = _make_summary(
+        on_demand_provisions=5,
+        on_demand_decommissions=3,
+        on_demand_peak_instances=4,
+        tasks_forced_to_on_demand=2,
+        tasks_queued_for_capacity=10,
+        capacity_wait_ticks_mean=7.5,
+    )
+    assert s.on_demand_provisions == 5
+    assert s.on_demand_decommissions == 3
+    assert s.on_demand_peak_instances == 4
+    assert s.tasks_forced_to_on_demand == 2
+    assert s.tasks_queued_for_capacity == 10
+    assert s.capacity_wait_ticks_mean == pytest.approx(7.5)
 
 
 # ---------------------------------------------------------------------------

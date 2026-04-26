@@ -326,6 +326,15 @@ class SimulationConfig:
             behaviour for every existing fixture and experiment. The actual
             preemption engine that consumes this rate is added in a later
             increment.
+        reserved_cpu_capacity: Total CPU capacity available in the reserved
+            instance pool. 0 (default) means unlimited — the simulator skips
+            the capacity model entirely, preserving pre-CP14 behaviour.
+        on_demand_cpu_per_instance: CPUs per on-demand instance provisioned
+            when the reserved pool is exhausted. Must be >= 1. Default 16.
+        on_demand_min_uptime_ticks: Minimum ticks an idle on-demand instance
+            must remain running before decommission. Default 720 (1 hour).
+        spot_cpu_capacity: Total CPU capacity available in the spot pool.
+            0 (default) disables spot-pool capacity constraints.
     """
 
     carbon_trace_path: Path
@@ -347,6 +356,10 @@ class SimulationConfig:
     price_spot: float = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
     preemption_rate_per_hour: float = 0.0
     instance_mix: InstanceMix | None = None
+    reserved_cpu_capacity: int = 0
+    on_demand_cpu_per_instance: int = 16
+    on_demand_min_uptime_ticks: int = 720
+    spot_cpu_capacity: int = 0
 
     def __post_init__(self) -> None:
         if self.source_resolution_minutes != 5:
@@ -362,6 +375,26 @@ class SimulationConfig:
             raise ValueError(
                 "preemption_rate_per_hour must be >= 0.0 "
                 f"(got {self.preemption_rate_per_hour})"
+            )
+        if self.reserved_cpu_capacity < 0:
+            raise ValueError(
+                "reserved_cpu_capacity must be >= 0 "
+                f"(got {self.reserved_cpu_capacity})"
+            )
+        if self.on_demand_cpu_per_instance < 1:
+            raise ValueError(
+                "on_demand_cpu_per_instance must be >= 1 "
+                f"(got {self.on_demand_cpu_per_instance})"
+            )
+        if self.on_demand_min_uptime_ticks < 0:
+            raise ValueError(
+                "on_demand_min_uptime_ticks must be >= 0 "
+                f"(got {self.on_demand_min_uptime_ticks})"
+            )
+        if self.spot_cpu_capacity < 0:
+            raise ValueError(
+                "spot_cpu_capacity must be >= 0 "
+                f"(got {self.spot_cpu_capacity})"
             )
 
 
@@ -397,6 +430,16 @@ class TaskResult:
             Copied from Task.instance_type at record time. Defaults to
             InstanceType.RESERVED so legacy test fixtures that predate
             CP10 remain valid.
+        actual_instance_type: The instance tier actually used for this task
+            under the capacity model. Equals instance_type in unlimited mode;
+            may differ (e.g. ON_DEMAND when reserved pool is exhausted) in
+            constrained mode. Defaults to RESERVED for backward compatibility.
+        capacity_wait_ticks: Ticks spent queuing for a free capacity slot
+            before the task could start. Zero in unlimited mode.
+        waited_for_capacity: True if the task was held in the capacity queue
+            for at least one tick before being allocated a slot.
+        triggered_on_demand_provision: True if this task caused a new
+            on-demand instance to be provisioned.
     """
 
     task_id: int
@@ -417,6 +460,10 @@ class TaskResult:
     instance_type: InstanceType = InstanceType.RESERVED
     preempted: bool = False
     completed_ticks: int = 0
+    actual_instance_type: InstanceType = InstanceType.RESERVED
+    capacity_wait_ticks: int = 0
+    waited_for_capacity: bool = False
+    triggered_on_demand_provision: bool = False
 
 
 @dataclass(frozen=True)
@@ -444,6 +491,18 @@ class SimulationSummary:
             instance_type == InstanceType.ON_DEMAND (£).
         cost_spot: Sum of money_cost across tasks with
             instance_type == InstanceType.SPOT (£).
+        on_demand_provisions: Number of on-demand instances provisioned
+            during this run. Zero in unlimited mode.
+        on_demand_decommissions: Number of on-demand instances torn down
+            after min_uptime elapsed. Zero in unlimited mode.
+        on_demand_peak_instances: Historical maximum number of concurrently
+            active on-demand instances. Zero in unlimited mode.
+        tasks_forced_to_on_demand: Number of tasks that exhausted the
+            capacity-wait budget and were force-allocated to on-demand.
+        tasks_queued_for_capacity: Number of tasks that waited at least one
+            tick for a capacity slot.
+        capacity_wait_ticks_mean: Mean capacity_wait_ticks across all tasks
+            that were queued (tasks_queued_for_capacity > 0). 0.0 otherwise.
     """
 
     total_carbon: float
@@ -459,6 +518,12 @@ class SimulationSummary:
     cost_reserved: float = 0.0
     cost_on_demand: float = 0.0
     cost_spot: float = 0.0
+    on_demand_provisions: int = 0
+    on_demand_decommissions: int = 0
+    on_demand_peak_instances: int = 0
+    tasks_forced_to_on_demand: int = 0
+    tasks_queued_for_capacity: int = 0
+    capacity_wait_ticks_mean: float = 0.0
 
 
 @dataclass(frozen=True)
