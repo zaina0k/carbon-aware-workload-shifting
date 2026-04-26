@@ -45,6 +45,10 @@ _DETAILS_FIELDS = [
     "candidates_evaluated",
     "best_alternative_carbon",
     "instance_type",
+    "actual_instance_type",
+    "capacity_wait_ticks",
+    "waited_for_capacity",
+    "triggered_on_demand_provision",
 ]
 
 # Column order for summary.csv — scalar fields of SimulationSummary plus
@@ -69,6 +73,12 @@ _SUMMARY_FIELDS = [
     "mix_name",
     "carbon_start_hour",
     "task_trace_path",
+    "on_demand_provisions",
+    "on_demand_decommissions",
+    "on_demand_peak_instances",
+    "tasks_forced_to_on_demand",
+    "tasks_queued_for_capacity",
+    "capacity_wait_ticks_mean",
 ]
 
 # Column order for comparison.csv — one row per policy in a PolicyComparison.
@@ -125,6 +135,12 @@ def write_summary(summary: SimulationSummary, output_dir: Path) -> Path:
                 ),
                 "carbon_start_hour": summary.config.carbon_start_hour,
                 "task_trace_path": str(summary.config.task_trace_path),
+                "on_demand_provisions": summary.on_demand_provisions,
+                "on_demand_decommissions": summary.on_demand_decommissions,
+                "on_demand_peak_instances": summary.on_demand_peak_instances,
+                "tasks_forced_to_on_demand": summary.tasks_forced_to_on_demand,
+                "tasks_queued_for_capacity": summary.tasks_queued_for_capacity,
+                "capacity_wait_ticks_mean": summary.capacity_wait_ticks_mean,
             }
         )
     return path
@@ -171,6 +187,12 @@ def write_details(results: list[TaskResult], output_dir: Path) -> Path:
                         else r.best_alternative_carbon
                     ),
                     "instance_type": r.instance_type.value,
+                    "actual_instance_type": r.actual_instance_type.value,
+                    "capacity_wait_ticks": r.capacity_wait_ticks,
+                    "waited_for_capacity": str(r.waited_for_capacity),
+                    "triggered_on_demand_provision": str(
+                        r.triggered_on_demand_provision
+                    ),
                 }
             )
     return path
