@@ -136,24 +136,37 @@ class CapacityPool:
         """Provision a new on-demand instance and allocate *task* CPUs from it.
 
         Called when a task has exhausted its capacity-wait budget. Always
-        succeeds. Implemented in Increment 4.
+        succeeds — provisioning is unconditional. Instance size is
+        ``max(task.cpus, on_demand_cpu_per_instance)`` so any task fits in
+        exactly one instance.
 
         Args:
             task: The task to force-allocate.
-            current_tick: Current tick (recorded on the new instance).
+            current_tick: Current tick (unused; reserved for future logging).
 
         Returns:
             ``InstanceType.ON_DEMAND`` (the tier of the provisioned slot).
         """
-        raise NotImplementedError(
-            "force_allocate_on_demand is implemented in Increment 4"
+        cpu_capacity = max(task.cpus, self._on_demand_cpu_per_instance)
+        inst = OnDemandInstance(
+            instance_id=self._next_instance_id,
+            cpu_capacity=cpu_capacity,
+            cpus_used=task.cpus,
         )
+        self._next_instance_id += 1
+        self._on_demand_instances.append(inst)
+        self._total_provisions += 1
+        self._on_demand_peak_count = max(
+            self._on_demand_peak_count, len(self._on_demand_instances)
+        )
+        return InstanceType.ON_DEMAND
 
     def decommission_idle_on_demand(self, current_tick: int) -> int:
         """Tear down on-demand instances idle for >= min_uptime ticks.
 
-        No-op in unlimited mode (returns ``0``). Constrained implementation
-        in Increment 4.
+        No-op in unlimited mode (returns ``0``). In constrained mode, removes
+        every instance whose ``last_idle_tick`` is set and whose idle time
+        meets or exceeds ``on_demand_min_uptime_ticks``.
 
         Args:
             current_tick: Current simulation tick.
@@ -163,9 +176,16 @@ class CapacityPool:
         """
         if self._unlimited:
             return 0
-        raise NotImplementedError(
-            "decommission_idle_on_demand is implemented in Increment 4"
-        )
+        to_remove = [
+            inst
+            for inst in self._on_demand_instances
+            if inst.last_idle_tick is not None
+            and current_tick - inst.last_idle_tick >= self._on_demand_min_uptime_ticks
+        ]
+        for inst in to_remove:
+            self._on_demand_instances.remove(inst)
+            self._total_decommissions += 1
+        return len(to_remove)
 
     # ------------------------------------------------------------------
     # Private constrained-mode helpers (stubs until Increments 3 / 4)

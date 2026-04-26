@@ -244,19 +244,70 @@ def test_constrained_zero_cpu_task_allocates_without_consuming_capacity():
 
 
 # ---------------------------------------------------------------------------
-# CapacityPool — remaining stubs raise NotImplementedError
+# CapacityPool — on-demand provisioning and decommission (Increment 4)
 # ---------------------------------------------------------------------------
 
 
-def test_constrained_decommission_raises():
-    pool = CapacityPool(_make_config(reserved_cpu_capacity=32))
-    with pytest.raises(NotImplementedError):
-        pool.decommission_idle_on_demand(current_tick=1000)
+def test_force_allocate_provisions_instance():
+    pool = _constrained_pool(reserved=0, spot=0)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    assert pool.total_provisions == 1
+    assert pool.on_demand_active_count == 1
 
 
-def test_force_allocate_on_demand_always_raises():
-    """force_allocate_on_demand is a stub until Increment 4 in all modes."""
-    for capacity in (0, 32):
-        pool = CapacityPool(_make_config(reserved_cpu_capacity=capacity))
-        with pytest.raises(NotImplementedError):
-            pool.force_allocate_on_demand(_make_task(), current_tick=0)
+def test_force_allocate_instance_size_max_of_task_and_default():
+    pool = _constrained_pool(on_demand_cpu=16)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    assert pool._on_demand_instances[0].cpu_capacity == 16  # default wins
+
+    pool2 = _constrained_pool(on_demand_cpu=16)
+    pool2.force_allocate_on_demand(_make_task(cpus=32), current_tick=0)
+    assert pool2._on_demand_instances[0].cpu_capacity == 32  # task wins
+
+
+def test_force_allocate_peak_count_is_historical_max():
+    pool = _constrained_pool()
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    assert pool.on_demand_peak_count == 3
+    # Release all — peak count must not drop
+    for _ in range(3):
+        pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=10)
+    pool.decommission_idle_on_demand(current_tick=10 + 720)
+    assert pool.on_demand_active_count == 0
+    assert pool.on_demand_peak_count == 3
+
+
+def test_decommission_fires_only_after_min_uptime():
+    pool = _constrained_pool(on_demand_uptime=720)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=100)
+    # Before min_uptime: no decommission
+    assert pool.decommission_idle_on_demand(current_tick=100 + 719) == 0
+    assert pool.on_demand_active_count == 1
+    # At exactly min_uptime: decommission fires
+    assert pool.decommission_idle_on_demand(current_tick=100 + 720) == 1
+    assert pool.on_demand_active_count == 0
+    assert pool.total_decommissions == 1
+
+
+def test_busy_instance_not_decommissioned_after_min_uptime():
+    pool = _constrained_pool(on_demand_uptime=720)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    # Never released — last_idle_tick stays None
+    assert pool.decommission_idle_on_demand(current_tick=9999) == 0
+    assert pool.on_demand_active_count == 1
+
+
+def test_decommission_returns_correct_count():
+    pool = _constrained_pool(on_demand_uptime=100)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    pool.force_allocate_on_demand(_make_task(cpus=4), current_tick=0)
+    # Make two idle, leave one busy
+    pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=50)
+    pool.release(InstanceType.ON_DEMAND, cpus=4, current_tick=50)
+    count = pool.decommission_idle_on_demand(current_tick=50 + 100)
+    assert count == 2
+    assert pool.on_demand_active_count == 1  # busy instance remains
