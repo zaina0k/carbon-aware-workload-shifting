@@ -724,3 +724,69 @@ def test_partial_completion_preempted_cost_less_than_full():
     )
 
     assert preempted.money_cost < full.money_cost
+
+
+# ---------------------------------------------------------------------------
+# actual_instance_type pricing (Increment 5 — capacity-aware accounting)
+# ---------------------------------------------------------------------------
+
+
+def test_cost_accountant_actual_instance_type_overrides_task_type():
+    """ON_DEMAND rate is applied when actual_instance_type=ON_DEMAND, regardless
+    of task.instance_type being RESERVED."""
+    config = make_config()
+    accountant = CostAccountant(config)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    cost_reserved = accountant.compute(task)
+    cost_on_demand = accountant.compute(task, actual_instance_type=InstanceType.ON_DEMAND)
+    assert cost_on_demand == pytest.approx(ON_DEMAND_PRICE_PER_CPU_HOUR)
+    assert cost_reserved == pytest.approx(RESERVED_PRICE_PER_CPU_HOUR)
+    assert cost_on_demand > cost_reserved
+
+
+def test_cost_accountant_none_falls_back_to_task_type():
+    """None actual_instance_type falls back to task.instance_type (spot)."""
+    config = make_config()
+    accountant = CostAccountant(config)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT)
+    expected = ON_DEMAND_PRICE_PER_CPU_HOUR * (1.0 - SPOT_DISCOUNT_FACTOR)
+    assert accountant.compute(task, actual_instance_type=None) == pytest.approx(expected)
+
+
+def test_accounting_engine_record_actual_instance_type_sets_field():
+    """record() with actual_instance_type=ON_DEMAND sets TaskResult.actual_instance_type."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    entry = make_queue_entry(task, scheduled_tick=0)
+    result = engine.record(entry, actual_start_tick=0,
+                           actual_instance_type=InstanceType.ON_DEMAND)
+    assert result.instance_type == InstanceType.RESERVED       # original task type preserved
+    assert result.actual_instance_type == InstanceType.ON_DEMAND  # override reflected
+
+
+def test_accounting_engine_record_none_actual_type_matches_task_type():
+    """record() without actual_instance_type sets actual_instance_type = task.instance_type."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.SPOT)
+    entry = make_queue_entry(task, scheduled_tick=0)
+    result = engine.record(entry, actual_start_tick=0)
+    assert result.actual_instance_type == InstanceType.SPOT
+
+
+def test_accounting_engine_finalise_cost_on_demand_reflects_actual_type():
+    """finalise() accumulates cost_on_demand using actual_instance_type,
+    not instance_type — a RESERVED task force-allocated to ON_DEMAND raises
+    the on-demand bucket, not the reserved bucket."""
+    trace = make_trace([0.1] * 2000)
+    config = make_config()
+    engine = AccountingEngine(config=config, trace=trace)
+    task = make_task(duration_ticks=TICKS_PER_HOUR, cpus=1, instance_type=InstanceType.RESERVED)
+    entry = make_queue_entry(task, scheduled_tick=0)
+    engine.record(entry, actual_start_tick=0, actual_instance_type=InstanceType.ON_DEMAND)
+    _, summary = engine.finalise()
+    assert summary.cost_reserved == pytest.approx(0.0)
+    assert summary.cost_on_demand == pytest.approx(ON_DEMAND_PRICE_PER_CPU_HOUR)

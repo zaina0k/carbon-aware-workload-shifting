@@ -72,20 +72,30 @@ class CostAccountant:
             InstanceType.SPOT: config.price_spot,
         }
 
-    def compute(self, task: Task, completed_ticks: int | None = None) -> float:
+    def compute(
+        self,
+        task: Task,
+        completed_ticks: int | None = None,
+        actual_instance_type: InstanceType | None = None,
+    ) -> float:
         """Return monetary cost for a task execution in £.
 
         Args:
-            task: The task that executed; its instance_type selects the rate.
+            task: The task that executed.
             completed_ticks: Ticks the task actually ran (< duration_ticks for
                 preempted tasks). Defaults to task.duration_ticks when None.
+            actual_instance_type: Override the pricing tier. When provided,
+                this tier is used for the price lookup instead of
+                task.instance_type. Used by the capacity model when a task is
+                migrated to a different tier at allocation time.
 
         Returns:
             Monetary cost in £.
         """
         ticks = completed_ticks if completed_ticks is not None else task.duration_ticks
         cpu_hours = task.cpus * ticks / TICKS_PER_HOUR
-        return cpu_hours * self._prices[task.instance_type]
+        itype = actual_instance_type if actual_instance_type is not None else task.instance_type
+        return cpu_hours * self._prices[itype]
 
 
 class AccountingEngine:
@@ -121,6 +131,7 @@ class AccountingEngine:
         actual_start_tick: int,
         preempted: bool = False,
         completed_ticks: int | None = None,
+        actual_instance_type: InstanceType | None = None,
     ) -> TaskResult:
         """Compute costs for one task execution and store the result.
 
@@ -130,6 +141,11 @@ class AccountingEngine:
             preempted: True if the task was interrupted by spot preemption.
             completed_ticks: Ticks the task ran before finishing or being
                 preempted. Defaults to task.duration_ticks when None.
+            actual_instance_type: Instance tier actually used (may differ from
+                task.instance_type in constrained mode). When None, falls back
+                to task.instance_type for both pricing and TaskResult.
+                Callers MUST NOT pass InstanceType.RESERVED unconditionally in
+                unlimited mode — that would override SPOT/ON_DEMAND pricing.
 
         Returns:
             The TaskResult created for this execution.
@@ -139,10 +155,13 @@ class AccountingEngine:
         actual_completed = (
             completed_ticks if completed_ticks is not None else task.duration_ticks
         )
+        resolved_itype = (
+            actual_instance_type if actual_instance_type is not None else task.instance_type
+        )
         carbon_cost = self._carbon.compute(
             task, actual_start_tick, self._trace, actual_completed
         )
-        money_cost = self._cost.compute(task, actual_completed)
+        money_cost = self._cost.compute(task, actual_completed, actual_instance_type)
         result = TaskResult(
             task_id=task.task_id,
             arrival_tick=task.arrival_tick,
@@ -162,6 +181,7 @@ class AccountingEngine:
             instance_type=task.instance_type,
             preempted=preempted,
             completed_ticks=actual_completed,
+            actual_instance_type=resolved_itype,
         )
         self._results.append(result)
         return result
@@ -183,7 +203,7 @@ class AccountingEngine:
             InstanceType.SPOT: 0.0,
         }
         for r in results:
-            cost_by_type[r.instance_type] += r.money_cost
+            cost_by_type[r.actual_instance_type] += r.money_cost
         delays = [r.delay_ticks for r in results]
         mean_delay: float = sum(delays) / n if n > 0 else 0.0
         max_delay: int = max(delays) if delays else 0
