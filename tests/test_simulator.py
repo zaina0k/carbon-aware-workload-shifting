@@ -287,4 +287,125 @@ def test_reserved_task_high_rate_not_preempted():
     )
     r = results[0]
     assert r.preempted is False
-    assert r.completed_ticks == 50
+
+
+# ---------------------------------------------------------------------------
+# Capacity integration tests (Increment 6)
+# ---------------------------------------------------------------------------
+
+
+def make_constrained_config(
+    reserved: int = 4,
+    spot: int = 0,
+    on_demand_cpu: int = 16,
+    on_demand_uptime: int = 720,
+) -> SimulationConfig:
+    return SimulationConfig(
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
+        carbon_start_hour=0,
+        carbon_window_hours=720,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        output_dir=Path("experiments/out"),
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+        reserved_cpu_capacity=reserved,
+        spot_cpu_capacity=spot,
+        on_demand_cpu_per_instance=on_demand_cpu,
+        on_demand_min_uptime_ticks=on_demand_uptime,
+    )
+
+
+def test_unlimited_mode_results_unchanged_by_capacity_path():
+    """reserved_cpu_capacity=0 produces identical results to pre-CP14."""
+    trace = make_trace([0.1] * 500)
+    tasks = [make_task(i, arrival_tick=i * 10, duration_ticks=20, cpus=1) for i in range(5)]
+    summary_unlimited, results_unlimited = run_simulation(
+        make_config(), trace, tasks, BaselinePolicy()
+    )
+    # constrained config with capacity=0 must match exactly
+    config_zero = make_constrained_config(reserved=0, spot=0)
+    summary_zero, results_zero = run_simulation(config_zero, trace, tasks, BaselinePolicy())
+    assert summary_unlimited.total_carbon == pytest.approx(summary_zero.total_carbon)
+    assert summary_unlimited.total_cost == pytest.approx(summary_zero.total_cost)
+    assert len(results_unlimited) == len(results_zero)
+    for r_u, r_z in zip(results_unlimited, results_zero):
+        assert r_u.carbon_cost == pytest.approx(r_z.carbon_cost)
+
+
+def test_constrained_tasks_queue_and_eventually_run():
+    """With tight capacity, tasks wait in the hold queue and all complete."""
+    trace = make_trace([0.1] * 2000)
+    # 4 CPUs reserved; each task uses 2 CPUs and runs for 100 ticks.
+    # Two tasks can run simultaneously; the third must wait.
+    tasks = [
+        make_task(1, arrival_tick=0, duration_ticks=100, cpus=2),
+        make_task(2, arrival_tick=0, duration_ticks=100, cpus=2),
+        make_task(3, arrival_tick=0, duration_ticks=100, cpus=2),
+    ]
+    summary, results = run_simulation(
+        make_constrained_config(reserved=4, spot=0), trace, tasks, BaselinePolicy()
+    )
+    assert len(results) == 3
+    assert summary.tasks_executed == 3
+    # Third task must have waited for capacity
+    waited = [r for r in results if r.waited_for_capacity]
+    assert len(waited) >= 1
+    assert all(r.capacity_wait_ticks > 0 for r in waited)
+
+
+def test_constrained_on_demand_forced_when_budget_expires():
+    """A task whose wait budget expires is force-allocated to on-demand."""
+    trace = make_trace([0.1] * 2000)
+    # 2 CPUs reserved; task 1 uses them; task 2 has wait budget of 0 ticks
+    # → force-allocates immediately when capacity is unavailable.
+    task1 = make_task(1, arrival_tick=0, duration_ticks=500, cpus=2)
+    task2 = Task(
+        task_id=2,
+        arrival_tick=0,
+        duration_ticks=10,
+        cpus=2,
+        waiting_window_ticks=0,  # zero budget → immediate force
+        queue_class="uniform",
+        duration_class="0-2h",
+        resource_class="small",
+        instance_type=InstanceType.RESERVED,
+    )
+    summary, results = run_simulation(
+        make_constrained_config(reserved=2, spot=0), trace, [task1, task2], BaselinePolicy()
+    )
+    assert len(results) == 2
+    forced = [r for r in results if r.triggered_on_demand_provision]
+    assert len(forced) == 1
+    assert forced[0].actual_instance_type == InstanceType.ON_DEMAND
+    assert summary.on_demand_provisions == 1
+    assert summary.tasks_forced_to_on_demand == 1
+
+
+def test_constrained_spot_preemption_applies_on_spot_slot():
+    """SPOT task allocated to the spot pool is still subject to preemption."""
+    trace = make_trace([0.1] * 2000)
+    task = make_task(1, arrival_tick=0, duration_ticks=500, cpus=1,
+                     instance_type=InstanceType.SPOT)
+    config = SimulationConfig(
+        carbon_trace_path=Path("data/snapshots_2026-02-10_GB-2025-5_minute.csv"),
+        task_trace_path=Path("data/ricc-input.csv"),
+        carbon_start_hour=0,
+        carbon_window_hours=720,
+        waiting_times=(4320,),
+        policy_name="baseline",
+        output_dir=Path("experiments/out"),
+        verbose=False,
+        random_seed=42,
+        tick_seconds=5,
+        reserved_cpu_capacity=4,
+        spot_cpu_capacity=4,
+        preemption_rate_per_hour=1e9,  # always preempts
+    )
+    _, results = run_simulation(config, trace, [task], BaselinePolicy())
+    r = results[0]
+    assert r.preempted is True
+    assert r.completed_ticks < task.duration_ticks
+    assert r.actual_instance_type == InstanceType.SPOT

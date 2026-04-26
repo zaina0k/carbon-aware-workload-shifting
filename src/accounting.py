@@ -132,6 +132,9 @@ class AccountingEngine:
         preempted: bool = False,
         completed_ticks: int | None = None,
         actual_instance_type: InstanceType | None = None,
+        capacity_wait_ticks: int = 0,
+        waited_for_capacity: bool = False,
+        triggered_on_demand_provision: bool = False,
     ) -> TaskResult:
         """Compute costs for one task execution and store the result.
 
@@ -146,6 +149,10 @@ class AccountingEngine:
                 to task.instance_type for both pricing and TaskResult.
                 Callers MUST NOT pass InstanceType.RESERVED unconditionally in
                 unlimited mode — that would override SPOT/ON_DEMAND pricing.
+            capacity_wait_ticks: Ticks the task spent queuing for a slot.
+            waited_for_capacity: True if the task waited at least one tick.
+            triggered_on_demand_provision: True if this task caused a new
+                on-demand instance to be provisioned.
 
         Returns:
             The TaskResult created for this execution.
@@ -182,6 +189,9 @@ class AccountingEngine:
             preempted=preempted,
             completed_ticks=actual_completed,
             actual_instance_type=resolved_itype,
+            capacity_wait_ticks=capacity_wait_ticks,
+            waited_for_capacity=waited_for_capacity,
+            triggered_on_demand_provision=triggered_on_demand_provision,
         )
         self._results.append(result)
         return result
