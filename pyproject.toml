@@ -18,6 +18,14 @@ dev = [
     "black>=24.0,<25.0",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "simulation: marks tests as full simulation runs",
+]
+
 [tool.ruff]
 exclude = ["notebooks"]
 
@@ -25,7 +33,7 @@ exclude = ["notebooks"]
 line-length = 88
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.11"
 strict = false
 
 [[tool.mypy.overrides]]
