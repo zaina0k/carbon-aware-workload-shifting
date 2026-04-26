@@ -275,6 +275,26 @@ def test_assign_dual_long_queue_above_threshold(tmp_path: Path) -> None:
     assert window == 8640
 
 
+def test_short_class_receives_strictly_smaller_window_than_long_class(
+    tmp_path: Path,
+) -> None:
+    """Short class gets a strictly smaller waiting_window_ticks than long class — confirms short tasks escalate to on-demand sooner under capacity pressure."""
+    config = _cfg_dual(tmp_path / "t.csv")
+    short_window = _assign_queue_and_window(SHORT_QUEUE_THRESHOLD - 1, config)[1]
+    long_window = _assign_queue_and_window(SHORT_QUEUE_THRESHOLD, config)[1]
+    assert short_window < long_window
+
+
+def test_uniform_mode_window_independent_of_duration(tmp_path: Path) -> None:
+    """In uniform mode every task receives the same window regardless of duration."""
+    config = _cfg_uniform(tmp_path / "t.csv")
+    windows = {
+        _assign_queue_and_window(d, config)[1]
+        for d in (100, SHORT_QUEUE_THRESHOLD, SHORT_QUEUE_THRESHOLD * 10)
+    }
+    assert windows == {4320}
+
+
 # ---------------------------------------------------------------------------
 # load_tasks — end-to-end
 # ---------------------------------------------------------------------------

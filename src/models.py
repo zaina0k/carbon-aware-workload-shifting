@@ -153,8 +153,11 @@ class Task:
         arrival_tick: Tick at which the task arrives and becomes schedulable.
         duration_ticks: How long the task runs once started.
         cpus: Number of CPUs the task requires.
-        waiting_window_ticks: Maximum number of ticks the task may be deferred
-            past its arrival tick.
+        waiting_window_ticks: Dual purpose. Maximum ticks the carbon policy
+            may defer the task past its arrival tick, AND the capacity
+            escalation threshold — once the task has waited this many ticks
+            for a free reserved or spot CPU slot, the simulator forces an
+            on-demand provision immediately.
         queue_class: "short", "long", or "uniform" — determined by duration
             relative to SHORT_QUEUE_THRESHOLD and the waiting_times config.
         duration_class: Bucketed duration label: "0-2h", "2-6h", "6-12h",

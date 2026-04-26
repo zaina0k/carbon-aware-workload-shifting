@@ -198,6 +198,20 @@ def _assign_queue_and_window(
     exactly SHORT_QUEUE_THRESHOLD ticks routes to the long queue, matching
     the documented MVP boundary asymmetry.
 
+    The returned ``waiting_window_ticks`` value governs two distinct mechanisms
+    simultaneously. First, it is the carbon policy's search horizon: the policy
+    will not schedule the task further than ``waiting_window_ticks`` ticks past
+    its arrival tick. Second, it is the capacity escalation threshold: when a
+    task has been waiting for a free reserved or spot CPU slot for
+    ``waiting_window_ticks`` ticks counted from its ``scheduled_tick``, the
+    simulator calls ``CapacityPool.force_allocate_on_demand()`` immediately —
+    the task does not wait a single additional tick. The escalation rule is
+    enforced at ``src/simulator.py:174``.
+
+    The dual-class queue therefore also functions as an SLA tier system:
+    short-class tasks (small ``waiting_window_ticks``) escalate to on-demand
+    sooner than long-class tasks under the same capacity pressure.
+
     Args:
         duration_ticks: Task duration in ticks.
         config: Simulation configuration providing waiting_times.
