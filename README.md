@@ -12,11 +12,12 @@ Requires Python 3.11+.
 git clone <repo-url>
 cd mza16
 
-# 2. Install dependencies (optionally inside a virtual environment)
-pip install -r requirements.txt
+# 2. Create a virtual environment and install dependencies
+bash scripts/setup.sh
+source .venv/bin/activate
 
-# 3. Run the test suite to verify the installation
-python -m pytest
+# 3. Run the fast test subset to verify the installation (~14s)
+bash scripts/test.sh --fast
 
 # 4. Run a single baseline simulation on the small fixture
 python -m src.main \
@@ -34,6 +35,34 @@ python -m src.experiment experiments/cp12-matrix/cp12-matrix.yaml --skip-charts
 Outputs (`summary.csv`, `details.csv`) are written to the directory specified
 by `--output-dir` or the YAML `output_dir` field.
 
+## Quick test (fast subset)
+
+```bash
+bash scripts/test.sh --fast        # 580 unit tests, ~14s
+bash scripts/test.sh --full        # 665 tests including integration, ~75s
+bash scripts/test.sh --coverage    # full suite with HTML coverage report
+```
+
+`--fast` excludes tests marked `@pytest.mark.slow` (full-trace loads and
+multi-run batch executions). It is the recommended first check after setup.
+See `scripts/test.sh --help` for all options.
+
+## Reproducing the dissertation matrix
+
+The main experimental results are stored under `experiments/dissertation-matrix/`.
+The sweep was run with:
+
+```bash
+python -m src.experiment \
+    experiments/dissertation-matrix/dissertation-matrix.yaml \
+    --skip-charts
+```
+
+The output recommendation matrix is at
+`experiments/dissertation-matrix/recommendation_matrix.csv`.
+Run metadata (Python version, package versions, input SHA-256s, timestamps)
+is in `experiments/dissertation-matrix/metadata.yaml`.
+
 ## Policies
 
 | Name | Description |
@@ -47,12 +76,17 @@ by `--output-dir` or the YAML `output_dir` field.
 
 ```
 src/                  Simulation modules (models, policies, simulator, accounting …)
-tests/                pytest test suite (580 tests)
+                      See CODEBASE_CONTEXT.md for module-level descriptions.
+tests/                pytest test suite (665 tests)
 data/                 Carbon intensity CSVs and task trace CSVs
 experiments/          YAML sweep configs and generated outputs
-scripts/              Post-processing scripts (build_matrix.py, plot_matrix.py …)
+scripts/              Helper scripts; scripts/test.sh and scripts/setup.sh
+                      are the primary assessor entry points
 notebooks/            Data-preparation notebooks (RICC-2010-2 ingestion)
 ```
+
+For module-level detail — public interfaces, design decisions, dependency
+order — see `CODEBASE_CONTEXT.md`.
 
 ## Key data files
 
@@ -79,6 +113,14 @@ python scripts/build_matrix.py \
 python scripts/plot_instance_mix.py \
     --matrix experiments/instance-mix-pilot/recommendation_matrix.csv
 ```
+
+## Agent guidance files
+
+`CLAUDE.md` and `src/CLAUDE.md` are intentionally absent from the repository
+(they are listed in `.gitignore`). These files contain agent-targeted operating
+instructions and are not intended for human readers. For a human-readable
+description of the codebase structure, modules, and design decisions, see
+`CODEBASE_CONTEXT.md`.
 
 ## Dependencies
 
