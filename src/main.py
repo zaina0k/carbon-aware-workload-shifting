@@ -328,6 +328,53 @@ def _run_single_config(
     return summary, results
 
 
+def _print_run_banner(config: SimulationConfig) -> None:
+    """Print the pre-run configuration banner for the CLI single-run path."""
+    print(f"Carbon trace:    {config.carbon_trace_path}")
+    print(f"Task trace:      {config.task_trace_path}")
+    print(f"Policy:          {config.policy_name}")
+    print(
+        f"Carbon window:   start_hour={config.carbon_start_hour}, "
+        f"window_hours={config.carbon_window_hours}"
+    )
+    waiting_hours = tuple(
+        round(t * config.tick_seconds / 3600, 2) for t in config.waiting_times
+    )
+    print(f"Waiting times:   {waiting_hours} hours ({config.waiting_times} ticks)")
+    print(f"Output dir:      {config.output_dir}")
+    print("Running simulation...")
+
+
+def _print_run_summary(
+    config: SimulationConfig,
+    summary: SimulationSummary,
+    skip_charts: bool,
+) -> None:
+    """Print the post-run results banner for the CLI single-run path."""
+    delay_hours = summary.mean_delay_ticks * config.tick_seconds / 3600
+    max_delay_hours = summary.max_delay_ticks * config.tick_seconds / 3600
+    print()
+    print(f"Results — policy: {summary.policy_name}")
+    print(f"  tasks executed:  {summary.tasks_executed}")
+    print(f"  tasks filtered:  {summary.tasks_filtered}")
+    print(f"  total carbon:    {summary.total_carbon:.4f} kgCO2")
+    print(f"  total cost:      ${summary.total_cost:.4f}")
+    print(
+        f"  mean delay:      {summary.mean_delay_ticks:.1f} ticks "
+        f"({delay_hours:.2f} h)"
+    )
+    print(
+        f"  max delay:       {summary.max_delay_ticks} ticks "
+        f"({max_delay_hours:.2f} h)"
+    )
+    print()
+    print(f"Outputs written to {config.output_dir}/:")
+    print("  summary.csv      — one-row aggregate metrics (run-level KPIs)")
+    print("  details.csv      — per-task scheduling decisions and costs")
+    if not skip_charts:
+        print("  charts/          — carbon timeline, task trace, decision overlay")
+
+
 def main(argv: list[str] | None = None) -> None:
     """Run a single simulation or a cross-policy comparison.
 
@@ -350,7 +397,9 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     config = parse_config(argv)
-    _run_single_config(config, skip_charts=args.skip_charts)
+    _print_run_banner(config)
+    summary, _ = _run_single_config(config, skip_charts=args.skip_charts)
+    _print_run_summary(config, summary, skip_charts=args.skip_charts)
 
 
 if __name__ == "__main__":
