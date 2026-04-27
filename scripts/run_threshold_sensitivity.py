@@ -32,9 +32,15 @@ from pathlib import Path
 
 import pandas as pd
 
+import sys
+
 from src.carbon_data import load_carbon_trace
 from src.models import TICKS_PER_HOUR, SimulationConfig
-from src.policy import BaselinePolicy, ThresholdDeferralPolicy
+from src.policy import (
+    BaselinePolicy,
+    ThresholdDeferralPolicy,
+    validate_threshold_against_trace,
+)
 from src.simulator import run_simulation
 from src.workload import load_tasks
 
@@ -113,7 +119,14 @@ def run_sensitivity() -> pd.DataFrame:
 
     rows: list[dict] = []
     for threshold in _THRESHOLDS:
-        policy = ThresholdDeferralPolicy(threshold=threshold)
+        for warning in validate_threshold_against_trace(
+            threshold,
+            carbon_trace,
+            policy_name=f"threshold_sensitivity[{threshold}]",
+        ):
+            print(f"warning: {warning}", file=sys.stderr)
+
+        policy = ThresholdDeferralPolicy(threshold_hourly=threshold)
         summary, task_results = run_simulation(config, carbon_trace, tasks, policy)
 
         delays = [r.delay_ticks for r in task_results]

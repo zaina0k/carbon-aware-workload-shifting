@@ -15,12 +15,20 @@ from pathlib import Path
 
 import pandas as pd
 
+import sys
+
 from src.carbon_data import load_carbon_trace
 from src.config import parse_args, parse_config
 from src.metrics import EvaluationReport, PolicyComparison
-from src.models import CarbonTrace, SimulationConfig, SimulationSummary, TaskResult
+from src.models import (
+    DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+    CarbonTrace,
+    SimulationConfig,
+    SimulationSummary,
+    TaskResult,
+)
 from src.output import write_comparison_csv, write_details, write_summary
-from src.policy import POLICY_REGISTRY
+from src.policy import POLICY_REGISTRY, validate_threshold_against_trace
 from src.simulator import run_simulation
 from src.visualisation import VisualisationEngine
 from src.workload import load_tasks
@@ -309,6 +317,15 @@ def _run_single_config(
         )
 
     carbon_trace = load_carbon_trace(config)
+
+    if config.policy_name == "threshold":
+        for warning in validate_threshold_against_trace(
+            DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+            carbon_trace,
+            policy_name=config.policy_name,
+        ):
+            print(f"warning: {warning}", file=sys.stderr)
+
     tasks = load_tasks(config, mix=config.instance_mix, seed=config.random_seed)
     policy = POLICY_REGISTRY[config.policy_name]()
 

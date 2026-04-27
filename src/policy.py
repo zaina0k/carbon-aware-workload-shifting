@@ -8,10 +8,13 @@ Provides the POLICY_REGISTRY for runtime policy discovery and selection.
 
 from __future__ import annotations
 
+import dataclasses
+import math
 from abc import ABC, abstractmethod
 
 from src.models import (
     DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+    TICKS_PER_HOUR,
     CarbonTrace,
     ScheduleDecision,
     Task,
@@ -340,26 +343,34 @@ class WindowOptimalPolicy(SchedulingPolicy):
 class ThresholdDeferralPolicy(SchedulingPolicy):
     """Gate-then-optimise scheduling policy, per blueprint §6.2.4.
 
-    If the carbon intensity at the task's arrival tick is at or below
-    ``threshold``, the task is scheduled immediately (identical to
-    BaselinePolicy). If it exceeds the threshold, the policy defers to
-    the hourly-aligned tick that minimises integrated carbon over the
-    task's runtime within its waiting window (identical to the
-    WindowOptimalPolicy scan).
+    Compares the trace's tick-scale intensity at the arrival tick against
+    the configured threshold. The threshold is supplied at hourly scale
+    (kgCO2/kWh) — the unit a reader expects — and the policy converts it
+    internally to tick scale via ``threshold_hourly / TICKS_PER_HOUR`` so
+    the comparison is dimensionally consistent with the per-tick values
+    returned by ``CarbonTrace.intensity_at()``. If the tick-scale intensity
+    is at or below the converted threshold the task runs immediately
+    (identical to BaselinePolicy); otherwise the policy delegates to
+    WindowOptimalPolicy and rewraps the returned ScheduleDecision under
+    the "threshold" name.
 
     Degenerate cases (blueprint validation criteria):
-    - ``threshold = float('inf')`` → always immediate → identical to Baseline
-    - ``threshold = 0``            → always defers    → identical to WindowOptimal
+    - ``threshold_hourly = float('inf')`` → always immediate → identical to Baseline
+    - ``threshold_hourly = 0``            → always defers    → identical to WindowOptimal
 
     Args:
-        threshold: Carbon intensity gate in kgCO2/kWh. Defaults to
-            DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY (0.150 kgCO2/kWh).
+        threshold_hourly: Carbon intensity gate at hourly scale in
+            kgCO2/kWh. Defaults to DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
+            (0.150 kgCO2/kWh). Internal storage retains both the public
+            hourly-scale value (``_threshold_hourly``) and the derived
+            tick-scale value (``_threshold_tick``) used by the comparison.
     """
 
     def __init__(
-        self, threshold: float = DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
+        self, threshold_hourly: float = DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
     ) -> None:
-        self._threshold = threshold
+        self._threshold_hourly = threshold_hourly
+        self._threshold_tick = threshold_hourly / TICKS_PER_HOUR
         self._window = WindowOptimalPolicy()
 
     def schedule(
@@ -368,7 +379,13 @@ class ThresholdDeferralPolicy(SchedulingPolicy):
         current_tick: int,
         trace: CarbonTrace,
     ) -> ScheduleDecision:
-        """Schedule immediately if intensity ≤ threshold, else defer to window optimal.
+        """Schedule immediately if tick intensity ≤ tick threshold, else defer.
+
+        The comparison is performed at tick scale: the trace's per-tick
+        intensity is compared against ``_threshold_tick`` (hourly threshold
+        divided by TICKS_PER_HOUR). The reason string surfaces both the
+        hourly-scale threshold (the configured value) and its tick-scale
+        equivalent so audit output remains interpretable in either unit.
 
         Args:
             task: The task to be scheduled.
@@ -376,12 +393,13 @@ class ThresholdDeferralPolicy(SchedulingPolicy):
             trace: The carbon intensity trace for the simulation window.
 
         Returns:
-            ScheduleDecision with start_offset=0 when intensity is within the
-            gate, or the WindowOptimalPolicy result when above it.
+            ScheduleDecision with start_offset=0 when tick intensity is
+            within the gate, or the WindowOptimalPolicy result rewrapped
+            under ``policy_name="threshold"`` when above it.
         """
         current_intensity = trace.intensity_at(current_tick)
 
-        if current_intensity <= self._threshold:
+        if current_intensity <= self._threshold_tick:
             estimated_carbon = trace.total_carbon(
                 current_tick, task.duration_ticks, task.cpus
             )
@@ -390,8 +408,9 @@ class ThresholdDeferralPolicy(SchedulingPolicy):
                 estimated_carbon=estimated_carbon,
                 policy_name="threshold",
                 reason=(
-                    f"intensity {current_intensity:.4f} kgCO2/kWh "
-                    f"\u2264 threshold {self._threshold:.4f} kgCO2/kWh "
+                    f"tick intensity {current_intensity:.6e} kgCO2/kWh "
+                    f"\u2264 threshold {self._threshold_hourly:.4f} kgCO2/kWh hourly "
+                    f"({self._threshold_tick:.6e} tick-scale) "
                     f"\u2014 immediate execution"
                 ),
                 candidates_evaluated=1,
@@ -399,18 +418,96 @@ class ThresholdDeferralPolicy(SchedulingPolicy):
             )
 
         window_decision = self._window.schedule(task, current_tick, trace)
-        return ScheduleDecision(
-            start_offset=window_decision.start_offset,
-            estimated_carbon=window_decision.estimated_carbon,
+        return dataclasses.replace(
+            window_decision,
             policy_name="threshold",
             reason=(
-                f"intensity {current_intensity:.4f} kgCO2/kWh "
-                f"> threshold {self._threshold:.4f} kgCO2/kWh "
+                f"tick intensity {current_intensity:.6e} kgCO2/kWh "
+                f"> threshold {self._threshold_hourly:.4f} kgCO2/kWh hourly "
+                f"({self._threshold_tick:.6e} tick-scale) "
                 f"\u2014 {window_decision.reason}"
             ),
-            candidates_evaluated=window_decision.candidates_evaluated,
-            best_alternative_carbon=window_decision.best_alternative_carbon,
         )
+
+
+def validate_threshold_against_trace(
+    threshold_hourly: float,
+    trace: CarbonTrace,
+    *,
+    policy_name: str = "threshold",
+) -> list[str]:
+    """Return human-readable warnings for a Threshold/trace configuration.
+
+    Pure function. Does not log, does not raise. The caller decides whether
+    to surface the returned strings to stdout/stderr, persist them in run
+    metadata, or ignore them. An empty list means the threshold sits inside
+    the trace's observed tick-intensity envelope and is non-negative.
+
+    Warns when:
+        - ``threshold_hourly`` is finite and positive but
+          ``threshold_hourly / TICKS_PER_HOUR`` strictly exceeds
+          ``trace.tick_intensities.max()`` -- the policy will degenerate
+          to BaselinePolicy on this trace.
+        - ``threshold_hourly`` is finite and ``threshold_hourly /
+          TICKS_PER_HOUR`` is strictly less than
+          ``trace.tick_intensities.min()`` -- the policy will degenerate
+          to WindowOptimalPolicy on this trace.
+        - ``threshold_hourly`` is negative -- meaningless input.
+
+    Does NOT warn when:
+        - ``threshold_hourly == float('inf')`` -- legitimate endpoint
+          (always-immediate, equivalent to BaselinePolicy by design).
+        - ``threshold_hourly == 0.0`` -- legitimate endpoint
+          (always-defer, equivalent to WindowOptimalPolicy by design).
+        - The tick-scale threshold equals the trace's min or max exactly
+          (boundary inclusivity preserved).
+
+    Args:
+        threshold_hourly: Hourly-scale gate in kgCO2/kWh.
+        trace: Carbon trace whose ``tick_intensities`` envelope is checked.
+        policy_name: Prefix used in the warning strings; defaults to
+            ``"threshold"``. Override when the validator is invoked from a
+            sweep that uses a non-default policy label.
+
+    Returns:
+        Empty list when the configuration is sane; otherwise one warning
+        string per detected issue (current implementation emits at most one).
+    """
+    warnings: list[str] = []
+
+    if threshold_hourly < 0:
+        warnings.append(
+            f"[{policy_name}] threshold_hourly={threshold_hourly} is negative; "
+            f"meaningless input -- ThresholdDeferralPolicy expects a "
+            f"non-negative kgCO2/kWh value."
+        )
+        return warnings
+
+    if math.isinf(threshold_hourly) or threshold_hourly == 0.0:
+        return warnings
+
+    threshold_tick = threshold_hourly / TICKS_PER_HOUR
+    tick_max = float(trace.tick_intensities.max())
+    tick_min = float(trace.tick_intensities.min())
+
+    if threshold_tick > tick_max:
+        warnings.append(
+            f"[{policy_name}] threshold_hourly={threshold_hourly} "
+            f"(tick-scale={threshold_tick:.6e}) exceeds trace "
+            f"tick_intensities.max()={tick_max:.6e}; "
+            f"ThresholdDeferralPolicy will degenerate to BaselinePolicy "
+            f"on this trace."
+        )
+    elif threshold_tick < tick_min:
+        warnings.append(
+            f"[{policy_name}] threshold_hourly={threshold_hourly} "
+            f"(tick-scale={threshold_tick:.6e}) is below trace "
+            f"tick_intensities.min()={tick_min:.6e}; "
+            f"ThresholdDeferralPolicy will degenerate to WindowOptimalPolicy "
+            f"on this trace."
+        )
+
+    return warnings
 
 
 POLICY_REGISTRY: dict[str, type[SchedulingPolicy]] = {

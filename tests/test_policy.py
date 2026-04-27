@@ -8,6 +8,7 @@ from src.models import (
     DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
     ScheduleDecision,
     Task,
+    TICKS_PER_HOUR,
 )
 from src.policy import (
     BaselinePolicy,
@@ -15,6 +16,7 @@ from src.policy import (
     SchedulingPolicy,
     ThresholdDeferralPolicy,
     WindowOptimalPolicy,
+    validate_threshold_against_trace,
 )
 
 
@@ -836,11 +838,24 @@ def test_window_scan_candidates_argmin_matches_schedule_start_offset():
 
 
 def _make_threshold_trace(intensities: list[float]) -> CarbonTrace:
+    """Build a CarbonTrace fixture for ThresholdDeferralPolicy tests.
+
+    Deliberate test-fixture simplification: ``tick_intensities`` is the
+    source array divided by ``TICKS_PER_HOUR`` so that an hourly-scale
+    threshold value can be compared against the fixture's stated source
+    value at face value (i.e. ``threshold_hourly=0.15`` against a source
+    of 0.10 means "0.10 ≤ 0.15" semantically). The real loader at
+    ``src/carbon_data.py`` divides by ``TICKS_PER_5MIN=60`` for sum
+    conservation across a 5-min sample; the test fixture trades that
+    physical fidelity for test-arithmetic readability and is *only*
+    appropriate for policy-logic tests, not for any test asserting on
+    integrated carbon totals across a real-loader trace.
+    """
     arr = np.array(intensities, dtype=float)
     return CarbonTrace(
         name="threshold-test",
         source_intensities=arr,
-        tick_intensities=arr,
+        tick_intensities=arr / TICKS_PER_HOUR,
         start_index=0,
         ticks_per_hour=720,
     )
@@ -855,7 +870,10 @@ def test_threshold_policy_registry_entry():
 
 def test_threshold_policy_no_arg_instantiation():
     policy = ThresholdDeferralPolicy()
-    assert policy._threshold == DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
+    assert policy._threshold_hourly == DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
+    assert policy._threshold_tick == (
+        DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY / TICKS_PER_HOUR
+    )
 
 
 def test_threshold_policy_returns_schedule_decision():
@@ -876,7 +894,7 @@ def test_threshold_policy_immediate_when_intensity_at_or_below_threshold():
     # Intensity 0.10 ≤ threshold 0.15 → start_offset=0
     trace = _make_threshold_trace([0.10] * 10)
     task = _make_task(duration_ticks=2, waiting_window_ticks=5)
-    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+    decision = ThresholdDeferralPolicy(threshold_hourly=0.15).schedule(
         task, current_tick=0, trace=trace
     )
     assert decision.start_offset == 0
@@ -885,7 +903,7 @@ def test_threshold_policy_immediate_when_intensity_at_or_below_threshold():
 def test_threshold_policy_immediate_when_intensity_equals_threshold_exactly():
     trace = _make_threshold_trace([0.15] * 10)
     task = _make_task(duration_ticks=2, waiting_window_ticks=5)
-    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+    decision = ThresholdDeferralPolicy(threshold_hourly=0.15).schedule(
         task, current_tick=0, trace=trace
     )
     assert decision.start_offset == 0
@@ -898,7 +916,7 @@ def test_threshold_policy_defers_when_intensity_above_threshold():
     cheap = [0.01] * 720
     trace = _make_threshold_trace(hot + cheap)
     task = _make_task(duration_ticks=2, waiting_window_ticks=720)
-    decision = ThresholdDeferralPolicy(threshold=0.15).schedule(
+    decision = ThresholdDeferralPolicy(threshold_hourly=0.15).schedule(
         task, current_tick=0, trace=trace
     )
     assert decision.start_offset == 720
@@ -909,7 +927,7 @@ def test_threshold_inf_behaves_like_baseline():
     intensities = [0.30] * 1440
     trace = _make_threshold_trace(intensities)
     task = _make_task(duration_ticks=2, waiting_window_ticks=720)
-    threshold_decision = ThresholdDeferralPolicy(threshold=float("inf")).schedule(
+    threshold_decision = ThresholdDeferralPolicy(threshold_hourly=float("inf")).schedule(
         task, current_tick=0, trace=trace
     )
     baseline_decision = BaselinePolicy().schedule(task, current_tick=0, trace=trace)
@@ -926,7 +944,7 @@ def test_threshold_zero_defers_like_window_optimal():
     cheap = [0.01] * 720
     trace = _make_threshold_trace(hot + cheap)
     task = _make_task(duration_ticks=2, waiting_window_ticks=720)
-    threshold_decision = ThresholdDeferralPolicy(threshold=0.0).schedule(
+    threshold_decision = ThresholdDeferralPolicy(threshold_hourly=0.0).schedule(
         task, current_tick=0, trace=trace
     )
     window_decision = WindowOptimalPolicy().schedule(task, current_tick=0, trace=trace)
@@ -934,3 +952,150 @@ def test_threshold_zero_defers_like_window_optimal():
     assert threshold_decision.estimated_carbon == pytest.approx(
         window_decision.estimated_carbon
     )
+
+
+
+# ---------------------------------------------------------------------------
+# validate_threshold_against_trace -- pure-function unit tests
+# ---------------------------------------------------------------------------
+
+
+def _trace_with_range(min_value: float, max_value: float) -> CarbonTrace:
+    """Build a CarbonTrace whose tick_intensities envelope is exactly
+    [min_value, max_value]. Used by the validator tests; bypasses the
+    hourly/tick conversion entirely because the validator only inspects
+    ``tick_intensities``.
+    """
+    arr = np.array([min_value, max_value], dtype=float)
+    return CarbonTrace(
+        name="validator-test",
+        source_intensities=arr * TICKS_PER_HOUR,
+        tick_intensities=arr,
+        start_index=0,
+        ticks_per_hour=720,
+    )
+
+
+# Three trace fixtures spanning the three validator regimes.
+# never-warn: broad envelope -- typical thresholds (0.05..0.5 hourly) fall inside.
+# always-too-low: vanishingly narrow envelope at low intensity -- almost any
+#   positive hourly threshold lands above max.
+# boundary: envelope chosen so that the canonical default threshold sits
+#   exactly on the max boundary (inclusivity check).
+
+
+def _never_warn_trace() -> CarbonTrace:
+    # tick range [1e-5, 1e-3]; threshold_hourly=0.15 -> tick=2.08e-4 -> inside.
+    return _trace_with_range(1.0e-5, 1.0e-3)
+
+
+def _always_too_low_trace() -> CarbonTrace:
+    # tick range [1e-10, 1e-10]; any positive hourly threshold exceeds max.
+    return _trace_with_range(1.0e-10, 1.0e-10)
+
+
+def _boundary_trace_for_default() -> CarbonTrace:
+    # max chosen so that DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY/TICKS_PER_HOUR
+    # equals max exactly (inclusive boundary -- no warning).
+    boundary_tick = DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY / TICKS_PER_HOUR
+    return _trace_with_range(boundary_tick / 2.0, boundary_tick)
+
+
+def test_validator_returns_empty_for_threshold_inside_envelope():
+    trace = _never_warn_trace()
+    warnings = validate_threshold_against_trace(0.15, trace)
+    assert warnings == []
+
+
+def test_validator_warns_when_threshold_above_tick_max():
+    trace = _always_too_low_trace()
+    warnings = validate_threshold_against_trace(0.15, trace)
+    assert len(warnings) == 1
+    msg = warnings[0]
+    assert "exceeds trace" in msg
+    assert "BaselinePolicy" in msg
+    assert "[threshold]" in msg
+
+
+def test_validator_warns_when_threshold_below_tick_min():
+    # tick range comfortably above the converted threshold -- threshold/720
+    # falls below min.
+    trace = _trace_with_range(1.0e-2, 1.0e-1)
+    # 0.001 hourly -> tick 1.39e-6 < min 1e-2 -> warns "below min".
+    warnings = validate_threshold_against_trace(0.001, trace)
+    assert len(warnings) == 1
+    msg = warnings[0]
+    assert "below trace" in msg
+    assert "WindowOptimalPolicy" in msg
+
+
+def test_validator_warns_on_negative_finite_threshold():
+    trace = _never_warn_trace()
+    warnings = validate_threshold_against_trace(-0.01, trace)
+    assert len(warnings) == 1
+    assert "negative" in warnings[0]
+    assert "meaningless input" in warnings[0]
+
+
+def test_validator_warns_on_negative_infinity():
+    trace = _never_warn_trace()
+    warnings = validate_threshold_against_trace(float("-inf"), trace)
+    # -inf < 0 -> negative-input branch fires, no envelope check.
+    assert len(warnings) == 1
+    assert "negative" in warnings[0]
+
+
+def test_validator_does_not_warn_on_positive_infinity():
+    # inf is the always-immediate endpoint; legitimate, no warning even
+    # against an "always-too-low" trace.
+    trace = _always_too_low_trace()
+    warnings = validate_threshold_against_trace(float("inf"), trace)
+    assert warnings == []
+
+
+def test_validator_does_not_warn_on_zero():
+    # 0.0 is the always-defer endpoint; legitimate, no warning even when
+    # the trace envelope is broad.
+    trace = _never_warn_trace()
+    warnings = validate_threshold_against_trace(0.0, trace)
+    assert warnings == []
+
+
+def test_validator_inclusive_at_upper_boundary():
+    # threshold_tick == tick_max exactly -> no warning (boundary inclusive).
+    trace = _boundary_trace_for_default()
+    warnings = validate_threshold_against_trace(
+        DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY, trace
+    )
+    assert warnings == []
+
+
+def test_validator_inclusive_at_lower_boundary():
+    # threshold_tick == tick_min exactly -> no warning. Construct a trace
+    # where tick_min equals 0.15/720 and tick_max is well above.
+    boundary_tick = DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY / TICKS_PER_HOUR
+    trace = _trace_with_range(boundary_tick, boundary_tick * 10.0)
+    warnings = validate_threshold_against_trace(
+        DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY, trace
+    )
+    assert warnings == []
+
+
+def test_validator_policy_name_appears_in_warning():
+    trace = _always_too_low_trace()
+    warnings = validate_threshold_against_trace(
+        0.15, trace, policy_name="threshold-experiment-A"
+    )
+    assert len(warnings) == 1
+    assert "[threshold-experiment-A]" in warnings[0]
+
+
+def test_validator_does_not_log_or_raise():
+    # Pure-function contract: returns list[str] only; never raises, never
+    # mutates external state. Smoke test that hitting every branch returns
+    # cleanly.
+    trace = _never_warn_trace()
+    for value in (-1.0, 0.0, 0.001, 0.15, 1.0, float("inf"), float("-inf")):
+        result = validate_threshold_against_trace(value, trace)
+        assert isinstance(result, list)
+        assert all(isinstance(s, str) for s in result)
