@@ -172,17 +172,42 @@ def _run_experiment(cfg: ExperimentConfig) -> ExperimentResults:
     )  # late import avoids module-load side effects
 
     run_configs = _enumerate_runs(cfg)
+    total_runs = len(run_configs)
 
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     start_time = datetime.datetime.now(datetime.timezone.utc)
     _write_metadata(cfg, start_time, end_time=None, run_count=None)
 
+    print(f"Experiment:      {cfg.name}")
+    print(f"Output dir:      {cfg.output_dir}")
+    print(f"Runs to execute: {total_runs}")
+    print(f"Charts:          {'enabled' if cfg.generate_charts else 'skipped'}")
+    print()
+
     collected: list[
         tuple[SimulationConfig, SimulationSummary, tuple[TaskResult, ...]]
     ] = []
-    for run_config in run_configs:
+    for index, run_config in enumerate(run_configs, start=1):
         run_config.output_dir.mkdir(parents=True, exist_ok=True)
+        run_start = datetime.datetime.now(datetime.timezone.utc)
+        print(
+            f"[{index:>3}/{total_runs}] {run_config.policy_name} "
+            f"on {run_config.task_trace_path.name} "
+            f"(cs={run_config.carbon_start_hour}, "
+            f"w={run_config.carbon_window_hours}h)",
+            flush=True,
+        )
         summary, results = _run_single_config(run_config, skip_charts=True)
+        elapsed = (
+            datetime.datetime.now(datetime.timezone.utc) - run_start
+        ).total_seconds()
+        print(
+            f"           -> {summary.tasks_executed} tasks, "
+            f"{summary.total_carbon:.3f} kgCO2, "
+            f"mean_delay={summary.mean_delay_ticks:.1f} ticks "
+            f"({elapsed:.1f}s)",
+            flush=True,
+        )
         collected.append((run_config, summary, tuple(results)))
 
     experiment_results = ExperimentResults(
@@ -190,11 +215,23 @@ def _run_experiment(cfg: ExperimentConfig) -> ExperimentResults:
         output_dir=cfg.output_dir,
         runs=tuple(collected),
     )
+    print()
+    print("Aggregating per-slice comparisons...")
     _emit_comparison_csvs(cfg, experiment_results)
     _emit_slice_charts(cfg, experiment_results)
 
     end_time = datetime.datetime.now(datetime.timezone.utc)
     _write_metadata(cfg, start_time, end_time=end_time, run_count=len(collected))
+
+    duration = (end_time - start_time).total_seconds()
+    print()
+    print(f"Experiment complete: {len(collected)} runs in {duration:.1f}s")
+    print(f"Outputs written to {cfg.output_dir}/:")
+    print("  metadata.yaml        — Python/package versions, input SHA-256s, timing")
+    print("  runs/<cell>/         — per-cell summary.csv + details.csv")
+    print("  comparisons/<slice>/ — per-slice comparison.csv (policy ranking + deltas)")
+    if cfg.generate_charts:
+        print("  charts/<slice>/      — policy_comparison.png + carbon_vs_delay.png")
 
     return experiment_results
 
