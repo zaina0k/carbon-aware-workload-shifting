@@ -358,7 +358,7 @@ def _print_run_summary(
     print(f"  tasks executed:  {summary.tasks_executed}")
     print(f"  tasks filtered:  {summary.tasks_filtered}")
     print(f"  total carbon:    {summary.total_carbon:.4f} kgCO2")
-    print(f"  total cost:      ${summary.total_cost:.4f}")
+    print(f"  total cost:      £{summary.total_cost:.4f}")
     print(
         f"  mean delay:      {summary.mean_delay_ticks:.1f} ticks "
         f"({delay_hours:.2f} h)"
