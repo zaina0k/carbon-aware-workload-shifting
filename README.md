@@ -18,10 +18,10 @@ recommended assessor path; everything else is optional.
 | 3 | `bash scripts/test.sh --fast` | **~14 s** (580 tests) |
 | 4 | single-run baseline on small fixture | **~1 s** |
 | 5 | CP12 matrix experiment (60 cells) | **~80 s** |
+| 6 | three-policy showcase on one carbon week | **~5 s** total (1.5 s × 3) |
 | — | `bash scripts/test.sh --full` | ~75 s (665 tests) |
 | — | `bash scripts/test.sh --coverage` | ~3 min (full suite + coverage) |
 | — | dissertation-matrix sweep (288 cells) | ~7 min |
-| — | CP13 instance-mix pilot (long sweep) | ~6 h — **skip unless reproducing Ch6** |
 
 ```bash
 # 1. Clone and enter the repository  (~few seconds)
@@ -77,6 +77,71 @@ X kgCO2, mean_delay=Y ticks` follow-up), then a summary block. Inspect:
 | `experiments/cp12-matrix/comparisons/<slice>/comparison.csv` | Per-slice ranking with carbon savings vs. the baseline |
 | `experiments/cp12-matrix/recommendation_matrix.csv` | Wide-form policy × slice matrix |
 | `experiments/cp12-matrix/metadata.yaml` | Python/package versions, input SHA-256s, run timestamps |
+
+### Policy showcase — three policies on one carbon week (~5 s total)
+
+The single-task fixture in step 4 is enough to verify the simulator runs
+end-to-end, but it cannot exhibit deferral behaviour. The three commands
+below run each non-baseline policy on the same canonical week of GB
+carbon data (week-27, July 2025) against the `ricc-short` workload
+profile so the trade-offs between policies are directly comparable.
+
+```bash
+# 6a. Lowest-intensity policy — defer to the single tick of minimum intensity (~1.5 s)
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-short.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               lowest \
+    --waiting-times        24 \
+    --output-dir           experiments/out/showcase-lowest
+
+# 6b. Window-optimal policy — defer to the contiguous block with lowest integrated cost (~1.5 s)
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-short.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               window \
+    --waiting-times        24 \
+    --output-dir           experiments/out/showcase-window
+
+# 6c. Threshold-deferral policy — run immediately if intensity ≤ 0.150 kgCO2/kWh, else use Window scan (~1.5 s)
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-short.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               threshold \
+    --waiting-times        24 \
+    --output-dir           experiments/out/showcase-threshold
+```
+
+Each command runs the same 919 tasks against the same 168-hour carbon
+slice. Compare the **total carbon** and **mean delay** lines in each
+`Results — policy: ...` block. Expected (deterministic under
+`--seed 42`):
+
+| Step | Policy | total carbon | Δ vs baseline | mean delay | max delay |
+|------|--------|--------------|---------------|------------|-----------|
+| (step 4 baseline ref) | baseline | ~9141 kgCO2 | — | 0 h | 0 h |
+| 6a | lowest | ~4154 kgCO2 | **−55%** | ~11.0 h | 24.0 h |
+| 6b | window | ~3915 kgCO2 | **−57%** | ~11.4 h | 24.0 h |
+| 6c | threshold | ~4703 kgCO2 | **−49%** | ~2.1 h | 19.0 h |
+
+This illustrates each policy's position on the delay-vs-savings
+frontier: **window** achieves the deepest cut by integrating carbon
+across a contiguous block, **lowest** is close behind by chasing the
+single cheapest tick, and **threshold** trades roughly half the
+savings of `window` for an order of magnitude less mean delay because
+its gate keeps low-intensity tasks running immediately. Each
+`experiments/out/showcase-<policy>/charts/decision_overlay.png`
+visualises *where* on the carbon curve that policy chose to place its
+tasks.
 
 ## Test entry points
 
@@ -145,27 +210,4 @@ order — see `CODEBASE_CONTEXT.md`.
 | `data/snapshots_2026-02-10_GB-2025-5_minute.csv` | GB 2025 carbon intensity at 5-minute resolution (105 120 samples) |
 | `data/ricc-input.csv` | RICC-2010-2 HPC trace — 306 129 tasks after 5-minute filter |
 | `data/profiles/ricc-{short,long,mixed}.csv` | Workload profiles derived from RICC trace |
-
-## Running the CP13 instance-mix pilot (offline, ~6 hours)
-
-This is a long-running sweep — assessors do **not** need to run it. The
-pre-computed outputs are not checked in (size); the YAML and the
-post-processing scripts are.
-
-```bash
-# Run 36-cell sweep (4 policies x 3 mixes x 3 preemption rates).  (~6 h)
-# Prints progress per cell and a summary on completion.
-python -m src.experiment \
-    experiments/instance-mix-pilot/instance-mix-pilot.yaml \
-    --skip-charts
-
-# Build recommendation matrix from sweep outputs  (~5 s)
-python scripts/build_matrix.py \
-    --runs-dir experiments/instance-mix-pilot/runs \
-    --output   experiments/instance-mix-pilot/recommendation_matrix.csv
-
-# Plot Ch6 figure (writes to the matrix's parent directory)  (~2 s)
-python scripts/plot_instance_mix.py \
-    --matrix experiments/instance-mix-pilot/recommendation_matrix.csv
-```
 
