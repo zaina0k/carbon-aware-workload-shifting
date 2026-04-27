@@ -10,7 +10,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from src.models import DEFAULT_THRESHOLD_INTENSITY, CarbonTrace, ScheduleDecision, Task
+from src.models import (
+    DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+    CarbonTrace,
+    ScheduleDecision,
+    Task,
+)
 
 
 class SchedulingPolicy(ABC):
@@ -348,10 +353,12 @@ class ThresholdDeferralPolicy(SchedulingPolicy):
 
     Args:
         threshold: Carbon intensity gate in kgCO2/kWh. Defaults to
-            DEFAULT_THRESHOLD_INTENSITY (0.150 kgCO2/kWh).
+            DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY (0.150 kgCO2/kWh).
     """
 
-    def __init__(self, threshold: float = DEFAULT_THRESHOLD_INTENSITY) -> None:
+    def __init__(
+        self, threshold: float = DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
+    ) -> None:
         self._threshold = threshold
         self._window = WindowOptimalPolicy()
 

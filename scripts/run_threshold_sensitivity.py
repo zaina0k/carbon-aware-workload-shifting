@@ -64,8 +64,8 @@ _RANDOM_SEED: int = 42
 #
 # Tick intensities are source_intensity / TICKS_PER_HOUR (÷720), so
 # GB 2025 week-27 tick-intensity range: min≈0.000034, mean≈0.000138,
-# max≈0.000258. DEFAULT_THRESHOLD_INTENSITY (0.150 kgCO2/kWh) in tick
-# units = 0.150/720 ≈ 0.000208. Values below span the full observed range.
+# max≈0.000258. DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY (0.150 kgCO2/kWh) in
+# tick units = 0.150/720 ≈ 0.000208. Values below span the full observed range.
 # ---------------------------------------------------------------------------
 
 _THRESHOLDS: list[float] = [
@@ -76,7 +76,7 @@ _THRESHOLDS: list[float] = [
     0.000125,
     0.000150,
     0.000175,
-    0.000208,  # ≈ DEFAULT_THRESHOLD_INTENSITY / 720 (tick-scale equivalent)
+    0.000208,  # ≈ DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY / 720 (tick-scale equivalent)
     0.000250,
     math.inf,  # degenerate: never defer → BaselinePolicy
 ]

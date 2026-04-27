@@ -3,7 +3,12 @@
 import numpy as np
 import pytest
 
-from src.models import CarbonTrace, DEFAULT_THRESHOLD_INTENSITY, ScheduleDecision, Task
+from src.models import (
+    CarbonTrace,
+    DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+    ScheduleDecision,
+    Task,
+)
 from src.policy import (
     BaselinePolicy,
     LowestIntensityPolicy,
@@ -850,7 +855,7 @@ def test_threshold_policy_registry_entry():
 
 def test_threshold_policy_no_arg_instantiation():
     policy = ThresholdDeferralPolicy()
-    assert policy._threshold == DEFAULT_THRESHOLD_INTENSITY
+    assert policy._threshold == DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY
 
 
 def test_threshold_policy_returns_schedule_decision():

@@ -50,13 +50,15 @@ ON_DEMAND_PRICE_PER_CPU_HOUR: float = 0.096
 SPOT_DISCOUNT_FACTOR: float = 0.40
 """Fraction by which on-demand price is reduced for spot instances."""
 
-DEFAULT_THRESHOLD_INTENSITY: float = 0.150
-"""Default carbon-intensity gate for ThresholdDeferralPolicy, in kgCO2/kWh.
+DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY: float = 0.150
+"""Default carbon-intensity gate for ThresholdDeferralPolicy, expressed at
+hourly scale in kgCO2/kWh.
 
-Approximately equal to the GB 2025 annual mean intensity. When current
-intensity is at or below this value, ThresholdDeferralPolicy schedules the
-task immediately; above it, the policy defers to the hourly-aligned minimum
-integrated-carbon slot (WindowOptimalPolicy scan).
+Approximately equal to the GB 2025 annual mean intensity. The constant is
+named at hourly scale to make the unit explicit at every call site;
+ThresholdDeferralPolicy is responsible for any conversion to the tick-scale
+intensities returned by CarbonTrace.intensity_at(). Pre-rename name was
+DEFAULT_THRESHOLD_INTENSITY.
 """
 
 
