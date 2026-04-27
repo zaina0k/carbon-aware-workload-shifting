@@ -260,17 +260,21 @@ def plot_policy_ranking_bars(df: pd.DataFrame, out_path: Path) -> None:
 def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
     """Dual-axis line chart: carbon saving % and mean delay vs threshold.
 
-    x-axis: threshold in hourly-equivalent kgCO2/kWh (threshold_hourly_equiv).
-    The degenerate endpoint threshold=inf is shown as a separate right-edge
-    marker so the finite range is not distorted.
+    x-axis: threshold in hourly-scale kgCO2/kWh (the ``threshold_value``
+    column, which has been hourly-scale since the unit-fix landed in
+    commit 653e3a4 / commit 3 — pre-fix CSVs read this column as
+    tick-scale and additionally carried a ``threshold_hourly_equiv``
+    derived column that is no longer emitted). The degenerate endpoint
+    threshold=inf is filtered out via the threshold_value.notna() check
+    so the finite range is not distorted.
     """
     _apply_style()
 
     finite = sens[sens["threshold_value"].notna()].copy()
-    finite["threshold_hourly_equiv"] = finite["threshold_hourly_equiv"].astype(float)
+    finite["threshold_value"] = finite["threshold_value"].astype(float)
     savings = -finite["pct_vs_baseline"]
     delay_hours = finite["mean_delay_ticks"] / _TICKS_PER_HOUR
-    x = finite["threshold_hourly_equiv"]
+    x = finite["threshold_value"]
 
     fig, ax1 = plt.subplots(figsize=(6.5, 4))
 

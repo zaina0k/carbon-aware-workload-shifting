@@ -4,16 +4,16 @@ Sweeps 10 threshold values against the fixed mixed/week-27 configuration
 (the CP9 canonical anchor) and records total_carbon, carbon-saving %
 vs baseline, and mean_delay_ticks for each threshold.
 
-UNIT NOTE: ThresholdDeferralPolicy compares against trace.intensity_at(),
-which returns per-tick intensities (source kgCO2/kWh divided by
-TICKS_PER_HOUR=720, not by ticks-per-sample). For GB 2025 week-27 data,
-tick-level intensities range from ~0.000034 to ~0.000258. The DEFAULT_
-THRESHOLD_INTENSITY constant (0.150 kgCO2/kWh hourly-scale) is ~720×
-above the observed maximum tick value, so the default always triggers
-immediate scheduling (identical to BaselinePolicy). This sweep uses
-tick-scale thresholds that actually span the observed range.
-The column ``threshold_hourly_equiv`` (= threshold × 720) is included
-for dissertation axis labelling in standard kgCO2/kWh units.
+UNIT NOTE (post-fix): grid values are hourly-scale kgCO2/kWh — the unit
+ThresholdDeferralPolicy.__init__ has expected since commit 653e3a4. Prior
+to that commit this sweep required tick-scale inputs (~720x smaller) to
+work around a unit mismatch where the policy compared an hourly-scale
+threshold directly against tick-scale CarbonTrace.intensity_at() values.
+The mismatch silently degenerated the policy to BaselinePolicy on every
+CP12 matrix Threshold row; the fix converts the hourly threshold to tick
+scale internally. Grid range now spans (0, 0.180] kgCO2/kWh hourly,
+straddling DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY=0.150 to make the
+sensitivity curve interpretable on the standard kgCO2/kWh axis.
 
 Threshold range spans both degenerate endpoints:
   - 0.0     → always defers → identical to WindowOptimalPolicy
@@ -35,7 +35,11 @@ import pandas as pd
 import sys
 
 from src.carbon_data import load_carbon_trace
-from src.models import TICKS_PER_HOUR, SimulationConfig
+from src.models import (
+    DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,
+    TICKS_PER_HOUR,
+    SimulationConfig,
+)
 from src.policy import (
     BaselinePolicy,
     ThresholdDeferralPolicy,
@@ -66,24 +70,27 @@ _WAITING_TIMES: tuple[int, ...] = (6 * TICKS_PER_HOUR, 24 * TICKS_PER_HOUR)
 _RANDOM_SEED: int = 42
 
 # ---------------------------------------------------------------------------
-# Threshold sweep values — 10 tick-scale values spanning [0, inf].
+# Threshold sweep values — 10 hourly-scale kgCO2/kWh values spanning [0, inf].
 #
-# Tick intensities are source_intensity / TICKS_PER_HOUR (÷720), so
-# GB 2025 week-27 tick-intensity range: min≈0.000034, mean≈0.000138,
-# max≈0.000258. DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY (0.150 kgCO2/kWh) in
-# tick units = 0.150/720 ≈ 0.000208. Values below span the full observed range.
+# GB 2025 week-27 tick-intensity range is min≈3.4e-5, mean≈1.4e-4,
+# max≈2.6e-4 kgCO2/kWh per tick. Multiplied by TICKS_PER_HOUR=720 for
+# the hourly-scale axis: min≈0.024, mean≈0.099, max≈0.186 kgCO2/kWh.
+# Grid below spans (0.036 .. 0.180] which straddles
+# DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY=0.150 and the observed range so
+# the sensitivity curve sweeps from "almost always defer" to "almost
+# always immediate" within the trace's actual envelope.
 # ---------------------------------------------------------------------------
 
 _THRESHOLDS: list[float] = [
     0.0,  # degenerate: always defer → WindowOptimalPolicy
-    0.000050,
-    0.000075,
-    0.000100,
-    0.000125,
-    0.000150,
-    0.000175,
-    0.000208,  # ≈ DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY / 720 (tick-scale equivalent)
-    0.000250,
+    0.036,
+    0.054,
+    0.072,
+    0.090,
+    0.108,
+    0.126,
+    DEFAULT_THRESHOLD_KGCO2_PER_KWH_HOURLY,  # 0.150 — the canonical default
+    0.180,
     math.inf,  # degenerate: never defer → BaselinePolicy
 ]
 
@@ -138,12 +145,10 @@ def run_sensitivity() -> pd.DataFrame:
         )
 
         threshold_label = "inf" if math.isinf(threshold) else f"{threshold:.6f}"
-        hourly_equiv = None if math.isinf(threshold) else threshold * 720
         rows.append(
             {
                 "threshold": threshold_label,
                 "threshold_value": threshold if not math.isinf(threshold) else None,
-                "threshold_hourly_equiv": hourly_equiv,
                 "total_carbon": summary.total_carbon,
                 "pct_vs_baseline": pct_vs_baseline,
                 "mean_delay_ticks": mean_delay,
