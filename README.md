@@ -114,15 +114,3 @@ python scripts/plot_instance_mix.py \
     --matrix experiments/instance-mix-pilot/recommendation_matrix.csv
 ```
 
-## Agent guidance files
-
-`CLAUDE.md` and `src/CLAUDE.md` are intentionally absent from the repository
-(they are listed in `.gitignore`). These files contain agent-targeted operating
-instructions and are not intended for human readers. For a human-readable
-description of the codebase structure, modules, and design decisions, see
-`CODEBASE_CONTEXT.md`.
-
-## Dependencies
-
-See `requirements.txt` for pinned versions. Runtime: `numpy`, `pandas`,
-`matplotlib`, `pyyaml`. Dev: `pytest`, `mypy`, `ruff`, `black`.
