@@ -65,8 +65,8 @@ _POLICY_COLORS: dict[str, str] = {
     "threshold": "#e7298a",
 }
 
-_WINDOW_ORDER = ["winter", "spring", "week27", "summer", "autumn"]
-_PROFILE_ORDER = ["short", "mixed", "long"]
+_WINDOW_ORDER = ["winter", "spring", "summer-wk28", "summer", "autumn"]
+_PROFILE_ORDER = ["ricc-short", "ricc-mixed", "ricc-long"]
 _POLICY_ORDER = ["baseline", "lowest", "window", "threshold"]
 
 _TICKS_PER_HOUR = 720
@@ -335,7 +335,7 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
 
     ax1.set_title(
         "ThresholdDeferralPolicy: Carbon Saving and Delay vs Gate Intensity\n"
-        "(mixed profile, week-27 window; x-axis in hourly-equivalent kgCO2/kWh)"
+        "(mixed profile, summer-wk28 window; x-axis in hourly-equivalent kgCO2/kWh)"
     )
 
     plt.tight_layout()
