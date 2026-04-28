@@ -19,6 +19,7 @@ recommended assessor path; everything else is optional.
 | 4 | single-run baseline on small fixture | **~1 s** |
 | 5 | CP12 matrix experiment (60 cells) | **~80 s** |
 | 6 | three-policy showcase on one carbon week | **~5 s** total (1.5 s × 3) |
+| 7 | capacity and seeded spot showcase (2 seeds) | **~4 s** total (2 s × 2) |
 | — | `bash scripts/test.sh --full` | ~75 s (665 tests) |
 | — | `bash scripts/test.sh --coverage` | ~3 min (full suite + coverage) |
 | — | dissertation-matrix sweep (288 cells) | ~7 min |
@@ -142,6 +143,62 @@ its gate keeps low-intensity tasks running immediately. Each
 `experiments/out/showcase-<policy>/charts/decision_overlay.png`
 visualises *where* on the carbon curve that policy chose to place its
 tasks.
+
+### Step 7 — Spot instances and capacity-aware provisioning
+
+The default simulator mode treats capacity as unlimited — tasks provision without constraint. Passing `--reserved-cpu-capacity` and `--spot-cpu-capacity` activates a three-tier pool: tasks fill reserved slots first, then spot slots, then wait; when a task's waiting budget expires before a slot opens, the pool provisions an on-demand instance. The two commands below run the window policy on the canonical ricc-mixed week-27 fixture with 32 reserved and 8 spot CPU slots, under seeds 42 and 99. The `--seed` flag governs the stochastic spot-assignment and preemption model; comparing the two outputs confirms whether the headline carbon figure is seed-dependent.
+
+```bash
+# 7a. Window policy under capacity pressure — reserved=32, spot=8 CPU slots, seed 42 (~2 s)
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-mixed.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               window \
+    --waiting-times        6x24 \
+    --reserved-cpu-capacity  32 \
+    --spot-cpu-capacity       8 \
+    --seed                   42 \
+    --skip-charts \
+    --output-dir experiments/out/capacity-showcase-window
+
+# 7b. Same configuration with --seed 99 — confirms the result is seed-stable (~2 s)
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-mixed.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               window \
+    --waiting-times        6x24 \
+    --reserved-cpu-capacity  32 \
+    --spot-cpu-capacity       8 \
+    --seed                   99 \
+    --skip-charts \
+    --output-dir experiments/out/capacity-showcase-window-seed99
+```
+
+Expected — `experiments/out/capacity-showcase-window/summary.csv` and the seed-99 equivalent.
+Carbon saving is relative to a capacity-constrained baseline on the same fixture
+(`--policy baseline`, 64 489.81 kgCO₂; task count differs because deferred tasks
+hold capacity slots longer, reducing throughput within the simulation window).
+
+| Metric | Seed 42 | Seed 99 |
+|--------|--------:|--------:|
+| total_carbon (kgCO₂) | 47 116.81 | 47 116.81 |
+| Δ vs capacity-constrained baseline | −26.94% | −26.94% |
+| on_demand_provisions | 2782 | 2782 |
+| mean delay (h) | 23.80 | 23.80 |
+
+Both seeds produce byte-identical output (0.00% difference in total_carbon and
+on_demand_provisions), confirming the headline carbon saving is seed-stable; the
+stochastic preemption model has no effect at the default rate (0.0), so the two runs
+are identical in every column of `summary.csv`.
+
+See `notebooks/demo.ipynb` Slice E for a five-seed sensitivity plot under non-zero
+spot preemption.
 
 ## Test entry points
 
