@@ -1,0 +1,2 @@
+task_id,arrival_tick,scheduled_tick,actual_start_tick,finish_tick,duration_ticks,cpus,carbon_cost,money_cost,delay_ticks,policy_name,decision_reason,queue_class,candidates_evaluated,best_alternative_carbon,instance_type,actual_instance_type,capacity_wait_ticks,waited_for_capacity,triggered_on_demand_provision
+0,0,0,0,1260,1260,1,0.0474425,0.084,0,baseline,immediate execution — no deferral,uniform,1,,reserved,reserved,0,False,False
