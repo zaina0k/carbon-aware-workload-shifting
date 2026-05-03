@@ -281,8 +281,7 @@ Pre-computed outputs that ship with the repository:
 ## Project layout
 
 ```
-src/                  Simulation modules (models, policies, simulator, accounting …)
-                      See module docstrings in src/ for interface detail.
+src/                  Simulation modules — see table below
 tests/                pytest test suite (676 tests)
 data/                 Carbon intensity CSVs and task trace CSVs
 experiments/          YAML sweep configs and generated outputs
@@ -291,8 +290,31 @@ scripts/              Helper scripts; scripts/test.sh and scripts/setup.sh
 notebooks/            Data-preparation notebooks (RICC-2010-2 ingestion)
 ```
 
-For module-level detail — public interfaces, design decisions, dependency
-order — see the module docstrings in `src/`.
+### `src/` modules
+
+Modules listed in dependency order: data contracts → I/O → core →
+orchestration → reporting.
+
+| Module | Responsibility |
+|--------|----------------|
+| `models.py` | Frozen dataclasses and constants defining the data contract (`Task`, `CarbonTrace`, `ScheduleDecision`, `SimulationConfig`, `TaskResult`, `SimulationSummary`). |
+| `config.py` | CLI argument parsing and YAML config loading with schema validation. |
+| `carbon_data.py` | Carbon-intensity CSV loading, validation, and tick-resolution expansion. |
+| `workload.py` | Task-trace CSV loading, instance-mix normalisation, and resource-class classification. |
+| `policy.py` | `SchedulingPolicy` interface and the four concrete policies (`baseline`, `lowest`, `window`, `threshold`). |
+| `scheduler.py` | Dispatch queue that releases tasks at their scheduled tick. |
+| `capacity.py` | Three-tier compute pool (reserved → spot → on-demand fallback). |
+| `spot.py` | Seeded Bernoulli spot-preemption engine. |
+| `accounting.py` | Per-task carbon and monetary cost computation. |
+| `simulator.py` | Tick-by-tick simulation loop driving policy → scheduler → capacity → accounting. |
+| `metrics.py` | Cross-policy comparison: baseline deltas, Pareto frontier, recommendation tables. |
+| `visualisation.py` | Matplotlib chart generation for the six dissertation chart types. |
+| `experiment.py` | YAML-driven multi-run experiment orchestration. |
+| `output.py` | CSV writers for `summary.csv` and `details.csv`. |
+| `main.py` | Single-run CLI entry point. |
+
+For function signatures, design decisions, and exact exports, read the
+module docstrings directly in `src/`.
 
 ## Key data files
 
