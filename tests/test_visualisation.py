@@ -52,7 +52,7 @@ def test_style_config_declares_font_fallback() -> None:
 def test_policy_color_deterministic() -> None:
     assert policy_color("baseline") == policy_color("baseline")
     assert policy_color("baseline") != policy_color("lowest")
-    for name in ("baseline", "lowest", "window", "threshold", "hybrid"):
+    for name in ("baseline", "lowest", "window", "threshold"):
         assert policy_color(name).startswith("#")
         assert len(policy_color(name)) == 7
 

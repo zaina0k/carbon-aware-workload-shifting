@@ -60,7 +60,6 @@ POLICY_COLORS: dict[str, str] = {
     "lowest": "#1b9e77",
     "window": "#d95f02",
     "threshold": "#e7298a",
-    "hybrid": "#66a61e",
 }
 
 QUEUE_CLASS_COLORS: dict[str, str] = {
