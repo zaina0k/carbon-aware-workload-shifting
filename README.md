@@ -23,7 +23,6 @@ Steps 1–5 are the recommended assessor path; everything else is optional.
 | 8    | dissertation Waves 1–5 figure pipeline      | **~10 s** total (one wrapper script)  |
 | —    | `bash scripts/test.sh --full`               | ~75 s (676 tests)                     |
 | —    | `bash scripts/test.sh --coverage`           | ~3 min (full suite + coverage)        |
-| —    | dissertation-matrix sweep (288 cells)       | ~7 min                                |
 
 
 ```bash
@@ -267,30 +266,6 @@ bash scripts/test.sh --coverage    # full suite, ~3 min     — also writes html
 multi-run batch executions). `--coverage` writes `htmlcov/index.html` with
 a per-line coverage breakdown (current overall: ~98%). See
 `scripts/test.sh --help` for all options.
-
-## Reproducing the dissertation matrix (~7 min, 288 cells)
-
-The main experimental results are checked in under
-`experiments/dissertation-matrix/` and can be re-run from the YAML:
-
-```bash
-# ~7 minutes — prints a [ i / N ] progress line per cell
-python -m src.experiment \
-    experiments/dissertation-matrix/dissertation-matrix.yaml \
-    --skip-charts
-```
-
-The runner prints a `[ i / N]` progress line per cell and a final summary.
-Pre-computed outputs that ship with the repository:
-
-
-| Path                                                                 | What it contains                                                       |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `experiments/dissertation-matrix/recommendation_matrix.csv`          | Wide-form policy × slice carbon-saving matrix (Ch5 dissertation table) |
-| `experiments/dissertation-matrix/metadata.yaml`                      | Python/package versions, input SHA-256s, run timestamps                |
-| `experiments/dissertation-matrix/comparisons/<slice>/comparison.csv` | Per-slice rankings and baseline deltas                                 |
-| `experiments/dissertation-matrix/runs/<cell>/`                       | Per-cell `summary.csv` and `details.csv`                               |
-
 
 ## Reproducing dissertation evaluation Waves 1–5
 
