@@ -19,7 +19,7 @@ Usage: bash scripts/test.sh [OPTION]
 Options:
   --fast         Run fast unit tests only (excludes @pytest.mark.slow).
                  Typical runtime: ~14s.
-  --full         Run the complete test suite (665 tests).
+  --full         Run the complete test suite (676 tests).
                  Typical runtime: ~75s.
   --integration  Run integration and slow tests only (@pytest.mark.integration).
   --coverage     Run the full suite with coverage report (htmlcov/).

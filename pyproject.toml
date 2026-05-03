@@ -25,6 +25,9 @@ markers = [
     "integration: marks tests as integration tests",
     "simulation: marks tests as full simulation runs",
 ]
+filterwarnings = [
+    "ignore::DeprecationWarning:matplotlib.*",
+]
 
 [tool.ruff]
 exclude = ["notebooks"]

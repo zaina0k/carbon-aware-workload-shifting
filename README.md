@@ -15,12 +15,12 @@ recommended assessor path; everything else is optional.
 |------|---------|------|
 | 1 | `git clone` | a few seconds |
 | 2 | `bash scripts/setup.sh` | ~30–60 s (creates venv + pip install) |
-| 3 | `bash scripts/test.sh --fast` | **~14 s** (580 tests) |
+| 3 | `bash scripts/test.sh --fast` | **~14 s** (591 tests) |
 | 4 | single-run baseline on small fixture | **~1 s** |
 | 5 | CP12 matrix experiment (60 cells) | **~80 s** |
 | 6 | three-policy showcase on one carbon week | **~5 s** total (1.5 s × 3) |
 | 7 | capacity and seeded spot showcase (2 seeds) | **~4 s** total (2 s × 2) |
-| — | `bash scripts/test.sh --full` | ~75 s (665 tests) |
+| — | `bash scripts/test.sh --full` | ~75 s (676 tests) |
 | — | `bash scripts/test.sh --coverage` | ~3 min (full suite + coverage) |
 | — | dissertation-matrix sweep (288 cells) | ~7 min |
 
@@ -33,12 +33,11 @@ cd mza16
 bash scripts/setup.sh
 source .venv/bin/activate
 
-# 3. Run the fast test subset to verify the installation  (~14 s, 580 tests)
+# 3. Run the fast test subset to verify the installation  (~14 s, 591 tests)
 bash scripts/test.sh --fast
 ```
 
-Expected: `580 passed, 85 deselected` followed by the matplotlib parser
-warnings (third-party, not project code).
+Expected: `591 passed, 85 deselected` in ~14 s.
 
 ```bash
 # 4. Run a single baseline simulation on the small fixture  (~1 s)
@@ -78,6 +77,14 @@ X kgCO2, mean_delay=Y ticks` follow-up), then a summary block. Inspect:
 | `experiments/cp12-matrix/comparisons/<slice>/comparison.csv` | Per-slice ranking with carbon savings vs. the baseline |
 | `experiments/cp12-matrix/recommendation_matrix.csv` | Wide-form policy × slice matrix |
 | `experiments/cp12-matrix/metadata.yaml` | Python/package versions, input SHA-256s, run timestamps |
+
+> **Note:** The `recommendation_matrix.csv` and dissertation figures are
+> produced by a post-processing step:
+> ```bash
+> PYTHONPATH=. python scripts/build_matrix.py
+> ```
+> The pre-computed outputs are already included in the repository.
+> Re-run this only if you re-ran the experiment sweep above.
 
 ### Policy showcase — three policies on one carbon week (~5 s total)
 
@@ -203,8 +210,8 @@ spot preemption.
 ## Test entry points
 
 ```bash
-bash scripts/test.sh --fast        # 580 unit tests, ~14 s  — recommended first check
-bash scripts/test.sh --full        # 665 tests, ~75 s       — adds integration tests
+bash scripts/test.sh --fast        # 591 unit tests, ~14 s  — recommended first check
+bash scripts/test.sh --full        # 676 tests, ~75 s       — adds integration tests
 bash scripts/test.sh --coverage    # full suite, ~3 min     — also writes htmlcov/
 ```
 
@@ -248,8 +255,8 @@ Pre-computed outputs that ship with the repository:
 
 ```
 src/                  Simulation modules (models, policies, simulator, accounting …)
-                      See CODEBASE_CONTEXT.md for module-level descriptions.
-tests/                pytest test suite (665 tests)
+                      See module docstrings in src/ for interface detail.
+tests/                pytest test suite (676 tests)
 data/                 Carbon intensity CSVs and task trace CSVs
 experiments/          YAML sweep configs and generated outputs
 scripts/              Helper scripts; scripts/test.sh and scripts/setup.sh
@@ -258,7 +265,7 @@ notebooks/            Data-preparation notebooks (RICC-2010-2 ingestion)
 ```
 
 For module-level detail — public interfaces, design decisions, dependency
-order — see `CODEBASE_CONTEXT.md`.
+order — see the module docstrings in `src/`.
 
 ## Key data files
 
