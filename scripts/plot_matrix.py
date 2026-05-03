@@ -286,7 +286,7 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
         savings,
         color=color_savings,
         marker="o",
-        ms=5,
+        ms=3,
         label="Carbon saving (%)",
         linewidth=1.5,
     )
@@ -302,7 +302,7 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
         delay_hours,
         color=color_delay,
         marker="s",
-        ms=5,
+        ms=3,
         linestyle="--",
         label="Mean delay (h)",
         linewidth=1.5,
@@ -335,7 +335,7 @@ def plot_threshold_sensitivity(sens: pd.DataFrame, out_path: Path) -> None:
 
     ax1.set_title(
         "ThresholdDeferralPolicy: Carbon Saving and Delay vs Gate Intensity\n"
-        "(mixed profile, summer-wk28 window; x-axis in hourly-equivalent kgCO2/kWh)"
+        "(mixed profile, summer-wk27 window; x-axis in hourly-equivalent kgCO2/kWh)"
     )
 
     plt.tight_layout()
