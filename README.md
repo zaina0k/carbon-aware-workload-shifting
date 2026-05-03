@@ -20,6 +20,7 @@ Steps 1–5 are the recommended assessor path; everything else is optional.
 | 5    | CP12 matrix experiment (60 cells)           | **~80 s**                             |
 | 6    | three-policy showcase on one carbon week    | **~5 s** total (1.5 s × 3)            |
 | 7    | capacity and seeded spot showcase (2 seeds) | **~4 s** total (2 s × 2)              |
+| 8    | dissertation Waves 1–5 figure pipeline      | **~10 s** total (one wrapper script)  |
 | —    | `bash scripts/test.sh --full`               | ~75 s (676 tests)                     |
 | —    | `bash scripts/test.sh --coverage`           | ~3 min (full suite + coverage)        |
 | —    | dissertation-matrix sweep (288 cells)       | ~7 min                                |
@@ -289,6 +290,136 @@ Pre-computed outputs that ship with the repository:
 | `experiments/dissertation-matrix/metadata.yaml`                      | Python/package versions, input SHA-256s, run timestamps                |
 | `experiments/dissertation-matrix/comparisons/<slice>/comparison.csv` | Per-slice rankings and baseline deltas                                 |
 | `experiments/dissertation-matrix/runs/<cell>/`                       | Per-cell `summary.csv` and `details.csv`                               |
+
+
+## Reproducing dissertation evaluation Waves 1–5
+
+Chapter 6 of the dissertation organises its empirical work into five
+"waves", each answering a distinct evaluation question. Every wave that
+produces a figure is reproducible from this repository, and every
+generated PNG is consolidated into a single root-level directory —
+[dissertation-figures/](dissertation-figures/) — for direct assessor
+inspection.
+
+**One-shot reproduction:**
+
+```bash
+# ~10 s total (uses pre-computed CP12 CSVs that ship with the repo).
+bash scripts/build_wave_figures.sh
+```
+
+The wrapper script runs each wave's command in turn and copies the
+resulting PNGs into `dissertation-figures/`. It is idempotent —
+re-running overwrites in place. If the underlying CP12 matrix or
+threshold-sensitivity CSVs change, the script picks them up
+automatically; otherwise it relies on the checked-in pre-computed
+copies and finishes in seconds.
+
+| Wave | Question it answers | Reproduction command | Figure(s) produced |
+| ---- | ------------------- | -------------------- | ------------------ |
+| 1 | Does the simulator run deterministically end-to-end on the canonical fixture? | Section [§Wave 1](#wave-1--baseline-correctness-no-dissertation-png) | `wave1-carbon-timeline.png`, `wave1-decision-overlay.png` |
+| 2 | How do the four policies compare on a single canonical week? | Section [§Wave 2](#wave-2--per-season-policy-ranking-bars) | `wave2-policy-ranking-bars.png` |
+| 3 | How does seasonality affect the carbon-intensity envelope? | Section [§Wave 3](#wave-3--seasonal-variability-of-carbon-intensity) | `wave3-seasonal-variability.png` |
+| 4 | Why did the policy make a particular per-task decision? | Section [§Wave 4](#wave-4--decision-explainability) | `wave4-decision-explainability.png` |
+| 5 | Across the full operating envelope, which policy wins where? | Section [§Wave 5](#wave-5--recommendation-matrix-and-threshold-sensitivity) | `wave5-recommendation-heatmap.png`, `wave5-threshold-sensitivity.png`, `wave5-carbon-delay-scatter.png` |
+
+
+### Wave 1 — Baseline correctness (no dissertation PNG)
+
+Wave 1 establishes that the four policies produce divergent yet
+deterministic outputs on the canonical fixture. The baseline run on
+ricc-mixed/week-27 is the reference figure the other policies are
+quantified against. This wave does not contribute a figure to the
+dissertation directly, but the simulator's standard chart suite is
+useful as a sanity check, so the wrapper copies two of them
+(`wave1-carbon-timeline.png`, `wave1-decision-overlay.png`).
+
+```bash
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-mixed.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               baseline \
+    --waiting-times        6x24 \
+    --output-dir           experiments/out/wave1-baseline
+```
+
+### Wave 2 — Per-season policy ranking bars
+
+Wave 2 compares the four policies on the canonical fixture and
+quantifies the per-policy delta against the immediate baseline. The
+dissertation chart `cp12-policy-ranking-bars.png` shows
+percent-saving-vs-baseline for each policy, averaged across the three
+RICC workload profiles, broken down per season. It reads from the
+pre-computed CP12 matrix CSV.
+
+```bash
+python scripts/plot_seasonal_from_matrix.py
+# Source PNG: ../dissertation/figures/cp12-policy-ranking-bars.png
+# Wave-figure copy: dissertation-figures/wave2-policy-ranking-bars.png
+```
+
+### Wave 3 — Seasonal variability of carbon intensity
+
+Wave 3 motivates the seasonal pattern observed in Wave 2 by plotting
+the GB carbon-intensity trace itself across two structurally different
+weeks (summer-week-27 vs winter) on a shared vertical span. This is
+the source-data view the policy outputs ride on top of.
+
+```bash
+python scripts/plot_seasonal_variability.py
+# Source PNG: ../dissertation/figures/cp12-seasonal-variability.png
+# Wave-figure copy: dissertation-figures/wave3-seasonal-variability.png
+```
+
+### Wave 4 — Decision explainability
+
+Wave 4 demonstrates the per-task explainability hook (FR-7). Passing
+`--explain-task <id>` to a run prints the full candidate-evaluation
+log to stdout and emits a per-task chart 7 (`decision_explainability.png`)
+showing the carbon cost of every candidate slot the policy considered.
+The wrapper uses task `1845` (502-tick duration, deferred 1440 ticks
+under WindowOptimal) as a structural analogue of the dissertation's
+table-row example.
+
+```bash
+python -m src.main \
+    --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
+    --task-trace   data/profiles/ricc-mixed.csv \
+    --carbon-start-hour    4536 \
+    --carbon-window-hours  168 \
+    --task-window-ticks    120960 \
+    --policy               window \
+    --waiting-times        6x24 \
+    --explain-task         1845 \
+    --output-dir           experiments/out/wave4-explain-window
+# Source PNG: experiments/out/wave4-explain-window/charts/decision_explainability.png
+# Wave-figure copy: dissertation-figures/wave4-decision-explainability.png
+```
+
+### Wave 5 — Recommendation matrix and threshold sensitivity
+
+Wave 5 is the integrative figure: a colour-coded heatmap mapping every
+(workload, season) cell to the best-performing policy, plus the
+threshold-sensitivity curve that locates the operating point used in
+the recommendation. Both are derived from the CP12 sweep CSVs and
+plotted by `scripts/plot_matrix.py`.
+
+```bash
+PYTHONPATH=. python scripts/plot_matrix.py
+# Source PNGs: ../Docs/diagrams/dissertation/cp12-{recommendation-heatmap,threshold-sensitivity,carbon-delay-scatter,policy-ranking-bars}.png
+# Wave-figure copies (the three wave-tagged):
+#   dissertation-figures/wave5-recommendation-heatmap.png
+#   dissertation-figures/wave5-threshold-sensitivity.png
+#   dissertation-figures/wave5-carbon-delay-scatter.png
+```
+
+If you want to regenerate the underlying CSVs (instead of relying on
+the checked-in copies), re-run the CP12 matrix sweep (step 5 in the
+quick-start) and `scripts/run_threshold_sensitivity.py` first, then
+re-run the wrapper.
 
 
 ## Policies
