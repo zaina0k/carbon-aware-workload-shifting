@@ -3,7 +3,7 @@
 Discrete-event simulation platform for evaluating carbon-aware scheduling
 policies on real HPC workload traces against UK grid carbon-intensity data.
 
-## Quick-start (assessor walkthrough)
+## Quick-start
 
 Requires Python 3.11+. Each step prints what it is doing and where outputs
 land — there is no silent step.
@@ -212,32 +212,31 @@ python -m src.main \
 
 Expected — `experiments/out/capacity-showcase-window-preempt/summary.csv` and the
 seed-99 equivalent. Carbon saving is relative to a capacity-constrained baseline
-on the same fixture under the same preemption rate (`--policy baseline
---preemption-rate-per-hour 0.05`, 64 354.0 kgCO₂; task count differs because
+on the same fixture under the same preemption rate (`--policy baseline --preemption-rate-per-hour 0.05`, 64 354.0 kgCO₂; task count differs because
 deferred tasks hold capacity slots longer, reducing throughput within the
 simulation window).
 
 
-| Metric                             | Seed 42      | Seed 99      |
-| ---------------------------------- | ------------ | ------------ |
-| total_carbon (kgCO₂)               | 46 988.63    | 47 019.59    |
-| Δ vs capacity-constrained baseline | −26.99%      | −26.94%      |
-| total_cost (£)                     | 71 429.37    | 71 472.32    |
-| tasks_executed                     | 2 957        | 2 955        |
-| on_demand_provisions               | 2 747        | 2 746        |
-| on_demand_decommissions            | 787          | 786          |
-| tasks_forced_to_on_demand          | 2 747        | 2 746        |
-| tasks_queued_for_capacity          | 2 889        | 2 887        |
-| capacity_wait_ticks_mean           | 13 392.64    | 13 388.35    |
-| cost_reserved (£)                  | 253.27       | 245.47       |
-| cost_on_demand (£)                 | 71 105.26    | 71 155.11    |
-| cost_spot (£)                      | 70.83        | 71.73        |
-| mean delay (h)                     | 23.51        | 23.51        |
-| max delay (h)                      | 48.00        | 48.00        |
+| Metric                             | Seed 42   | Seed 99   |
+| ---------------------------------- | --------- | --------- |
+| total_carbon (kgCO₂)               | 46 988.63 | 47 019.59 |
+| Δ vs capacity-constrained baseline | −26.99%   | −26.94%   |
+| total_cost (£)                     | 71 429.37 | 71 472.32 |
+| tasks_executed                     | 2 957     | 2 955     |
+| on_demand_provisions               | 2 747     | 2 746     |
+| on_demand_decommissions            | 787       | 786       |
+| tasks_forced_to_on_demand          | 2 747     | 2 746     |
+| tasks_queued_for_capacity          | 2 889     | 2 887     |
+| capacity_wait_ticks_mean           | 13 392.64 | 13 388.35 |
+| cost_reserved (£)                  | 253.27    | 245.47    |
+| cost_on_demand (£)                 | 71 105.26 | 71 155.11 |
+| cost_spot (£)                      | 70.83     | 71.73     |
+| mean delay (h)                     | 23.51     | 23.51     |
+| max delay (h)                      | 48.00     | 48.00     |
 
 
 The two seeds now diverge in every column driven by spot allocation:
-total_carbon differs by ~31 kgCO₂ (~0.07%), total_cost by ~£43, and the
+total_carbon differs by ~~31 kgCO₂ (~~0.07%), total_cost by ~£43, and the
 provisioning counters (`on_demand_provisions`, `tasks_queued_for_capacity`,
 `cost_spot`) all move by small but non-zero amounts. Mean and max delay are
 unchanged at this rate because the dominant queueing behaviour is set by the
@@ -290,13 +289,14 @@ threshold-sensitivity CSVs change, the script picks them up
 automatically; otherwise it relies on the checked-in pre-computed
 copies and finishes in seconds.
 
-| Wave | Question it answers | Reproduction command | Figure(s) produced |
-| ---- | ------------------- | -------------------- | ------------------ |
-| 1 | Does the simulator run deterministically end-to-end on the canonical fixture? | Section [§Wave 1](#wave-1--baseline-correctness-no-dissertation-png) | `wave1-carbon-timeline.png`, `wave1-decision-overlay.png` |
-| 2 | How do the four policies compare on a single canonical week? | Section [§Wave 2](#wave-2--per-season-policy-ranking-bars) | `wave2-policy-ranking-bars.png` |
-| 3 | How does seasonality affect the carbon-intensity envelope? | Section [§Wave 3](#wave-3--seasonal-variability-of-carbon-intensity) | `wave3-seasonal-variability.png` |
-| 4 | Why did the policy make a particular per-task decision? | Section [§Wave 4](#wave-4--decision-explainability) | `wave4-decision-explainability.png` |
-| 5 | Across the full operating envelope, which policy wins where? | Section [§Wave 5](#wave-5--recommendation-matrix-and-threshold-sensitivity) | `wave5-recommendation-heatmap.png`, `wave5-threshold-sensitivity.png`, `wave5-carbon-delay-scatter.png` |
+
+| Wave | Question it answers                                                           | Reproduction command                                                        | Figure(s) produced                                                                                      |
+| ---- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1    | Does the simulator run deterministically end-to-end on the canonical fixture? | Section [§Wave 1](#wave-1--baseline-correctness-no-dissertation-png)        | `wave1-carbon-timeline.png`, `wave1-decision-overlay.png`                                               |
+| 2    | How do the four policies compare on a single canonical week?                  | Section [§Wave 2](#wave-2--per-season-policy-ranking-bars)                  | `wave2-policy-ranking-bars.png`                                                                         |
+| 3    | How does seasonality affect the carbon-intensity envelope?                    | Section [§Wave 3](#wave-3--seasonal-variability-of-carbon-intensity)        | `wave3-seasonal-variability.png`                                                                        |
+| 4    | Why did the policy make a particular per-task decision?                       | Section [§Wave 4](#wave-4--decision-explainability)                         | `wave4-decision-explainability.png`                                                                     |
+| 5    | Across the full operating envelope, which policy wins where?                  | Section [§Wave 5](#wave-5--recommendation-matrix-and-threshold-sensitivity) | `wave5-recommendation-heatmap.png`, `wave5-threshold-sensitivity.png`, `wave5-carbon-delay-scatter.png` |
 
 
 ### Wave 1 — Baseline correctness (no dissertation PNG)
@@ -396,7 +396,6 @@ the checked-in copies), re-run the CP12 matrix sweep (step 5 in the
 quick-start) and `scripts/run_threshold_sensitivity.py` first, then
 re-run the wrapper.
 
-
 ## Policies
 
 
@@ -425,23 +424,25 @@ notebooks/            Data-preparation notebooks (RICC-2010-2 ingestion)
 Modules listed in dependency order: data contracts → I/O → core →
 orchestration → reporting.
 
-| Module | Responsibility |
-|--------|----------------|
-| `models.py` | Frozen dataclasses and constants defining the data contract (`Task`, `CarbonTrace`, `ScheduleDecision`, `SimulationConfig`, `TaskResult`, `SimulationSummary`). |
-| `config.py` | CLI argument parsing and YAML config loading with schema validation. |
-| `carbon_data.py` | Carbon-intensity CSV loading, validation, and tick-resolution expansion. |
-| `workload.py` | Task-trace CSV loading, instance-mix normalisation, and resource-class classification. |
-| `policy.py` | `SchedulingPolicy` interface and the four concrete policies (`baseline`, `lowest`, `window`, `threshold`). |
-| `scheduler.py` | Dispatch queue that releases tasks at their scheduled tick. |
-| `capacity.py` | Three-tier compute pool (reserved → spot → on-demand fallback). |
-| `spot.py` | Seeded Bernoulli spot-preemption engine. |
-| `accounting.py` | Per-task carbon and monetary cost computation. |
-| `simulator.py` | Tick-by-tick simulation loop driving policy → scheduler → capacity → accounting. |
-| `metrics.py` | Cross-policy comparison: baseline deltas, Pareto frontier, recommendation tables. |
-| `visualisation.py` | Matplotlib chart generation for the six dissertation chart types. |
-| `experiment.py` | YAML-driven multi-run experiment orchestration. |
-| `output.py` | CSV writers for `summary.csv` and `details.csv`. |
-| `main.py` | Single-run CLI entry point. |
+
+| Module             | Responsibility                                                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `models.py`        | Frozen dataclasses and constants defining the data contract (`Task`, `CarbonTrace`, `ScheduleDecision`, `SimulationConfig`, `TaskResult`, `SimulationSummary`). |
+| `config.py`        | CLI argument parsing and YAML config loading with schema validation.                                                                                            |
+| `carbon_data.py`   | Carbon-intensity CSV loading, validation, and tick-resolution expansion.                                                                                        |
+| `workload.py`      | Task-trace CSV loading, instance-mix normalisation, and resource-class classification.                                                                          |
+| `policy.py`        | `SchedulingPolicy` interface and the four concrete policies (`baseline`, `lowest`, `window`, `threshold`).                                                      |
+| `scheduler.py`     | Dispatch queue that releases tasks at their scheduled tick.                                                                                                     |
+| `capacity.py`      | Three-tier compute pool (reserved → spot → on-demand fallback).                                                                                                 |
+| `spot.py`          | Seeded Bernoulli spot-preemption engine.                                                                                                                        |
+| `accounting.py`    | Per-task carbon and monetary cost computation.                                                                                                                  |
+| `simulator.py`     | Tick-by-tick simulation loop driving policy → scheduler → capacity → accounting.                                                                                |
+| `metrics.py`       | Cross-policy comparison: baseline deltas, Pareto frontier, recommendation tables.                                                                               |
+| `visualisation.py` | Matplotlib chart generation for the six dissertation chart types.                                                                                               |
+| `experiment.py`    | YAML-driven multi-run experiment orchestration.                                                                                                                 |
+| `output.py`        | CSV writers for `summary.csv` and `details.csv`.                                                                                                                |
+| `main.py`          | Single-run CLI entry point.                                                                                                                                     |
+
 
 For function signatures, design decisions, and exact exports, read the
 module docstrings directly in `src/`.
