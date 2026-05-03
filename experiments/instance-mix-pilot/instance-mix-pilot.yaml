@@ -1,6 +1,13 @@
 # Instance Mix + Spot Preemption Pilot Experiment
 # 1 profile × 1 window × 4 policies × 3 mixes × 3 rates = 36 runs
 #
+# STATUS: intentionally unrun. This configuration is shipped as a
+# future-work artefact — the sweep is designed but not executed for
+# the present submission. scripts/plot_instance_mix.py requires the
+# sweep outputs (experiments/instance-mix-pilot/runs/) to exist before
+# it can be invoked, so the plot script will fail until this YAML has
+# been run end-to-end.
+#
 # DO NOT run this experiment during CI — 36 runs × ~10 min each ≈ 6 hours wallclock.
 # Run manually: python -m src.experiment experiments/instance-mix-pilot/instance-mix-pilot.yaml --skip-charts
 # Then build the matrix: python scripts/build_matrix.py --runs-dir experiments/instance-mix-pilot/runs

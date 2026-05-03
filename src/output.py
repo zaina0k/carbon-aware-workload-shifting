@@ -28,6 +28,10 @@ def _sha256_file(path: Path) -> str:
 
 
 # Column order for details.csv — matches TaskResult field declaration order.
+# TaskResult.preempted and .completed_ticks are intentionally excluded:
+# preempted is inferable from completed_ticks < duration_ticks, and the
+# schema is kept stable for backward compatibility with experiment outputs
+# already on disk that pre-date the spot-preemption layer.
 _DETAILS_FIELDS = [
     "task_id",
     "arrival_tick",
