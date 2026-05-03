@@ -174,58 +174,82 @@ tasks.
 
 ### Step 7 — Spot instances and capacity-aware provisioning
 
-The default simulator mode treats capacity as unlimited — tasks provision without constraint. Passing `--reserved-cpu-capacity` and `--spot-cpu-capacity` activates a three-tier pool: tasks fill reserved slots first, then spot slots, then wait; when a task's waiting budget expires before a slot opens, the pool provisions an on-demand instance. The two commands below run the window policy on the canonical ricc-mixed week-27 fixture with 32 reserved and 8 spot CPU slots, under seeds 42 and 99. The `--seed` flag governs the stochastic spot-assignment and preemption model; comparing the two outputs confirms whether the headline carbon figure is seed-dependent.
+The default simulator mode treats capacity as unlimited — tasks provision without constraint. Passing `--reserved-cpu-capacity` and `--spot-cpu-capacity` activates a three-tier pool: tasks fill reserved slots first, then spot slots, then wait; when a task's waiting budget expires before a slot opens, the pool provisions an on-demand instance. Spot slots are subject to stochastic preemption — `--preemption-rate-per-hour` is the Bernoulli-per-hour rate at which a SPOT-allocated task is interrupted, and `--seed` governs the realised preemption history per task. The two commands below run the window policy on the canonical ricc-mixed week-27 fixture with 32 reserved and 8 spot CPU slots, preemption rate 0.05/hour, under seeds 42 and 99. Comparing the two outputs confirms that the seeded preemption engine introduces real, deterministic-per-seed variability into capacity provisioning and carbon outcomes.
 
 ```bash
-# 7a. Window policy under capacity pressure — reserved=32, spot=8 CPU slots, seed 42 (~2 s)
+# 7a. Window policy under capacity pressure — reserved=32, spot=8, preemption 0.05/h, seed 42 (~2 s)
 python -m src.main \
     --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
     --task-trace   data/profiles/ricc-mixed.csv \
-    --carbon-start-hour    4536 \
-    --carbon-window-hours  168 \
-    --task-window-ticks    120960 \
-    --policy               window \
-    --waiting-times        6x24 \
-    --reserved-cpu-capacity  32 \
-    --spot-cpu-capacity       8 \
-    --seed                   42 \
+    --carbon-start-hour          4536 \
+    --carbon-window-hours        168 \
+    --task-window-ticks          120960 \
+    --policy                     window \
+    --waiting-times              6x24 \
+    --reserved-cpu-capacity      32 \
+    --spot-cpu-capacity          8 \
+    --preemption-rate-per-hour   0.05 \
+    --seed                       42 \
     --skip-charts \
-    --output-dir experiments/out/capacity-showcase-window
+    --output-dir experiments/out/capacity-showcase-window-preempt
 
-# 7b. Same configuration with --seed 99 — confirms the result is seed-stable (~2 s)
+# 7b. Same configuration with --seed 99 — diverges from 7a because preemption is on (~2 s)
 python -m src.main \
     --carbon-trace data/snapshots_2026-02-10_GB-2025-5_minute.csv \
     --task-trace   data/profiles/ricc-mixed.csv \
-    --carbon-start-hour    4536 \
-    --carbon-window-hours  168 \
-    --task-window-ticks    120960 \
-    --policy               window \
-    --waiting-times        6x24 \
-    --reserved-cpu-capacity  32 \
-    --spot-cpu-capacity       8 \
-    --seed                   99 \
+    --carbon-start-hour          4536 \
+    --carbon-window-hours        168 \
+    --task-window-ticks          120960 \
+    --policy                     window \
+    --waiting-times              6x24 \
+    --reserved-cpu-capacity      32 \
+    --spot-cpu-capacity          8 \
+    --preemption-rate-per-hour   0.05 \
+    --seed                       99 \
     --skip-charts \
-    --output-dir experiments/out/capacity-showcase-window-seed99
+    --output-dir experiments/out/capacity-showcase-window-preempt-seed99
 ```
 
-Expected — `experiments/out/capacity-showcase-window/summary.csv` and the seed-99 equivalent.
-Carbon saving is relative to a capacity-constrained baseline on the same fixture
-(`--policy baseline`, 64 489.81 kgCO₂; task count differs because deferred tasks
-hold capacity slots longer, reducing throughput within the simulation window).
+Expected — `experiments/out/capacity-showcase-window-preempt/summary.csv` and the
+seed-99 equivalent. Carbon saving is relative to a capacity-constrained baseline
+on the same fixture under the same preemption rate (`--policy baseline
+--preemption-rate-per-hour 0.05`, 64 354.0 kgCO₂; task count differs because
+deferred tasks hold capacity slots longer, reducing throughput within the
+simulation window).
 
 
-| Metric                             | Seed 42   | Seed 99   |
-| ---------------------------------- | --------- | --------- |
-| total_carbon (kgCO₂)               | 47 116.81 | 47 116.81 |
-| Δ vs capacity-constrained baseline | −26.94%   | −26.94%   |
-| on_demand_provisions               | 2782      | 2782      |
-| mean delay (h)                     | 23.80     | 23.80     |
+| Metric                             | Seed 42      | Seed 99      |
+| ---------------------------------- | ------------ | ------------ |
+| total_carbon (kgCO₂)               | 46 988.63    | 47 019.59    |
+| Δ vs capacity-constrained baseline | −26.99%      | −26.94%      |
+| total_cost (£)                     | 71 429.37    | 71 472.32    |
+| tasks_executed                     | 2 957        | 2 955        |
+| on_demand_provisions               | 2 747        | 2 746        |
+| on_demand_decommissions            | 787          | 786          |
+| tasks_forced_to_on_demand          | 2 747        | 2 746        |
+| tasks_queued_for_capacity          | 2 889        | 2 887        |
+| capacity_wait_ticks_mean           | 13 392.64    | 13 388.35    |
+| cost_reserved (£)                  | 253.27       | 245.47       |
+| cost_on_demand (£)                 | 71 105.26    | 71 155.11    |
+| cost_spot (£)                      | 70.83        | 71.73        |
+| mean delay (h)                     | 23.51        | 23.51        |
+| max delay (h)                      | 48.00        | 48.00        |
 
 
-Both seeds produce byte-identical output (0.00% difference in total_carbon and
-on_demand_provisions), confirming the headline carbon saving is seed-stable; the
-stochastic preemption model has no effect at the default rate (0.0), so the two runs
-are identical in every column of `summary.csv`.
+The two seeds now diverge in every column driven by spot allocation:
+total_carbon differs by ~31 kgCO₂ (~0.07%), total_cost by ~£43, and the
+provisioning counters (`on_demand_provisions`, `tasks_queued_for_capacity`,
+`cost_spot`) all move by small but non-zero amounts. Mean and max delay are
+unchanged at this rate because the dominant queueing behaviour is set by the
+fixed waiting budgets, not by individual preemption events. This confirms
+the stochastic preemption model is wired through end-to-end: identical
+configuration, different seed → reproducibly different output.
+
+> **Why earlier README revisions reported byte-identical seeds:** the original
+> step 7 commands omitted `--preemption-rate-per-hour`, so the rate defaulted
+> to 0.0 and `SpotPreemptionEngine` short-circuited to a no-op
+> ([src/spot.py](src/spot.py#L31-L34)) — `--seed` had no observable effect. With
+> a non-zero rate, the seeded engine fires and the seeds diverge as expected.
 
 See `notebooks/demo.ipynb` Slice E for a five-seed sensitivity plot under non-zero
 spot preemption.
