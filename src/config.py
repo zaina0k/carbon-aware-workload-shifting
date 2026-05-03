@@ -327,6 +327,19 @@ def _build_parser() -> argparse.ArgumentParser:
             "decommissioned (default: 1.0 h = 720 ticks)."
         ),
     )
+    parser.add_argument(
+        "--preemption-rate-per-hour",
+        dest="preemption_rate_per_hour",
+        type=_non_negative_float,
+        default=0.0,
+        metavar="RATE",
+        help=(
+            "Bernoulli-per-hour preemption rate for SPOT-allocated tasks "
+            "(default: 0.0 = preemption disabled). The seeded engine is "
+            "active only when this rate is positive; pair with --seed to "
+            "vary the realised preemption history."
+        ),
+    )
 
     return parser
 
@@ -454,4 +467,5 @@ def parse_config(argv: list[str] | None = None) -> SimulationConfig:
         on_demand_min_uptime_ticks=round(
             args.on_demand_min_uptime_hours * TICKS_PER_HOUR
         ),
+        preemption_rate_per_hour=args.preemption_rate_per_hour,
     )

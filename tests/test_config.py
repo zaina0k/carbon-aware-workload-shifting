@@ -292,6 +292,21 @@ def test_parse_config_capacity_defaults(carbon_file, task_file):
     assert cfg.spot_cpu_capacity == 0
     assert cfg.on_demand_cpu_per_instance == 16
     assert cfg.on_demand_min_uptime_ticks == 720  # 1.0 h × 720 ticks/h
+    assert cfg.preemption_rate_per_hour == 0.0
+
+
+def test_parse_config_preemption_rate_per_hour(carbon_file, task_file):
+    cfg = parse_config(
+        _args(carbon_file, task_file, "--preemption-rate-per-hour", "0.05")
+    )
+    assert cfg.preemption_rate_per_hour == 0.05
+
+
+def test_parse_config_negative_preemption_rate_exits(carbon_file, task_file):
+    with pytest.raises(SystemExit):
+        parse_config(
+            _args(carbon_file, task_file, "--preemption-rate-per-hour", "-0.01")
+        )
 
 
 def test_parse_config_reserved_cpu_capacity(carbon_file, task_file):
